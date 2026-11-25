@@ -1,0 +1,9 @@
+/target
+/out
+*.png
+!docs/**/*.png
+.DS_Store
+
+# Team tooling (aibase board/index, Claude settings) stays local in this public repo.
+/.aibase/
+/.claude/

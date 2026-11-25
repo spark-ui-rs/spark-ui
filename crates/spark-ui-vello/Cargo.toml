@@ -1,0 +1,20 @@
+[package]
+name = "spark-ui-vello"
+description = "vello + parley backend for spark-ui: text measuring, display-list encoding and headless rendering."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+rust-version = "1.89"
+
+[dependencies]
+spark-ui-core.workspace = true
+vello.workspace = true
+parley.workspace = true
+pollster.workspace = true
+
+[lints]
+workspace = true

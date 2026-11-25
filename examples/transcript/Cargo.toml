@@ -1,0 +1,14 @@
+[package]
+name = "transcript"
+description = "spark-ui example: a chat-style transcript — keyed list, sticky scroll, state styles, inherited font size."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+spark-ui.workspace = true
+png.workspace = true
+
+[lints]
+workspace = true

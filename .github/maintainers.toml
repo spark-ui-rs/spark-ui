@@ -1,0 +1,4 @@
+# .github/maintainers.toml: GitHub logins. Read from the base commit only, never from a PR head.
+# The owner is the only maintainer. Changed only by a pull request.
+owner = "dotsconnect-hungdl"
+maintainers = ["dotsconnect-hungdl"]

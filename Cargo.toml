@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/spark-ui",
+    "crates/spark-ui-core",
+    "crates/spark-ui-vello",
+    "crates/spark-ui-winit",
+    "examples/transcript",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/spark-ui-rs/spark-ui"
+homepage = "https://github.com/spark-ui-rs/spark-ui"
+keywords = ["gui", "ui", "reactive", "vello", "wasm"]
+categories = ["gui"]
+
+[workspace.dependencies]
+spark-ui-core = { path = "crates/spark-ui-core", version = "0.0.1" }
+spark-ui-vello = { path = "crates/spark-ui-vello", version = "0.0.1" }
+spark-ui-winit = { path = "crates/spark-ui-winit", version = "0.0.1" }
+spark-ui = { path = "crates/spark-ui", version = "0.0.1" }
+
+vello = "0.12"
+parley = "0.13"
+winit = "0.30"
+pollster = "1"
+png = "0.18"
+log = "0.4"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"

@@ -1,0 +1,27 @@
+[package]
+name = "spark-ui"
+description = "A small, fine-grained reactive GUI framework for Rust — desktop today, wasm-ready core."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "../../README.md"
+rust-version = "1.89"
+
+[features]
+default = ["desktop"]
+## vello renderer + parley text.
+vello = ["dep:spark-ui-vello"]
+## winit desktop host (implies `vello`).
+desktop = ["vello", "dep:spark-ui-winit"]
+
+[dependencies]
+spark-ui-core.workspace = true
+spark-ui-vello = { workspace = true, optional = true }
+spark-ui-winit = { workspace = true, optional = true }
+
+[lints]
+workspace = true
