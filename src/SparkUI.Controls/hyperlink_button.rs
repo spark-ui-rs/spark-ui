@@ -1,0 +1,139 @@
+use crate::metadata::PseudoClassesAttribute;
+use crate::primitives::TemplatedControlImpl;
+use crate::{Button, ButtonImpl, ButtonImplExt, ContentControlImpl, ControlImpl, TopLevel};
+use spark_ui_base::input::InputElementImpl;
+use spark_ui_base::interactivity::InteractiveImpl;
+use spark_ui_base::layout::LayoutableImpl;
+use spark_ui_base::threading::{Dispatcher, DispatcherPriority};
+use spark_ui_base::utilities::UriRef;
+use spark_ui_base::{
+    instantiate, spark_class, spark_impl_classes, spark_property, Ref, SparkObjectImpl,
+    SparkObjectImplExt, SparkProperty, SparkPropertyChangedEventArgs, StyledElementImpl,
+    StyledProperty, VisualImpl,
+};
+
+// See: https://www.w3schools.com/cssref/sel_visited.php
+const PC_VISITED: &str = ":visited";
+
+/// A button control that functions as a navigateable hyperlink.
+#[repr(C)]
+pub struct HyperlinkButton {
+    base: Button,
+}
+
+spark_class!(HyperlinkButton: Button);
+spark_ui_base::spark_class_info!(HyperlinkButton {
+    new: HyperlinkButton::new
+});
+spark_impl_classes!(
+    HyperlinkButton: StyledElementImpl,
+    VisualImpl,
+    LayoutableImpl,
+    InteractiveImpl,
+    InputElementImpl,
+    ControlImpl,
+    TemplatedControlImpl,
+    ContentControlImpl
+);
+
+impl ButtonImpl for HyperlinkButton {
+    fn on_click(this: &Self) {
+        Self::parent_on_click(this);
+
+        // A relative reference names nothing the launcher can open, as upstream,
+        // where the launchers refuse a relative URI.
+        let uri = this.navigate_uri().and_then(|uri| uri.as_url().cloned());
+        if let Some(uri) = uri {
+            let this = this.to_ref();
+            // The task is not observed, as the posted asynchronous action
+            // of the reference.
+            let _ = Dispatcher::ui_thread().spawn_local_with_priority(
+                async move {
+                    let Some(top_level) = TopLevel::get_top_level(Some(&this)) else {
+                        return;
+                    };
+                    let success = top_level.launcher().launch_uri_async(&uri).await;
+                    if success {
+                        this.set_current_value(Self::is_visited_property(), true);
+                    }
+                },
+                DispatcherPriority::DEFAULT,
+            );
+        }
+    }
+}
+
+impl SparkObjectImpl for HyperlinkButton {
+    fn on_property_changed(this: &Self, change: &SparkPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+
+        if change.property() == Self::is_visited_property().as_property() {
+            this.pseudo_classes()
+                .set(PC_VISITED, change.get_new_value::<bool>());
+        }
+    }
+}
+
+impl HyperlinkButton {
+    /// The pseudoclasses set by the class.
+    pub const PSEUDO_CLASSES: PseudoClassesAttribute = PseudoClassesAttribute::new(&[PC_VISITED]);
+}
+
+spark_ui_base::spark_properties! { impl HyperlinkButton {
+    spark_property!(
+        /// Defines the `IsVisited` property.
+        pub fn is_visited_property() -> StyledProperty<bool> {
+            SparkProperty::register::<HyperlinkButton, _>("IsVisited", false)
+        }
+    );
+
+    spark_property!(
+        /// Defines the `NavigateUri` property.
+        pub fn navigate_uri_property() -> StyledProperty<Option<UriRef>> {
+            SparkProperty::register::<HyperlinkButton, _>("NavigateUri", None)
+        }
+    );
+} }
+
+impl HyperlinkButton {
+    /// Creates the class data; see [`spark_ui_base::SparkObject::construct`].
+    pub fn construct() -> Self {
+        Self {
+            base: Button::construct(),
+        }
+    }
+
+    /// Creates a hyperlink button.
+    pub fn new() -> Ref<Self> {
+        instantiate(Self::construct())
+    }
+
+    /// A value indicating whether the `NavigateUri` has been visited.
+    pub fn is_visited(&self) -> bool {
+        self.get_value(Self::is_visited_property())
+    }
+
+    pub fn set_is_visited(&self, value: bool) {
+        self.set_value(Self::is_visited_property(), value)
+    }
+
+    /// The Uniform Resource Identifier (URI) automatically navigated to
+    /// when the hyperlink button is clicked.
+    ///
+    /// The URI may be any website or file location that can be launched
+    /// using the launcher service.
+    ///
+    /// If a URI should not be automatically launched, leave this property
+    /// unset and use the `Click` event and `is_visited` directly.
+    ///
+    /// The URI is a [`UriRef`], as markup writes it (decision O5 of
+    /// docs/idiomatic-rust-signatures.md): a relative reference loads and
+    /// is kept, and a click launches only an absolute one.
+    pub fn navigate_uri(&self) -> Option<UriRef> {
+        self.get_value(Self::navigate_uri_property())
+    }
+
+    pub fn set_navigate_uri(&self, value: Option<UriRef>) {
+        self.set_value(Self::navigate_uri_property(), value)
+    }
+}

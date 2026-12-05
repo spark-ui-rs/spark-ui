@@ -1,0 +1,1219 @@
+use crate::data::{
+    BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue,
+    BindingValueType,
+};
+use crate::property_store::{
+    BindingSource, DirectBindingObserver, LocalValueBindingObserver, ValueStore,
+};
+use crate::reactive::{Disposable, IDisposable, IObservable};
+use crate::threading::Dispatcher;
+use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
+use crate::utilities::{HandlerList, OptionCell};
+use crate::{
+    BoxedValue, DirectPropertyBase, Nullable, ObjectType, PropertyValue, Ref, SparkProperty,
+    SparkPropertyChangedEventArgs, SparkPropertyRegistry, StaticType, StyledProperty, Subclassable,
+    TypeIdentity, TypeInfo, Upcast, WeakRef,
+};
+use std::any::Any;
+use std::cell::{Cell, OnceCell, RefCell};
+use std::fmt;
+use std::rc::{Rc, Weak};
+use std::sync::Arc;
+
+type PropertyChangedHandler = dyn Fn(&SparkPropertyChangedEventArgs<'_>);
+
+/// The virtual table of [`SparkObject`].
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct SparkObjectVTable {
+    pub type_info: &'static TypeInfo,
+    pub constructed: fn(&SparkObject),
+    pub on_property_changed_core: fn(&SparkObject, &SparkPropertyChangedEventArgs<'_>),
+    pub on_property_changed: fn(&SparkObject, &SparkPropertyChangedEventArgs<'_>),
+    pub update_data_validation:
+        fn(&SparkObject, &'static SparkProperty, BindingValueType, Option<&BindingError>),
+}
+
+/// An object with [`SparkProperty`] support: the root of the class hierarchy.
+#[repr(C)]
+pub struct SparkObject {
+    this: OnceCell<Weak<dyn Any>>,
+    vtable: Cell<Option<&'static SparkObjectVTable>>,
+    values: ValueStore,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.67): read by upgrading and
+    // written whole, so a cell without a borrow flag.
+    inheritance_parent: OptionCell<WeakRef<SparkObject>>,
+    /// The inheritance children, in the order they were added. A deque searched from both ends:
+    /// a panel unlinks its children from the first or from the last, and each is found at once
+    /// and removed without moving the others (spark-ui deviation, desktop-performance.md section
+    /// 9.21: removing every child of a parent was quadratic in their number).
+    inheritance_children: RefCell<std::collections::VecDeque<WeakRef<SparkObject>>>,
+    property_changed: HandlerList<PropertyChangedHandler>,
+    /// The dispatcher of the thread that owns this object; resolved the first
+    /// time it is asked for, so that constructing an object costs nothing.
+    dispatcher: OnceCell<Arc<Dispatcher>>,
+}
+
+/// The identity of the root class, which type checks compare (#612).
+static SPARK_OBJECT_IDENTITY: TypeIdentity = TypeIdentity::new("SparkObject");
+
+static SPARK_OBJECT_TYPE: TypeInfo = TypeInfo::new("SparkObject", None)
+    .with_identity(&SPARK_OBJECT_IDENTITY)
+    // The handlers of the root class do nothing of their own with a change.
+    .with_change_handler_layer(crate::type_system::ChangeHandlerLayer::Absent)
+    .with_module_path(module_path!())
+    .with_class_init(<SparkObject as ObjectType>::register_class)
+    .with_handles(|| {
+        [
+            std::any::TypeId::of::<Ref<SparkObject>>(),
+            std::any::TypeId::of::<Option<Ref<SparkObject>>>(),
+        ]
+    })
+    .with_interfaces({
+        #[allow(unused_imports)]
+        use crate::ClassDefaults as _;
+        <SparkObject>::__INTERFACES
+    })
+    .with_markup({
+        #[allow(unused_imports)]
+        use crate::ClassDefaults as _;
+        <SparkObject>::__MARKUP
+    });
+
+impl StaticType for SparkObject {
+    const TYPE: &'static TypeInfo = &SPARK_OBJECT_TYPE;
+}
+
+impl Upcast<SparkObject> for SparkObject {
+    #[inline]
+    fn upcast(&self) -> &SparkObject {
+        self
+    }
+}
+
+// SAFETY: the root class has no base; its table is the root table.
+unsafe impl ObjectType for SparkObject {
+    type Parent = SparkObject;
+    type VTable = SparkObjectVTable;
+
+    const CLASS_VTABLE: SparkObjectVTable = <SparkObject as Subclassable<SparkObject>>::VTABLE;
+
+    const IDENTITY: &'static TypeIdentity = &SPARK_OBJECT_IDENTITY;
+
+    #[inline]
+    fn vtable() -> &'static SparkObjectVTable {
+        static VTABLE: SparkObjectVTable = <SparkObject as ObjectType>::CLASS_VTABLE;
+        &VTABLE
+    }
+
+    #[inline]
+    fn register_class() {
+        crate::spark_thread_local! {
+            static REGISTERED: Cell<bool> = const { Cell::new(false) };
+        }
+        if !REGISTERED.replace(true) {
+            crate::type_system::__register_class::<SparkObject>();
+        }
+    }
+}
+
+/// The overridable members of [`SparkObject`].
+pub trait SparkObjectImpl: ObjectType {
+    /// The names of the members this implementation overrides, where it
+    /// states them: `None` for an implementation written as a plain `impl`.
+    /// Set by [`spark_impl_classes!`](crate::spark_impl_classes) and
+    /// [`spark_overrides!`](crate::spark_overrides), never by hand: the
+    /// table of the class is built from it.
+    #[doc(hidden)]
+    const __OVERRIDES: Option<&'static [&'static str]> = None;
+
+    /// What the change handlers of this implementation react to among inherited values, where
+    /// it states it. Set by [`spark_overrides!`](crate::spark_overrides), never by hand.
+    #[doc(hidden)]
+    const __INHERITED_REACTIONS: Option<crate::InheritedReactions> = None;
+
+    /// Called once, right after the object has been allocated. This is where
+    /// constructor logic that needs a reference to the object runs. Overrides
+    /// must call `parent_constructed` first.
+    fn constructed(this: &Self) {
+        Self::parent_constructed(this)
+    }
+
+    /// Called for every property change on the object, including changes of
+    /// non-effective (base) values. Overriding this is rarely needed; override
+    /// [`on_property_changed`](Self::on_property_changed) instead.
+    fn on_property_changed_core(this: &Self, change: &SparkPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed_core(this, change)
+    }
+
+    /// Called when the effective value of a property changes on the object.
+    fn on_property_changed(this: &Self, change: &SparkPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change)
+    }
+
+    /// Called to update the validation state for properties for which data
+    /// validation is enabled.
+    fn update_data_validation(
+        this: &Self,
+        property: &'static SparkProperty,
+        state: BindingValueType,
+        error: Option<&BindingError>,
+    ) {
+        Self::parent_update_data_validation(this, property, state, error)
+    }
+}
+
+/// Access to the base implementations of the [`SparkObjectImpl`] members.
+pub trait SparkObjectImplExt: SparkObjectImpl {
+    #[inline]
+    fn parent_constructed(this: &Self) {
+        (parent_vtable::<Self, SparkObjectVTable>().constructed)(this.upcast())
+    }
+
+    #[inline]
+    fn parent_on_property_changed_core(this: &Self, change: &SparkPropertyChangedEventArgs<'_>) {
+        (parent_vtable::<Self, SparkObjectVTable>().on_property_changed_core)(this.upcast(), change)
+    }
+
+    #[inline]
+    fn parent_on_property_changed(this: &Self, change: &SparkPropertyChangedEventArgs<'_>) {
+        (parent_vtable::<Self, SparkObjectVTable>().on_property_changed)(this.upcast(), change)
+    }
+
+    #[inline]
+    fn parent_update_data_validation(
+        this: &Self,
+        property: &'static SparkProperty,
+        state: BindingValueType,
+        error: Option<&BindingError>,
+    ) {
+        (parent_vtable::<Self, SparkObjectVTable>().update_data_validation)(
+            this.upcast(),
+            property,
+            state,
+            error,
+        )
+    }
+}
+
+impl<T: SparkObjectImpl> SparkObjectImplExt for T {}
+
+impl<T: SparkObjectImpl> Subclassable<T> for SparkObject {
+    // A member `T` states it does not override is the default, which calls
+    // the same slot of the parent table and does nothing else: the slot itself
+    // is taken, so that a call reaches the implementation without a
+    // forwarding function of every class in between. A change of a property
+    // goes through two of these members.
+    //
+    // SAFETY (all casts): the table is only attached to objects whose
+    // most-derived class is `T`. SAFETY (the parent's slots): the parent of
+    // `T` derives from `SparkObject` (`__forwards_to_parent` checked it), so
+    // its table starts with this one.
+    const VTABLE: SparkObjectVTable = SparkObjectVTable {
+        type_info: T::TYPE,
+        constructed: if __forwards_to_parent::<T, SparkObjectVTable>(
+            <T as SparkObjectImpl>::__OVERRIDES,
+            "constructed",
+        ) {
+            unsafe { crate::type_system::__parent_vtable_part::<T, SparkObjectVTable>() }
+                .constructed
+        } else {
+            |this| T::constructed(unsafe { cast_this::<SparkObject, T>(this) })
+        },
+        on_property_changed_core: if __forwards_to_parent::<T, SparkObjectVTable>(
+            <T as SparkObjectImpl>::__OVERRIDES,
+            "on_property_changed_core",
+        ) {
+            unsafe { crate::type_system::__parent_vtable_part::<T, SparkObjectVTable>() }
+                .on_property_changed_core
+        } else {
+            |this, change| {
+                T::on_property_changed_core(unsafe { cast_this::<SparkObject, T>(this) }, change)
+            }
+        },
+        on_property_changed: if __forwards_to_parent::<T, SparkObjectVTable>(
+            <T as SparkObjectImpl>::__OVERRIDES,
+            "on_property_changed",
+        ) {
+            unsafe { crate::type_system::__parent_vtable_part::<T, SparkObjectVTable>() }
+                .on_property_changed
+        } else {
+            |this, change| {
+                T::on_property_changed(unsafe { cast_this::<SparkObject, T>(this) }, change)
+            }
+        },
+        update_data_validation: if __forwards_to_parent::<T, SparkObjectVTable>(
+            <T as SparkObjectImpl>::__OVERRIDES,
+            "update_data_validation",
+        ) {
+            unsafe { crate::type_system::__parent_vtable_part::<T, SparkObjectVTable>() }
+                .update_data_validation
+        } else {
+            |this, property, state, error| {
+                T::update_data_validation(
+                    unsafe { cast_this::<SparkObject, T>(this) },
+                    property,
+                    state,
+                    error,
+                )
+            }
+        },
+    };
+}
+
+impl SparkObjectImpl for SparkObject {
+    fn constructed(_this: &Self) {}
+
+    fn on_property_changed_core(this: &Self, change: &SparkPropertyChangedEventArgs<'_>) {
+        if change.is_effective_value_change() {
+            this.on_property_changed(change);
+        }
+    }
+
+    fn on_property_changed(_this: &Self, _change: &SparkPropertyChangedEventArgs<'_>) {}
+
+    fn update_data_validation(
+        _this: &Self,
+        _property: &'static SparkProperty,
+        _state: BindingValueType,
+        _error: Option<&BindingError>,
+    ) {
+    }
+}
+
+impl SparkObject {
+    /// The runtime type of this class.
+    pub const TYPE: &'static TypeInfo = &SPARK_OBJECT_TYPE;
+
+    /// Creates the class data. Use from the `construct` function of a derived
+    /// class; the object becomes usable once passed to
+    /// [`instantiate`](crate::instantiate).
+    pub fn construct() -> SparkObject {
+        SparkObject {
+            this: OnceCell::new(),
+            vtable: Cell::new(None),
+            values: ValueStore::new(),
+            inheritance_parent: OptionCell::new(),
+            inheritance_children: RefCell::new(std::collections::VecDeque::new()),
+            property_changed: HandlerList::new(),
+            dispatcher: OnceCell::new(),
+        }
+    }
+
+    /// Returns the [`Dispatcher`] that this object is associated with: the
+    /// dispatcher of the thread that owns the object.
+    #[inline]
+    pub fn dispatcher(&self) -> &Arc<Dispatcher> {
+        // Objects cannot leave their thread, so the dispatcher of the calling
+        // thread is the dispatcher of the object.
+        self.dispatcher.get_or_init(Dispatcher::current_dispatcher)
+    }
+
+    /// Returns whether the calling thread is the thread that owns this
+    /// object.
+    #[inline]
+    pub fn check_access(&self) -> bool {
+        self.dispatcher().check_access()
+    }
+
+    /// Checks that the calling thread is the thread that owns this object.
+    ///
+    /// # Panics
+    /// Panics when it is not.
+    #[inline]
+    #[track_caller]
+    pub fn verify_access(&self) {
+        self.dispatcher().verify_access()
+    }
+
+    /// Creates a plain object.
+    pub fn new() -> Ref<SparkObject> {
+        crate::instantiate(Self::construct())
+    }
+
+    /// Attaches the self reference and the virtual table.
+    ///
+    /// # Safety
+    ///
+    /// `vtable` must point to the `'static` virtual table of the most-derived
+    /// class of the object that `self` is the root part of, and `this` must
+    /// be a weak reference to that object.
+    #[doc(hidden)]
+    pub unsafe fn attach(&self, this: Weak<dyn Any>, vtable: *const ()) {
+        let _ = self.this.set(this);
+        self.vtable
+            .set(Some(&*(vtable as *const SparkObjectVTable)));
+    }
+
+    #[inline]
+    fn vt(&self) -> &'static SparkObjectVTable {
+        self.vtable.get().expect("object is not instantiated")
+    }
+
+    /// Returns the virtual table of the object viewed as class `T`'s table.
+    #[doc(hidden)]
+    #[inline]
+    pub fn vtable_of<T: ObjectType>(this: &T) -> &'static T::VTable {
+        let object: &SparkObject = this.upcast();
+        let table: *const SparkObjectVTable = object.vt();
+        // SAFETY: `this` is the `T` part of a live object, so the object's
+        // most-derived class derives from `T` and its table starts with
+        // `T::VTable` (`ObjectType` invariant).
+        unsafe { &*(table as *const T::VTable) }
+    }
+
+    /// Returns a strong reference to the object that `this` is part of.
+    #[doc(hidden)]
+    #[inline]
+    pub fn ref_of<T: ObjectType>(this: &T) -> Ref<T> {
+        let object: &SparkObject = this.upcast();
+        let ptr = object
+            .this
+            .get()
+            .and_then(Weak::upgrade)
+            .expect("object is not instantiated or is being dropped");
+        // `this` is the `T` part of the object behind `ptr`.
+        Ref::from_rc(ptr)
+    }
+
+    /// A strong reference to this object.
+    #[inline]
+    pub fn to_ref(&self) -> Ref<SparkObject> {
+        Self::ref_of(self)
+    }
+
+    /// A weak reference to this object.
+    #[inline]
+    pub fn to_weak(&self) -> WeakRef<SparkObject> {
+        WeakRef::from_weak(self.this.get().expect("object is not instantiated").clone())
+    }
+
+    /// The runtime type of the object.
+    #[inline]
+    pub fn get_type(&self) -> &'static TypeInfo {
+        match self.vtable.get() {
+            Some(table) => table.type_info,
+            None => Self::TYPE,
+        }
+    }
+
+    /// Whether the object is of class `T` or a class derived from it.
+    #[inline]
+    pub fn is<T: ObjectType>(&self) -> bool {
+        self.get_type().derives_from(T::IDENTITY)
+    }
+
+    /// Returns the object viewed as class `T` if it is one.
+    #[inline]
+    pub fn downcast_ref<T: ObjectType>(&self) -> Option<&T> {
+        if self.is::<T>() {
+            // SAFETY: the runtime type derives from `T`, so `self` is the root
+            // part of an object that has `T` at offset zero.
+            Some(unsafe { cast_this::<SparkObject, T>(self) })
+        } else {
+            None
+        }
+    }
+
+    #[inline]
+    pub(crate) fn values(&self) -> &ValueStore {
+        &self.values
+    }
+
+    // --- virtual dispatch -------------------------------------------------
+
+    #[inline]
+    pub(crate) fn constructed(&self) {
+        crate::perf_count_virtual!("SparkObject::constructed");
+        (self.vt().constructed)(self)
+    }
+
+    #[inline]
+    pub(crate) fn on_property_changed_core(&self, change: &SparkPropertyChangedEventArgs<'_>) {
+        crate::perf_count_virtual!("SparkObject::on_property_changed_core");
+        (self.vt().on_property_changed_core)(self, change)
+    }
+
+    /// Invokes the `on_property_changed` virtual member.
+    #[inline]
+    pub fn on_property_changed(&self, change: &SparkPropertyChangedEventArgs<'_>) {
+        crate::perf_count_virtual!("SparkObject::on_property_changed");
+        (self.vt().on_property_changed)(self, change)
+    }
+
+    #[inline]
+    pub(crate) fn on_update_data_validation(
+        &self,
+        property: &'static SparkProperty,
+        state: BindingValueType,
+        error: Option<BindingError>,
+    ) {
+        crate::perf_count_virtual!("SparkObject::update_data_validation");
+        (self.vt().update_data_validation)(self, property, state, error.as_ref())
+    }
+
+    // --- inheritance ------------------------------------------------------
+
+    /// The parent object that inherited property values are inherited from.
+    pub fn inheritance_parent(&self) -> Option<Ref<SparkObject>> {
+        self.inheritance_parent.upgrade()
+    }
+
+    /// Whether `parent` is the inheritance parent of the object (`InheritanceParent == parent`),
+    /// without taking a handle to it.
+    pub(crate) fn is_inheritance_parent(&self, parent: &SparkObject) -> bool {
+        self.inheritance_parent
+            .with(|weak| weak.is_some_and(|weak| weak.points_at(parent)))
+    }
+
+    /// Sets the parent object that inherited property values are inherited
+    /// from.
+    pub fn set_inheritance_parent(&self, value: impl Into<Nullable<SparkObject>>) {
+        let value = value.into().0;
+        let value = value.as_ref();
+        let old = self.inheritance_parent();
+        let same = match (&old, value) {
+            (Some(a), Some(b)) => a.ptr_eq(b),
+            (None, None) => true,
+            _ => false,
+        };
+        if same {
+            return;
+        }
+        if let Some(old) = &old {
+            old.remove_inheritance_child(self);
+        }
+        self.inheritance_parent.set(value.map(Ref::downgrade));
+        if let Some(new) = value {
+            let mut children = new.inheritance_children.borrow_mut();
+            if children.len() == children.capacity() {
+                // Before growing, forget children that were dropped without
+                // being detached (amortised constant time).
+                children.retain(|c| c.upgrade().is_some());
+            }
+            children.push_back(self.to_weak());
+        }
+        self.values.set_inheritance_parent(self, value);
+    }
+
+    fn remove_inheritance_child(&self, child: &SparkObject) {
+        let child = child.to_ref();
+        // A child is in the list once at most: the first entry found from either end is it.
+        let mut children = self.inheritance_children.borrow_mut();
+        let (mut front, mut back) = (0, children.len());
+        while front < back {
+            if children[front].points_to(&child) {
+                children.remove(front);
+                return;
+            }
+            back -= 1;
+            if children[back].points_to(&child) {
+                children.remove(back);
+                return;
+            }
+            front += 1;
+        }
+    }
+
+    /// Calls `f` for each inheritance child, by index over the count at the
+    /// start, as the original iterates `GetInheritanceChildren()`: no copy
+    /// of the children for every object a change propagates through. A child
+    /// that was dropped without being detached is skipped.
+    pub(crate) fn for_each_inheritance_child(&self, mut f: impl FnMut(&Ref<SparkObject>)) {
+        let count = self.inheritance_children.borrow().len();
+        for index in 0..count {
+            // Deviation (DEVIATIONS.md, Property system): upstream's
+            // `children[i]` throws past the end; here the list holds weak
+            // references and `inheritance_children` prunes dropped children,
+            // which can shorten it during the loop, so the loop stops instead.
+            let child = match self.inheritance_children.borrow().get(index) {
+                Some(child) => child.upgrade(),
+                None => break,
+            };
+            if let Some(child) = child {
+                f(&child);
+            }
+        }
+    }
+
+    /// The number of entries of the list of inheritance children, children dropped and not yet
+    /// forgotten included: the length that adding and removing a child walks. For tests that
+    /// check that the list stays proportional to the live children.
+    #[cfg(feature = "testing")]
+    #[doc(hidden)]
+    pub fn inheritance_child_entries(&self) -> usize {
+        self.inheritance_children.borrow().len()
+    }
+
+    pub(crate) fn inheritance_children(&self) -> Vec<Ref<SparkObject>> {
+        let mut children = self.inheritance_children.borrow_mut();
+        if children.is_empty() {
+            return Vec::new();
+        }
+        let result: Vec<Ref<SparkObject>> = children.iter().filter_map(WeakRef::upgrade).collect();
+        if result.len() != children.len() {
+            // Forget children that were dropped without being detached: a
+            // weak reference keeps the child's allocation alive.
+            children.retain(|c| c.upgrade().is_some());
+        }
+        result
+    }
+
+    // --- styled properties ------------------------------------------------
+
+    /// Starts tracking explicit local/current writes to this property and returns
+    /// its version. Equal-value writes count; style evaluation does not.
+    /// Tracking lives with this object and is available only in development builds.
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    pub fn local_write_version(&self, property: &SparkProperty) -> u64 {
+        self.values.local_write_version(property)
+    }
+
+    /// Tracks explicit local assignments and binding-slot changes. Unlike
+    /// `local_write_version`, SetCurrentValue (for example two-way user input)
+    /// does not transfer assignment ownership.
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    pub fn local_assignment_version(&self, property: &SparkProperty) -> u64 {
+        self.values.local_assignment_version(property)
+    }
+
+    /// Clears a property's local value.
+    pub fn clear_value<T: PropertyValue>(&self, property: &'static StyledProperty<T>) {
+        self.values.clear_value(self, property);
+    }
+
+    /// Gets a property value.
+    #[inline]
+    pub fn get_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>) -> T {
+        self.values.get_value(self, property)
+    }
+
+    /// Reads a styled property's current value without cloning it. The callback
+    /// may read other properties, but must not change this property's effective
+    /// value while it is borrowed. Returning a reference to the value is not
+    /// permitted by the callback's lifetime.
+    pub fn with_value<T: crate::StyledValue, R>(
+        &self,
+        property: &'static StyledProperty<T>,
+        read: impl FnOnce(&T) -> R,
+    ) -> R {
+        self.values.with_value(self, property, read)
+    }
+
+    /// Gets a property's base value: the value excluding animated values.
+    /// Returns `None` if the value comes from inheritance or the default.
+    pub fn get_base_value<T: crate::StyledValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+    ) -> Option<T> {
+        self.values.get_base_value(property)
+    }
+
+    /// Checks whether a property is animating.
+    pub fn is_animating(&self, property: &SparkProperty) -> bool {
+        self.values.is_animating(property)
+    }
+
+    /// Checks whether a styled property has a value assigned to it or a
+    /// binding targeting it.
+    pub fn is_set(&self, property: &SparkProperty) -> bool {
+        self.values.is_set(property)
+    }
+
+    /// Whether a local-value binding targets this property, including direct
+    /// properties and observable bindings. Unlike `is_set`, this does not rely
+    /// on a styled property's effective-value entry. It does not inspect bindings
+    /// at style/template priorities.
+    pub fn has_local_value_binding(&self, property: &SparkProperty) -> bool {
+        self.values.has_local_value_binding(property)
+    }
+
+    /// Sets a property value with local value priority.
+    #[inline]
+    pub fn set_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        match value_marker(&value) {
+            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::DoNothing) => {}
+            None => {
+                self.values
+                    .set_value(self, property, value, BindingPriority::LocalValue);
+            }
+        }
+    }
+
+    /// Sets a property value with the given priority. For priorities other
+    /// than local value, disposing the returned handle removes the value.
+    pub fn set_value_with_priority<T: crate::StyledValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+        value: T,
+        priority: BindingPriority,
+    ) -> Option<Rc<dyn IDisposable>> {
+        Self::validate_priority(priority);
+        match value_marker(&value) {
+            Some(ValueMarker::Unset) => {
+                if priority == BindingPriority::LocalValue {
+                    self.clear_value(property);
+                }
+                None
+            }
+            Some(ValueMarker::DoNothing) => None,
+            None => self.values.set_value(self, property, value, priority),
+        }
+    }
+
+    /// Sets the value of a property without changing its value source.
+    ///
+    /// This is used by a component that programmatically sets the value of
+    /// one of its own properties without disabling an application's declared
+    /// use of the property: the effective value changes, but existing
+    /// bindings and styles continue to work. The new value has the
+    /// property's current priority.
+    pub fn set_current_value<T: crate::StyledValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+        value: T,
+    ) {
+        match value_marker(&value) {
+            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::DoNothing) => {}
+            None => self.values.set_current_value(self, property, value),
+        }
+    }
+
+    /// Binds a property to a binding. Returns the binding expression which
+    /// represents the binding instance on this object.
+    pub fn bind_binding(
+        &self,
+        property: &'static SparkProperty,
+        binding: &dyn BindingBase,
+    ) -> Rc<dyn BindingExpressionBase> {
+        self.bind_binding_with_anchor(property, binding, None)
+    }
+
+    /// Binds a property to a binding.
+    ///
+    /// Some bindings need context to locate their source: a data context,
+    /// named elements or resources. If this object is not an element, or is
+    /// not yet attached to the tree, `anchor` provides that context.
+    pub fn bind_binding_with_anchor(
+        &self,
+        property: &'static SparkProperty,
+        binding: &dyn BindingBase,
+        anchor: Option<&Ref<SparkObject>>,
+    ) -> Rc<dyn BindingExpressionBase> {
+        crate::perf_count!(BindingsInstanced);
+        let expression = binding.create_instance(self, Some(property), anchor);
+        self.values
+            .add_binding_expression(self, property, expression)
+    }
+
+    /// Binds a property to a binding at the given priority, whatever the
+    /// default priority of the binding is. Disposing the returned expression
+    /// removes the binding.
+    ///
+    /// An addition (no upstream counterpart): the values of WinUI's visual
+    /// states are bound at [`BindingPriority::Animation`].
+    pub fn bind_binding_with_priority(
+        &self,
+        property: &'static SparkProperty,
+        binding: &dyn BindingBase,
+        priority: BindingPriority,
+        anchor: Option<&Ref<SparkObject>>,
+    ) -> Rc<dyn BindingExpressionBase> {
+        Self::validate_priority(priority);
+        crate::perf_count!(BindingsInstanced);
+        let expression = binding.create_instance(self, Some(property), anchor);
+        self.values
+            .add_binding_expression_with_priority(self, property, expression, priority)
+    }
+
+    /// Gets a binding to a property of this object: the indexer taking an
+    /// [`IndexerDescriptor`](crate::data::IndexerDescriptor)
+    /// (`source[!Property]` is `source.indexer(&Property.bind())`).
+    pub fn indexer(&self, binding: &crate::data::IndexerDescriptor) -> crate::data::IndexerBinding {
+        let property = binding
+            .property
+            .expect("The IndexerDescriptor has no property.");
+        crate::data::IndexerBinding::new(self.to_ref(), property, binding.mode)
+    }
+
+    /// Binds the property of an
+    /// [`IndexerDescriptor`](crate::data::IndexerDescriptor) to a binding:
+    /// the setter of the indexer (`target[!Property] = binding` is
+    /// `target.bind_indexer(&Property.bind(), &binding)`).
+    pub fn bind_indexer(
+        &self,
+        binding: &crate::data::IndexerDescriptor,
+        value: &dyn BindingBase,
+    ) -> Rc<dyn BindingExpressionBase> {
+        let property = binding
+            .property
+            .expect("The IndexerDescriptor has no property.");
+        self.bind_binding(property, value)
+    }
+
+    /// The binding expression that is currently active on the property, if
+    /// any.
+    pub(crate) fn get_expression(
+        &self,
+        property: &'static SparkProperty,
+    ) -> Option<Rc<dyn BindingExpressionBase>> {
+        self.values.get_expression(property)
+    }
+
+    /// Binds a property to an observable.
+    pub fn bind<T: crate::StyledValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+        source: Rc<dyn IObservable<T>>,
+        priority: BindingPriority,
+    ) -> Rc<dyn IDisposable> {
+        Self::validate_priority(priority);
+        self.values.add_binding(
+            self,
+            property,
+            source,
+            priority,
+            LocalValueBindingObserver::start_typed,
+            BindingSource::typed,
+        )
+    }
+
+    /// Binds a property to an observable of binding values.
+    pub fn bind_value<T: crate::StyledValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+        source: Rc<dyn IObservable<BindingValue<T>>>,
+        priority: BindingPriority,
+    ) -> Rc<dyn IDisposable> {
+        Self::validate_priority(priority);
+        self.values.add_binding(
+            self,
+            property,
+            source,
+            priority,
+            LocalValueBindingObserver::start_value,
+            BindingSource::value,
+        )
+    }
+
+    /// Binds a property to an observable of untyped values.
+    pub fn bind_untyped<T: PropertyValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+        source: Rc<dyn IObservable<BoxedValue>>,
+        priority: BindingPriority,
+    ) -> Rc<dyn IDisposable> {
+        Self::validate_priority(priority);
+        self.values
+            .add_boxed_binding(self, property, source, priority)
+    }
+
+    /// Coerces the specified property.
+    pub fn coerce_value(&self, property: &'static SparkProperty) {
+        self.values.coerce_value(self, property);
+    }
+
+    // --- direct properties ------------------------------------------------
+
+    /// Gets a direct property value.
+    pub fn get_direct_value<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+    ) -> T {
+        let registered =
+            SparkPropertyRegistry::instance().get_registered_direct_for(self, property);
+        registered.invoke_getter(self)
+    }
+
+    /// Sets a direct property value.
+    pub fn set_direct_value<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        value: T,
+    ) {
+        let registered =
+            SparkPropertyRegistry::instance().get_registered_direct_for(self, property);
+        registered.invoke_setter(self, BindingValue::new(value));
+    }
+
+    /// Resets a direct property to its unset value.
+    pub fn clear_direct_value<T: PropertyValue>(&self, property: &'static DirectPropertyBase<T>) {
+        let registered =
+            SparkPropertyRegistry::instance().get_registered_direct_for(self, property);
+        let unset = registered.get_unset_value_for(self);
+        registered.invoke_setter(self, BindingValue::new(unset));
+    }
+
+    pub(crate) fn set_direct_value_unchecked<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        value: BindingValue<T>,
+    ) {
+        let state = value.value_type();
+        let error = value.error().cloned();
+        // The value the setter is called with: one call of the setter for every state that sets.
+        let value = match state {
+            BindingValueType::UNSET_VALUE | BindingValueType::BINDING_ERROR
+                if !value.has_value() =>
+            {
+                Some(value.with_value(property.get_unset_value_for(self)))
+            }
+            BindingValueType::UNSET_VALUE
+            | BindingValueType::BINDING_ERROR
+            | BindingValueType::VALUE
+            | BindingValueType::BINDING_ERROR_WITH_FALLBACK
+            | BindingValueType::DATA_VALIDATION_ERROR
+            | BindingValueType::DATA_VALIDATION_ERROR_WITH_FALLBACK => Some(value),
+            // Do nothing, and the flag combinations that no binding value has.
+            _ => None,
+        };
+        if let Some(value) = value {
+            property.invoke_setter(self, value);
+        }
+        if property.get_metadata_for(self).enable_data_validation() == Some(true) {
+            self.on_update_data_validation(property, state, error);
+        }
+    }
+
+    /// Binds a direct property to an observable.
+    pub fn bind_direct<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        source: Rc<dyn IObservable<T>>,
+    ) -> Rc<dyn IDisposable> {
+        let property = self.writable_direct(property);
+        self.values
+            .add_direct_binding(self, property, source, DirectBindingObserver::start_typed)
+    }
+
+    /// Binds a direct property to an observable of binding values.
+    pub fn bind_direct_value<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        source: Rc<dyn IObservable<BindingValue<T>>>,
+    ) -> Rc<dyn IDisposable> {
+        let property = self.writable_direct(property);
+        self.values
+            .add_direct_binding(self, property, source, DirectBindingObserver::start_value)
+    }
+
+    /// Binds a direct property to an observable of untyped values.
+    pub fn bind_direct_untyped<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        source: Rc<dyn IObservable<BoxedValue>>,
+    ) -> Rc<dyn IDisposable> {
+        let property = self.writable_direct(property);
+        self.values
+            .add_direct_boxed_binding(self, property.as_property(), source)
+    }
+
+    fn writable_direct<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+    ) -> &'static DirectPropertyBase<T> {
+        let property = SparkPropertyRegistry::instance().get_registered_direct_for(self, property);
+        if property.is_read_only() {
+            crate::direct_property::read_only(property);
+        }
+        property
+    }
+
+    /// Sets the backing field of a direct property, raising a change
+    /// notification if the value changed. Returns true if it changed.
+    pub fn set_and_raise<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        field: &RefCell<T>,
+        value: T,
+    ) -> bool {
+        if *field.borrow() == value {
+            return false;
+        }
+        let old = field.replace(value.clone());
+        self.raise_property_changed(
+            property,
+            Some(&old),
+            &value,
+            BindingPriority::LocalValue,
+            true,
+        );
+        true
+    }
+
+    /// [`set_and_raise`](Self::set_and_raise) for `Copy` values stored in a
+    /// [`Cell`].
+    pub fn set_and_raise_cell<T: PropertyValue + Copy>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        field: &Cell<T>,
+        value: T,
+    ) -> bool {
+        let old = field.get();
+        if old == value {
+            return false;
+        }
+        field.set(value);
+        self.raise_property_changed(
+            property,
+            Some(&old),
+            &value,
+            BindingPriority::LocalValue,
+            true,
+        );
+        true
+    }
+
+    // --- untyped access ---------------------------------------------------
+
+    /// Gets a property value as an untyped value.
+    #[inline]
+    pub fn get_value_untyped(&self, property: &'static SparkProperty) -> BoxedValue {
+        // A styled property is read by its codec directly: one call, as the typed route of its
+        // value type was (#997).
+        match property.styled_codec_if_any() {
+            Some(codec) => codec.get_value_boxed(self),
+            None => property.routes().route_get_value(self),
+        }
+    }
+
+    /// Sets a property from an untyped value, which must hold exactly the
+    /// property's value type or the unset marker.
+    #[inline]
+    pub fn set_value_untyped(
+        &self,
+        property: &'static SparkProperty,
+        value: &dyn Any,
+        priority: BindingPriority,
+    ) -> Option<Rc<dyn IDisposable>> {
+        // A styled property is written by its codec directly: one call, as the typed route of its
+        // value type was (#997).
+        match property.styled_codec_if_any() {
+            Some(codec) => codec.set_value(self, value, priority),
+            None => property.routes().route_set_value(self, value, priority),
+        }
+    }
+
+    /// Sets a property whose value type is `T` with local value priority, from the value
+    /// itself: a styled (or attached) property takes it as [`set_value`](Self::set_value)
+    /// does, a direct property as [`set_direct_value`](Self::set_direct_value), with no
+    /// untyped value and no copy of it. The value is given back when `T` is not the value type
+    /// of the property; [`set_value_untyped`](Self::set_value_untyped) converts it then.
+    ///
+    /// Inlined into its caller: the declarative layer has one call for a value type and runs it
+    /// for every value it writes, and a call of its own costs more than the choice it makes.
+    #[inline(always)]
+    pub fn try_set_value_typed<T: crate::StyledValue>(
+        &self,
+        property: &'static SparkProperty,
+        value: T,
+    ) -> Result<(), T> {
+        if let Some(styled) = property.as_styled::<T>() {
+            self.set_value(styled, value);
+            Ok(())
+        } else if let Some(direct) = property.as_direct::<T>() {
+            self.set_direct_value(direct, value);
+            Ok(())
+        } else {
+            Err(value)
+        }
+    }
+
+    /// [`set_current_value`](Self::set_current_value) with an untyped value.
+    pub fn set_current_value_untyped(&self, property: &'static SparkProperty, value: &dyn Any) {
+        property.routes().route_set_current_value(self, value)
+    }
+
+    /// Clears a property's local value.
+    pub fn clear_value_untyped(&self, property: &'static SparkProperty) {
+        property.routes().route_clear_value(self)
+    }
+
+    /// Binds a property to an observable of untyped values.
+    pub fn bind_property_untyped(
+        &self,
+        property: &'static SparkProperty,
+        source: Rc<dyn IObservable<BoxedValue>>,
+        priority: BindingPriority,
+    ) -> Rc<dyn IDisposable> {
+        property.routes().route_bind(self, source, priority)
+    }
+
+    // --- change notification ----------------------------------------------
+
+    /// Subscribes to property changes on this object. Disposing the returned
+    /// handle unsubscribes.
+    pub fn property_changed(
+        &self,
+        handler: impl Fn(&SparkPropertyChangedEventArgs<'_>) + 'static,
+    ) -> Rc<dyn IDisposable> {
+        let token = self.property_changed.add(Rc::new(handler));
+        let weak = self.to_weak();
+        Disposable::create(move || {
+            if let Some(this) = weak.upgrade() {
+                this.property_changed.remove(token);
+            }
+        })
+    }
+
+    /// Subscribes `handler` to property changes on this object and returns
+    /// the token that [`remove_property_changed_handler`](Self::remove_property_changed_handler)
+    /// takes: [`property_changed`](Self::property_changed) for a subscriber
+    /// that keeps the object and the token itself, so that no handle is made.
+    pub fn add_property_changed_handler(
+        &self,
+        handler: Rc<dyn Fn(&SparkPropertyChangedEventArgs<'_>)>,
+    ) -> u64 {
+        self.property_changed.add(handler)
+    }
+
+    /// Ends a subscription of [`add_property_changed_handler`](Self::add_property_changed_handler).
+    pub fn remove_property_changed_handler(&self, token: u64) -> bool {
+        self.property_changed.remove(token)
+    }
+
+    /// The number of subscribers to property changes on this object (a
+    /// diagnostics member, used by tests to verify that subscriptions are
+    /// released).
+    pub fn property_changed_subscriber_count(&self) -> usize {
+        self.property_changed.len()
+    }
+
+    /// Raises a property changed notification.
+    pub fn raise_property_changed<T: PropertyValue>(
+        &self,
+        property: &'static SparkProperty,
+        old_value: Option<&T>,
+        new_value: &T,
+        priority: BindingPriority,
+        is_effective_value: bool,
+    ) {
+        self.raise_property_changed_values(
+            property,
+            old_value.map(|v| v as &dyn Any),
+            new_value,
+            priority,
+            is_effective_value,
+        );
+    }
+
+    /// [`raise_property_changed`](Self::raise_property_changed) with values
+    /// that are already untyped (compiled once, not per value type).
+    pub(crate) fn raise_property_changed_values(
+        &self,
+        property: &'static SparkProperty,
+        old_value: Option<&dyn Any>,
+        new_value: &dyn Any,
+        priority: BindingPriority,
+        is_effective_value: bool,
+    ) {
+        let e = SparkPropertyChangedEventArgs::new(
+            self,
+            property,
+            old_value,
+            new_value,
+            priority,
+            is_effective_value,
+        );
+        self.notify_property_changed(&e);
+    }
+
+    /// Whether a change of the inherited `property` that reaches this object from an ancestor
+    /// is heard here: by a listener of the object, by a handler of the property for its class
+    /// or by a change handler of its class. Where it is not, the change is not raised on the
+    /// object (spark-ui deviation, desktop-performance.md section 9.101).
+    #[inline]
+    pub(crate) fn hears_inherited(&self, property: &'static SparkProperty) -> bool {
+        property.changed().hears_inherited(self, property) || !self.property_changed.is_empty()
+    }
+
+    pub(crate) fn raise_inherited_property_changed(
+        &self,
+        property: &'static SparkProperty,
+        old_value: &dyn Any,
+        new_value: &dyn Any,
+        priority: BindingPriority,
+    ) {
+        let e = SparkPropertyChangedEventArgs::new(
+            self,
+            property,
+            Some(old_value),
+            new_value,
+            priority,
+            true,
+        )
+        .from_inheritance();
+        self.notify_property_changed(&e);
+    }
+
+    fn notify_property_changed(&self, e: &SparkPropertyChangedEventArgs<'_>) {
+        crate::perf_count!(PropertyChangesRaised);
+        self.on_property_changed_core(e);
+
+        if e.is_effective_value_change() {
+            crate::perf_count!(PropertyChangesEffective);
+            e.property().notify_changed(e);
+            if !self.property_changed.is_empty() {
+                crate::perf_count!(PropertyChangesWithObjectListeners);
+                for (_, handler) in self.property_changed.snapshot().iter() {
+                    handler(e);
+                }
+            }
+        }
+    }
+
+    /// Raises a property changed notification for a direct property.
+    pub fn raise_direct_property_changed<T: PropertyValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        old_value: &T,
+        new_value: &T,
+    ) {
+        self.raise_property_changed(
+            property,
+            Some(old_value),
+            new_value,
+            BindingPriority::LocalValue,
+            true,
+        );
+    }
+
+    pub(crate) fn validate_priority(priority: BindingPriority) {
+        if priority < BindingPriority::Animation || priority >= BindingPriority::Inherited {
+            panic!("Invalid priority {priority:?}");
+        }
+    }
+}
+
+impl fmt::Debug for SparkObject {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.get_type().name())
+    }
+}
+
+/// A marker held by a value of an untyped ("any value") property type.
+enum ValueMarker {
+    Unset,
+    DoNothing,
+}
+
+/// Detects the unset and do-nothing markers in a value of an untyped
+/// property type (`BoxedValue` or `Option<BoxedValue>`). For every other
+/// value type this folds to a constant `None`.
+#[inline]
+fn value_marker<T: 'static>(value: &T) -> Option<ValueMarker> {
+    let any: &dyn Any = value;
+    let boxed = match any.downcast_ref::<BoxedValue>() {
+        Some(boxed) => boxed,
+        None => any.downcast_ref::<Option<BoxedValue>>()?.as_ref()?,
+    };
+    if boxed.is::<crate::UnsetValueType>() {
+        Some(ValueMarker::Unset)
+    } else if boxed.is::<crate::DoNothingType>() {
+        Some(ValueMarker::DoNothing)
+    } else {
+        None
+    }
+}

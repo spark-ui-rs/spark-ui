@@ -1,0 +1,32 @@
+[package]
+name = "sparkdock-ui-themes-browser"
+description = "Source Browser docking resources for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_ui_themes_browser_metadata"
+[lib]
+path = "lib.rs"
+[dependencies]
+sparkdock-model-ui.workspace = true
+sparkdock-ui-themes-fluent = { path = "../SparkDock.UI.Themes.Fluent" }
+sparkdock-controls-deferred-content-control = { path = "../SparkDock.Controls.DeferredContentControl" }
+sparkdock-controls-recycling = { path = "../SparkDock.Controls.Recycling" }
+sparkdock-controls-proportional-stack-panel = { path = "../SparkDock.Controls.ProportionalStackPanel" }
+sparkdock-settings.workspace = true
+sparkdock-model.workspace = true
+sparkdock-ui = { path = "../SparkDock.UI" }
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+[build-dependencies]
+spark-ui-build.workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+[dev-dependencies]
+spark-ui-headless = { workspace = true, features = ["testing"] }
+spark-ui-themes-fluent.workspace = true

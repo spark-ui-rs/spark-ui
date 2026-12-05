@@ -1,0 +1,1373 @@
+@clr-namespace SparkUI.Native.Interop
+@clr-access internal
+@clr-map bool int
+@clr-map u_int64_t ulong
+@clr-map uint64_t ulong
+@clr-map int64_t long
+@clr-map long IntPtr
+@cpp-preamble @@
+#pragma once
+#include "com.h"
+#include "stddef.h"
+@@
+
+enum SpkKey
+{
+    SpkKeyNone = 0,
+    SpkKeyCancel = 1,
+    SpkKeyBack = 2,
+    SpkKeyTab = 3,
+    SpkKeyLineFeed = 4,
+    SpkKeyClear = 5,
+    SpkKeyReturn = 6,
+    SpkKeyEnter = 6,
+    SpkKeyPause = 7,
+    SpkKeyCapsLock = 8,
+    SpkKeyCapital = 8,
+    SpkKeyHangulMode = 9,
+    SpkKeyKanaMode = 9,
+    SpkKeyJunjaMode = 10,
+    SpkKeyFinalMode = 11,
+    SpkKeyKanjiMode = 12,
+    SpkKeyHanjaMode = 12,
+    SpkKeyEscape = 13,
+    SpkKeyImeConvert = 14,
+    SpkKeyImeNonConvert = 15,
+    SpkKeyImeAccept = 16,
+    SpkKeyImeModeChange = 17,
+    SpkKeySpace = 18,
+    SpkKeyPageUp = 19,
+    SpkKeyPrior = 19,
+    SpkKeyPageDown = 20,
+    SpkKeyNext = 20,
+    SpkKeyEnd = 21,
+    SpkKeyHome = 22,
+    SpkKeyLeft = 23,
+    SpkKeyUp = 24,
+    SpkKeyRight = 25,
+    SpkKeyDown = 26,
+    SpkKeySelect = 27,
+    SpkKeyPrint = 28,
+    SpkKeyExecute = 29,
+    SpkKeySnapshot = 30,
+    SpkKeyPrintScreen = 30,
+    SpkKeyInsert = 31,
+    SpkKeyDelete = 32,
+    SpkKeyHelp = 33,
+    SpkKeyD0 = 34,
+    SpkKeyD1 = 35,
+    SpkKeyD2 = 36,
+    SpkKeyD3 = 37,
+    SpkKeyD4 = 38,
+    SpkKeyD5 = 39,
+    SpkKeyD6 = 40,
+    SpkKeyD7 = 41,
+    SpkKeyD8 = 42,
+    SpkKeyD9 = 43,
+    SpkKeyA = 44,
+    SpkKeyB = 45,
+    SpkKeyC = 46,
+    SpkKeyD = 47,
+    SpkKeyE = 48,
+    SpkKeyF = 49,
+    SpkKeyG = 50,
+    SpkKeyH = 51,
+    SpkKeyI = 52,
+    SpkKeyJ = 53,
+    SpkKeyK = 54,
+    SpkKeyL = 55,
+    SpkKeyM = 56,
+    SpkKeyN = 57,
+    SpkKeyO = 58,
+    SpkKeyP = 59,
+    SpkKeyQ = 60,
+    SpkKeyR = 61,
+    SpkKeyS = 62,
+    SpkKeyT = 63,
+    SpkKeyU = 64,
+    SpkKeyV = 65,
+    SpkKeyW = 66,
+    SpkKeyX = 67,
+    SpkKeyY = 68,
+    SpkKeyZ = 69,
+    SpkKeyLWin = 70,
+    SpkKeyRWin = 71,
+    SpkKeyApps = 72,
+    SpkKeySleep = 73,
+    SpkKeyNumPad0 = 74,
+    SpkKeyNumPad1 = 75,
+    SpkKeyNumPad2 = 76,
+    SpkKeyNumPad3 = 77,
+    SpkKeyNumPad4 = 78,
+    SpkKeyNumPad5 = 79,
+    SpkKeyNumPad6 = 80,
+    SpkKeyNumPad7 = 81,
+    SpkKeyNumPad8 = 82,
+    SpkKeyNumPad9 = 83,
+    SpkKeyMultiply = 84,
+    SpkKeyAdd = 85,
+    SpkKeySeparator = 86,
+    SpkKeySubtract = 87,
+    SpkKeyDecimal = 88,
+    SpkKeyDivide = 89,
+    SpkKeyF1 = 90,
+    SpkKeyF2 = 91,
+    SpkKeyF3 = 92,
+    SpkKeyF4 = 93,
+    SpkKeyF5 = 94,
+    SpkKeyF6 = 95,
+    SpkKeyF7 = 96,
+    SpkKeyF8 = 97,
+    SpkKeyF9 = 98,
+    SpkKeyF10 = 99,
+    SpkKeyF11 = 100,
+    SpkKeyF12 = 101,
+    SpkKeyF13 = 102,
+    SpkKeyF14 = 103,
+    SpkKeyF15 = 104,
+    SpkKeyF16 = 105,
+    SpkKeyF17 = 106,
+    SpkKeyF18 = 107,
+    SpkKeyF19 = 108,
+    SpkKeyF20 = 109,
+    SpkKeyF21 = 110,
+    SpkKeyF22 = 111,
+    SpkKeyF23 = 112,
+    SpkKeyF24 = 113,
+    SpkKeyNumLock = 114,
+    SpkKeyScroll = 115,
+    SpkKeyLeftShift = 116,
+    SpkKeyRightShift = 117,
+    SpkKeyLeftCtrl = 118,
+    SpkKeyRightCtrl = 119,
+    SpkKeyLeftAlt = 120,
+    SpkKeyRightAlt = 121,
+    SpkKeyBrowserBack = 122,
+    SpkKeyBrowserForward = 123,
+    SpkKeyBrowserRefresh = 124,
+    SpkKeyBrowserStop = 125,
+    SpkKeyBrowserSearch = 126,
+    SpkKeyBrowserFavorites = 127,
+    SpkKeyBrowserHome = 128,
+    SpkKeyVolumeMute = 129,
+    SpkKeyVolumeDown = 130,
+    SpkKeyVolumeUp = 131,
+    SpkKeyMediaNextTrack = 132,
+    SpkKeyMediaPreviousTrack = 133,
+    SpkKeyMediaStop = 134,
+    SpkKeyMediaPlayPause = 135,
+    SpkKeyLaunchMail = 136,
+    SpkKeySelectMedia = 137,
+    SpkKeyLaunchApplication1 = 138,
+    SpkKeyLaunchApplication2 = 139,
+    SpkKeyOemSemicolon = 140,
+    SpkKeyOem1 = 140,
+    SpkKeyOemPlus = 141,
+    SpkKeyOemComma = 142,
+    SpkKeyOemMinus = 143,
+    SpkKeyOemPeriod = 144,
+    SpkKeyOemQuestion = 145,
+    SpkKeyOem2 = 145,
+    SpkKeyOemTilde = 146,
+    SpkKeyOem3 = 146,
+    SpkKeyAbntC1 = 147,
+    SpkKeyAbntC2 = 148,
+    SpkKeyOemOpenBrackets = 149,
+    SpkKeyOem4 = 149,
+    SpkKeyOemPipe = 150,
+    SpkKeyOem5 = 150,
+    SpkKeyOemCloseBrackets = 151,
+    SpkKeyOem6 = 151,
+    SpkKeyOemQuotes = 152,
+    SpkKeyOem7 = 152,
+    SpkKeyOem8 = 153,
+    SpkKeyOemBackslash = 154,
+    SpkKeyOem102 = 154,
+    SpkKeyImeProcessed = 155,
+    SpkKeySystem = 156,
+    SpkKeyOemAttn = 157,
+    SpkKeyDbeAlphanumeric = 157,
+    SpkKeyOemFinish = 158,
+    SpkKeyDbeKatakana = 158,
+    SpkKeyDbeHiragana = 159,
+    SpkKeyOemCopy = 159,
+    SpkKeyDbeSbcsChar = 160,
+    SpkKeyOemAuto = 160,
+    SpkKeyDbeDbcsChar = 161,
+    SpkKeyOemEnlw = 161,
+    SpkKeyOemBackTab = 162,
+    SpkKeyDbeRoman = 162,
+    SpkKeyDbeNoRoman = 163,
+    SpkKeyAttn = 163,
+    SpkKeyCrSel = 164,
+    SpkKeyDbeEnterWordRegisterMode = 164,
+    SpkKeyExSel = 165,
+    SpkKeyDbeEnterImeConfigureMode = 165,
+    SpkKeyEraseEof = 166,
+    SpkKeyDbeFlushString = 166,
+    SpkKeyPlay = 167,
+    SpkKeyDbeCodeInput = 167,
+    SpkKeyDbeNoCodeInput = 168,
+    SpkKeyZoom = 168,
+    SpkKeyNoName = 169,
+    SpkKeyDbeDetermineString = 169,
+    SpkKeyDbeEnterDialogConversionMode = 170,
+    SpkKeyPa1 = 170,
+    SpkKeyOemClear = 171,
+    SpkKeyDeadCharProcessed = 172,
+    SpkKeyFnLeftArrow = 10001,
+    SpkKeyFnRightArrow = 10002,
+    SpkKeyFnUpArrow = 10003,
+    SpkKeyFnDownArrow = 10004,
+};
+
+enum SpkPhysicalKey
+{
+    SpkPhysicalKeyNone = 0,
+    SpkPhysicalKeyBackquote = 1,
+    SpkPhysicalKeyBackslash = 2,
+    SpkPhysicalKeyBracketLeft = 3,
+    SpkPhysicalKeyBracketRight = 4,
+    SpkPhysicalKeyComma = 5,
+    SpkPhysicalKeyDigit0 = 6,
+    SpkPhysicalKeyDigit1 = 7,
+    SpkPhysicalKeyDigit2 = 8,
+    SpkPhysicalKeyDigit3 = 9,
+    SpkPhysicalKeyDigit4 = 10,
+    SpkPhysicalKeyDigit5 = 11,
+    SpkPhysicalKeyDigit6 = 12,
+    SpkPhysicalKeyDigit7 = 13,
+    SpkPhysicalKeyDigit8 = 14,
+    SpkPhysicalKeyDigit9 = 15,
+    SpkPhysicalKeyEqual = 16,
+    SpkPhysicalKeyIntlBackslash = 17,
+    SpkPhysicalKeyIntlRo = 18,
+    SpkPhysicalKeyIntlYen = 19,
+    SpkPhysicalKeyA = 20,
+    SpkPhysicalKeyB = 21,
+    SpkPhysicalKeyC = 22,
+    SpkPhysicalKeyD = 23,
+    SpkPhysicalKeyE = 24,
+    SpkPhysicalKeyF = 25,
+    SpkPhysicalKeyG = 26,
+    SpkPhysicalKeyH = 27,
+    SpkPhysicalKeyI = 28,
+    SpkPhysicalKeyJ = 29,
+    SpkPhysicalKeyK = 30,
+    SpkPhysicalKeyL = 31,
+    SpkPhysicalKeyM = 32,
+    SpkPhysicalKeyN = 33,
+    SpkPhysicalKeyO = 34,
+    SpkPhysicalKeyP = 35,
+    SpkPhysicalKeyQ = 36,
+    SpkPhysicalKeyR = 37,
+    SpkPhysicalKeyS = 38,
+    SpkPhysicalKeyT = 39,
+    SpkPhysicalKeyU = 40,
+    SpkPhysicalKeyV = 41,
+    SpkPhysicalKeyW = 42,
+    SpkPhysicalKeyX = 43,
+    SpkPhysicalKeyY = 44,
+    SpkPhysicalKeyZ = 45,
+    SpkPhysicalKeyMinus = 46,
+    SpkPhysicalKeyPeriod = 47,
+    SpkPhysicalKeyQuote = 48,
+    SpkPhysicalKeySemicolon = 49,
+    SpkPhysicalKeySlash = 50,
+    SpkPhysicalKeyAltLeft = 51,
+    SpkPhysicalKeyAltRight = 52,
+    SpkPhysicalKeyBackspace = 53,
+    SpkPhysicalKeyCapsLock = 54,
+    SpkPhysicalKeyContextMenu = 55,
+    SpkPhysicalKeyControlLeft = 56,
+    SpkPhysicalKeyControlRight = 57,
+    SpkPhysicalKeyEnter = 58,
+    SpkPhysicalKeyMetaLeft = 59,
+    SpkPhysicalKeyMetaRight = 60,
+    SpkPhysicalKeyShiftLeft = 61,
+    SpkPhysicalKeyShiftRight = 62,
+    SpkPhysicalKeySpace = 63,
+    SpkPhysicalKeyTab = 64,
+    SpkPhysicalKeyConvert = 65,
+    SpkPhysicalKeyKanaMode = 66,
+    SpkPhysicalKeyLang1 = 67,
+    SpkPhysicalKeyLang2 = 68,
+    SpkPhysicalKeyLang3 = 69,
+    SpkPhysicalKeyLang4 = 70,
+    SpkPhysicalKeyLang5 = 71,
+    SpkPhysicalKeyNonConvert = 72,
+    SpkPhysicalKeyDelete = 73,
+    SpkPhysicalKeyEnd = 74,
+    SpkPhysicalKeyHelp = 75,
+    SpkPhysicalKeyHome = 76,
+    SpkPhysicalKeyInsert = 77,
+    SpkPhysicalKeyPageDown = 78,
+    SpkPhysicalKeyPageUp = 79,
+    SpkPhysicalKeyArrowDown = 80,
+    SpkPhysicalKeyArrowLeft = 81,
+    SpkPhysicalKeyArrowRight = 82,
+    SpkPhysicalKeyArrowUp = 83,
+    SpkPhysicalKeyNumLock = 84,
+    SpkPhysicalKeyNumPad0 = 85,
+    SpkPhysicalKeyNumPad1 = 86,
+    SpkPhysicalKeyNumPad2 = 87,
+    SpkPhysicalKeyNumPad3 = 88,
+    SpkPhysicalKeyNumPad4 = 89,
+    SpkPhysicalKeyNumPad5 = 90,
+    SpkPhysicalKeyNumPad6 = 91,
+    SpkPhysicalKeyNumPad7 = 92,
+    SpkPhysicalKeyNumPad8 = 93,
+    SpkPhysicalKeyNumPad9 = 94,
+    SpkPhysicalKeyNumPadAdd = 95,
+    SpkPhysicalKeyNumPadClear = 96,
+    SpkPhysicalKeyNumPadComma = 97,
+    SpkPhysicalKeyNumPadDecimal = 98,
+    SpkPhysicalKeyNumPadDivide = 99,
+    SpkPhysicalKeyNumPadEnter = 100,
+    SpkPhysicalKeyNumPadEqual = 101,
+    SpkPhysicalKeyNumPadMultiply = 102,
+    SpkPhysicalKeyNumPadParenLeft = 103,
+    SpkPhysicalKeyNumPadParenRight = 104,
+    SpkPhysicalKeyNumPadSubtract = 105,
+    SpkPhysicalKeyEscape = 106,
+    SpkPhysicalKeyF1 = 107,
+    SpkPhysicalKeyF2 = 108,
+    SpkPhysicalKeyF3 = 109,
+    SpkPhysicalKeyF4 = 110,
+    SpkPhysicalKeyF5 = 111,
+    SpkPhysicalKeyF6 = 112,
+    SpkPhysicalKeyF7 = 113,
+    SpkPhysicalKeyF8 = 114,
+    SpkPhysicalKeyF9 = 115,
+    SpkPhysicalKeyF10 = 116,
+    SpkPhysicalKeyF11 = 117,
+    SpkPhysicalKeyF12 = 118,
+    SpkPhysicalKeyF13 = 119,
+    SpkPhysicalKeyF14 = 120,
+    SpkPhysicalKeyF15 = 121,
+    SpkPhysicalKeyF16 = 122,
+    SpkPhysicalKeyF17 = 123,
+    SpkPhysicalKeyF18 = 124,
+    SpkPhysicalKeyF19 = 125,
+    SpkPhysicalKeyF20 = 126,
+    SpkPhysicalKeyF21 = 127,
+    SpkPhysicalKeyF22 = 128,
+    SpkPhysicalKeyF23 = 129,
+    SpkPhysicalKeyF24 = 130,
+    SpkPhysicalKeyPrintScreen = 131,
+    SpkPhysicalKeyScrollLock = 132,
+    SpkPhysicalKeyPause = 133,
+    SpkPhysicalKeyBrowserBack = 134,
+    SpkPhysicalKeyBrowserFavorites = 135,
+    SpkPhysicalKeyBrowserForward = 136,
+    SpkPhysicalKeyBrowserHome = 137,
+    SpkPhysicalKeyBrowserRefresh = 138,
+    SpkPhysicalKeyBrowserSearch = 139,
+    SpkPhysicalKeyBrowserStop = 140,
+    SpkPhysicalKeyEject = 141,
+    SpkPhysicalKeyLaunchApp1 = 142,
+    SpkPhysicalKeyLaunchApp2 = 143,
+    SpkPhysicalKeyLaunchMail = 144,
+    SpkPhysicalKeyMediaPlayPause = 145,
+    SpkPhysicalKeyMediaSelect = 146,
+    SpkPhysicalKeyMediaStop = 147,
+    SpkPhysicalKeyMediaTrackNext = 148,
+    SpkPhysicalKeyMediaTrackPrevious = 149,
+    SpkPhysicalKeyPower = 150,
+    SpkPhysicalKeySleep = 151,
+    SpkPhysicalKeyAudioVolumeDown = 152,
+    SpkPhysicalKeyAudioVolumeMute = 153,
+    SpkPhysicalKeyAudioVolumeUp = 154,
+    SpkPhysicalKeyWakeUp = 155,
+    SpkPhysicalKeyAgain = 156,
+    SpkPhysicalKeyCopy = 157,
+    SpkPhysicalKeyCut = 158,
+    SpkPhysicalKeyFind = 159,
+    SpkPhysicalKeyOpen = 160,
+    SpkPhysicalKeyPaste = 161,
+    SpkPhysicalKeyProps = 162,
+    SpkPhysicalKeySelect = 163,
+    SpkPhysicalKeyUndo = 164
+}
+
+enum SystemDecorations
+{
+    SystemDecorationsNone = 0,
+    SystemDecorationsBorderOnly = 1,
+    SystemDecorationsFull = 2,
+}
+
+enum SpkAutomationProperty
+{
+    AutomationPeer_AutomationId,
+    AutomationPeer_BoundingRectangle,
+    AutomationPeer_ClassName,
+    AutomationPeer_Name,
+    RangeValueProvider_Value,
+    ValueProvider_Value,
+    ToggleProvider_ToggleState,
+    ExpandCollapseProvider_ExpandCollapseState,
+    SelectionItemProvider_IsSelected,
+    SelectionProvider_Selection,
+}
+
+struct SpkSize
+{
+    double Width, Height;
+}
+
+struct SpkPixelSize
+{
+    int Width, Height;
+}
+
+struct SpkRect
+{
+    double X, Y, Width, Height;
+}
+
+struct SpkVector
+{
+    double X, Y;
+}
+
+struct SpkPoint
+{
+    double X, Y;
+}
+
+enum SpkScreenOrientation
+{
+    UnknownOrientation,
+    Landscape,
+    Portrait,
+    LandscapeFlipped,
+    PortraitFlipped
+}
+
+struct SpkScreen
+{
+    SpkRect Bounds;
+    SpkRect WorkingArea;
+    float Scaling;
+    bool IsPrimary;
+    SpkScreenOrientation Orientation;
+}
+
+enum SpkPixelFormat
+{
+    kSpkRgb565,
+    kSpkRgba8888,
+    kSpkBgra8888
+}
+
+struct SpkFramebuffer
+{
+    void* Data;
+    int Width;
+    int Height;
+    int Stride;
+    SpkVector Dpi;
+    SpkPixelFormat PixelFormat;
+}
+
+struct SpkColor
+{
+    byte Alpha;
+    byte Red;
+    byte Green;
+    byte Blue;
+}
+
+enum SpkRawMouseEventType
+{
+    LeaveWindow,
+    LeftButtonDown,
+    LeftButtonUp,
+    RightButtonDown,
+    RightButtonUp,
+    MiddleButtonDown,
+    MiddleButtonUp,
+    XButton1Down,
+    XButton1Up,
+    XButton2Down,
+    XButton2Up,
+    Move,
+    Wheel,
+    NonClientLeftButtonDown,
+    TouchBegin,
+    TouchUpdate,
+    TouchEnd,
+    TouchCancel,
+    Magnify,
+    Rotate,
+    Swipe,
+}
+
+enum SpkRawKeyEventType
+{
+    KeyDown,
+    KeyUp
+}
+
+enum SpkInputModifiers
+{
+    SpkInputModifiersNone = 0,
+    Alt = 1,
+    Control = 2,
+    Shift = 4,
+    Windows = 8,
+    LeftMouseButton = 16,
+    RightMouseButton = 32,
+    MiddleMouseButton = 64,
+    XButton1MouseButton = 128,
+    XButton2MouseButton = 256
+}
+
+[class-enum]
+enum SpkDragDropEffects
+{
+    None = 0,
+    Copy = 1,
+    Move = 2,
+    Link = 4,
+}
+
+[class-enum]
+enum SpkDragEventType
+{
+    Enter,
+    Over,
+    Leave,
+    Drop
+}
+
+enum SpkWindowState
+{
+    Normal,
+    Minimized,
+    Maximized,
+    FullScreen,
+}
+
+enum SpkStandardCursorType
+{
+    CursorArrow,
+    CursorIbeam,
+    CursorWait,
+    CursorCross,
+    CursorUpArrow,
+    CursorSizeWestEast,
+    CursorSizeNorthSouth,
+    CursorSizeAll,
+    CursorNo,
+    CursorHand,
+    CursorAppStarting,
+    CursorHelp,
+    CursorTopSide,
+    CursorBottomSize,
+    CursorLeftSide,
+    CursorRightSide,
+    CursorTopLeftCorner,
+    CursorTopRightCorner,
+    CursorBottomLeftCorner,
+    CursorBottomRightCorner,
+    CursorDragMove,
+    CursorDragCopy,
+    CursorDragLink,
+    CursorNone
+}
+
+enum SpkWindowEdge
+{
+    WindowEdgeNorthWest,
+    WindowEdgeNorth,
+    WindowEdgeNorthEast,
+    WindowEdgeWest,
+    WindowEdgeEast,
+    WindowEdgeSouthWest,
+    WindowEdgeSouth,
+    WindowEdgeSouthEast
+}
+
+enum SpkMenuItemToggleType
+{
+    None,
+    CheckMark,
+    Radio
+}
+
+enum SpkPlatformResizeReason
+{
+    ResizeUnspecified,
+    ResizeUser,
+    ResizeApplication,
+    ResizeLayout,
+    ResizeDpiChange,
+}
+
+enum SpkAutomationControlType
+{
+    AutomationNone,
+    AutomationButton,
+    AutomationCalendar,
+    AutomationCheckBox,
+    AutomationComboBox,
+    AutomationComboBoxItem,
+    AutomationEdit,
+    AutomationHyperlink,
+    AutomationImage,
+    AutomationListItem,
+    AutomationList,
+    AutomationMenu,
+    AutomationMenuBar,
+    AutomationMenuItem,
+    AutomationProgressBar,
+    AutomationRadioButton,
+    AutomationScrollBar,
+    AutomationSlider,
+    AutomationSpinner,
+    AutomationStatusBar,
+    AutomationTab,
+    AutomationTabItem,
+    AutomationText,
+    AutomationToolBar,
+    AutomationToolTip,
+    AutomationTree,
+    AutomationTreeItem,
+    AutomationCustom,
+    AutomationGroup,
+    AutomationThumb,
+    AutomationDataGrid,
+    AutomationDataItem,
+    AutomationDocument,
+    AutomationSplitButton,
+    AutomationWindow,
+    AutomationPane,
+    AutomationHeader,
+    AutomationHeaderItem,
+    AutomationTable,
+    AutomationTitleBar,
+    AutomationSeparator,
+    AutomationExpander,
+}
+
+enum SpkLandmarkType
+{
+    LandmarkNone = -1,
+    LandmarkBanner,
+    LandmarkComplementary,
+    LandmarkContentInfo,
+    LandmarkRegion,
+    LandmarkForm,
+    LandmarkMain,
+    LandmarkNavigation,
+    LandmarkSearch,
+}
+
+enum SpkWindowTransparencyMode
+{
+    Opaque,
+    Transparent,
+    Blur
+}
+
+enum SpkPlatformThemeVariant
+{
+    Light,
+    Dark,
+    HighContrastLight,
+    HighContrastDark,
+}
+
+enum SpkPointerDeviceType
+{
+    Mouse,
+    Pen,
+}
+
+enum SpkLiveSetting
+{
+    LiveSettingOff,
+    LiveSettingPolite,
+    LiveSettingAssertive,
+}
+
+[uuid(809c652e-7396-11d2-9771-00a0c9b4d50c)]
+interface ISparkNativeFactory : IUnknown
+{
+     HRESULT Initialize(ISpkGCHandleDeallocatorCallback* deallocator, ISpkApplicationEvents* appCb,
+        ISpkDispatcher* dispatcher);
+     ISpkMacOptions* GetMacOptions();
+     HRESULT CreateTopLevel(ISpkTopLevelEvents* cb, ISpkTopLevel** ppv);
+     HRESULT CreateWindow(ISpkWindowEvents* cb, ISpkWindow** ppv);
+     HRESULT CreatePopup(ISpkWindowEvents* cb, ISpkPopup** ppv);
+     HRESULT CreatePlatformThreadingInterface(ISpkPlatformThreadingInterface** ppv);
+     HRESULT CreateStorageProvider(ISpkStorageProvider** ppv);
+     HRESULT CreateScreens(ISpkScreenEvents* cb, ISpkScreens** ppv);
+     HRESULT CreateClipboard(ISpkClipboard** ppv);
+     HRESULT CreateCursorFactory(ISpkCursorFactory** ppv);
+     HRESULT ObtainGlDisplay(ISpkGlDisplay** ppv);
+     HRESULT ObtainMetalDisplay(ISpkMetalDisplay** ppv);
+     HRESULT SetAppMenu(ISpkMenu* menu);
+     HRESULT SetServicesMenu(ISpkMenu* menu);
+     HRESULT CreateMenu(ISpkMenuEvents* cb, ISpkMenu** ppv);
+     HRESULT CreateMenuItem(ISpkMenuItem** ppv);
+     HRESULT CreateMenuItemSeparator(ISpkMenuItem** ppv);
+     HRESULT CreateTrayIcon(ISpkTrayIcon** ppv);
+     HRESULT CreateApplicationCommands(ISpkApplicationCommands** ppv);
+     HRESULT CreatePlatformSettings(ISpkPlatformSettings** ppv);
+     HRESULT CreatePlatformBehaviorInhibition(ISpkPlatformBehaviorInhibition** ppv);
+     HRESULT CreatePlatformRenderTimer(ISpkPlatformRenderTimer** ppv);
+     HRESULT ImportMTLSharedEvent([intptr]void* idMtlSharedEvent, ISpkMTLSharedEvent** ppv);
+     HRESULT CreateMemoryManagementHelper(ISpkNativeObjectsMemoryManagement** ppv);
+     HRESULT SetDockMenu(ISpkMenu* menu);
+}
+
+[uuid(233e094f-9b9f-44a3-9a6e-6948bbdd9fb1)]
+interface ISpkString : IUnknown
+{
+     HRESULT Pointer(void**retOut);
+     HRESULT Length(int*ret);
+}
+
+[uuid(e8cccd3e-e6dc-430a-a0b9-2ce7d7922de6)]
+interface ISpkTopLevel : IUnknown
+{
+     HRESULT GetClientSize(SpkSize*ret);
+     HRESULT GetScaling(double*ret);
+     
+     HRESULT Invalidate();
+     
+     HRESULT PointToClient(SpkPoint point, SpkPoint*ret);
+     HRESULT PointToScreen(SpkPoint point, SpkPoint*ret);
+     
+     HRESULT SetCursor(ISpkCursor* cursor);
+     HRESULT CreateGlRenderTarget(ISpkGlContext* context, ISpkGlSurfaceRenderTarget** ret);
+     HRESULT CreateSoftwareRenderTarget(ISpkSoftwareRenderTarget** ret);
+     HRESULT CreateMetalRenderTarget(ISpkMetalDevice* device, ISpkMetalRenderTarget** ret);
+     
+     HRESULT ObtainNSViewHandle([intptr]void** retOut);
+     HRESULT ObtainNSViewHandleRetained([intptr]void** retOut);
+     
+     HRESULT CreateNativeControlHost(ISpkNativeControlHost** retOut);
+     
+     HRESULT GetInputMethod(ISpkTextInputMethod **ppv);
+     HRESULT SetTransparencyMode(SpkWindowTransparencyMode mode);
+     
+     HRESULT GetCurrentDisplayId(uint* ret);
+
+     HRESULT BeginDragAndDropOperation(
+             SpkDragDropEffects effects,
+             SpkPoint point,
+             ISpkClipboardDataSource* source,
+             ISpkDndResultCallback* callback,
+             [intptr]void* sourceHandle);
+}
+
+[uuid(e5aca675-02b7-4129-aa79-d6e417210bda), cpp-virtual-inherits]
+interface ISpkWindowBase : ISpkTopLevel
+{
+     HRESULT GetFrameSize(SpkSize*result);
+     HRESULT SetFrameThemeVariant(SpkPlatformThemeVariant mode);
+     HRESULT SetParent(ISpkWindowBase* parent);
+     HRESULT Show(bool activate, bool isDialog);
+     HRESULT Hide();
+     HRESULT Close();
+     HRESULT Activate(); 
+     HRESULT SetMinMaxSize(SpkSize minSize, SpkSize maxSize);
+     HRESULT Resize(double width, double height, SpkPlatformResizeReason reason);
+     HRESULT BeginMoveDrag();
+     HRESULT BeginResizeDrag(SpkWindowEdge edge);
+     HRESULT GetPosition(SpkPoint*ret);
+     HRESULT SetPosition(SpkPoint point);
+     HRESULT SetTopMost(bool value);
+     HRESULT SetMainMenu(ISpkMenu* menu);
+     HRESULT ObtainNSWindowHandle([intptr]void** retOut);
+     HRESULT ObtainNSWindowHandleRetained([intptr]void** retOut);
+}
+
+[uuid(83e588f3-6981-4e48-9ea0-e1e569f79a91), cpp-virtual-inherits]
+interface ISpkPopup : ISpkWindowBase
+{
+    
+}
+
+[uuid(cab661de-49d6-4ead-b59c-eac9b2b6c28d), cpp-virtual-inherits]
+interface ISpkWindow : ISpkWindowBase
+{
+     HRESULT SetEnabled(bool enable);
+     HRESULT SetCanResize(bool value);
+     HRESULT SetCanMinimize(bool value);
+     HRESULT SetCanMaximize(bool value);
+     HRESULT SetDecorations(SystemDecorations value);
+     HRESULT SetTitle(char* utf8Title);
+     HRESULT SetTitleBarColor(SpkColor color);
+     HRESULT SetWindowState(SpkWindowState state);
+     HRESULT GetWindowState(SpkWindowState*ret);
+     HRESULT TakeFocusFromChildren();
+     HRESULT SetExtendClientArea(bool enable);
+     HRESULT GetExtendTitleBarHeight(double*ret);
+     HRESULT SetExtendTitleBarHeight(double value);
+     HRESULT GetWindowZOrder(long*ret);
+}
+
+[uuid(fda9c1b3-69e0-43d7-9459-8cc97cb41f6a)]
+interface ISpkTopLevelEvents : IUnknown
+{
+    void Closed();
+
+    HRESULT Paint();
+    void Resized([const] SpkSize& size, SpkPlatformResizeReason reason);
+    void RawMouseEvent(SpkRawMouseEventType type,
+                                    SpkPointerDeviceType deviceType,
+                                    u_int64_t timeStamp,
+                                    SpkInputModifiers modifiers,
+                                    SpkPoint point,
+                                    SpkVector delta,
+                                    float pressure,
+                                    float xTilt,
+                                    float yTilt
+                                    );
+    bool RawKeyEvent(SpkRawKeyEventType type, u_int64_t timeStamp, SpkInputModifiers modifiers,
+                          SpkKey key, SpkPhysicalKey physicalKey, [const] char* keySymbol);
+    bool RawTextInputEvent(u_int64_t timeStamp, [const] char* text);
+    void ScalingChanged(double scaling);
+    void RunRenderPriorityJobs();
+    void LostFocus();
+    
+    ISpkAutomationPeer* GetAutomationPeer();
+    
+    
+    SpkDragDropEffects DragEvent(SpkDragEventType type, SpkPoint position,
+                                         SpkInputModifiers modifiers, SpkDragDropEffects effects,
+                                         ISpkClipboard* clipboard, [intptr]void* dataTransferHandle);
+}
+
+[uuid(939b6599-40a8-4710-a4c8-5d72d8f174fb)]
+interface ISpkWindowBaseEvents : ISpkTopLevelEvents
+{
+     void Activated();
+     void Deactivated();
+     void PositionChanged(SpkPoint position);
+}
+
+[uuid(1ae178ee-1fcc-447f-b6dd-b7bb727f934c)]
+interface ISpkWindowEvents : ISpkWindowBaseEvents
+{
+    /**
+     * Closing Event
+     * Called when the user presses the OS window close button.
+     * return true to allow the close, return false to prevent close.
+     */
+     bool Closing();
+    
+     void WindowStateChanged(SpkWindowState state);
+    
+     void GotInputWhenDisabled();
+}
+
+[uuid(f2079145-a2d9-42b8-a85e-2732e3c2b055)]
+interface ISpkTextInputMethodClient : IUnknown
+{
+    void SetPreeditText(char* preeditText);
+    void SelectInSurroundingText(int start, int length);
+}
+
+[uuid(1382a29f-e260-4c7a-b83f-c99fc72e27c2)]
+interface ISpkTextInputMethod : IUnknown
+{
+    HRESULT SetClient(ISpkTextInputMethodClient* client);
+    void Reset();
+    void SetCursorRect(SpkRect rect);
+    void SetSurroundingText(char* text, int anchorOffset, int cursorOffset);
+}
+
+[uuid(e34ae0f8-18b4-48a3-b09d-2e6b19a3cf5e)]
+interface ISpkMacOptions : IUnknown
+{
+     HRESULT SetShowInDock(int show);
+     HRESULT SetApplicationTitle(char* utf8string);
+     HRESULT SetDisableSetProcessName(int disable);
+     HRESULT SetDisableAppDelegate(int disable);
+}
+
+[uuid(04c1b049-1f43-418a-9159-cae627ec1367)]
+interface ISpkActionCallback : IUnknown
+{
+     void Run();
+}
+
+[uuid(6df4d2db-0b80-4f59-ad88-0baa5e21eb14)]
+interface ISpkPlatformThreadingInterfaceEvents : IUnknown
+{
+     void Signaled();
+     void Timer();
+     void ReadyForBackgroundProcessing();
+}
+
+[uuid(97330f88-c22b-4a8e-a130-201520091b01)]
+interface ISpkLoopCancellation : IUnknown
+{
+     void Cancel();
+}
+
+[uuid(fbc06f3d-7860-42df-83fd-53c4b02dd9c3)]
+interface ISpkPlatformThreadingInterface : IUnknown
+{
+     bool GetCurrentThreadIsLoopThread();
+     void SetEvents(ISpkPlatformThreadingInterfaceEvents* cb);
+     ISpkLoopCancellation* CreateLoopCancellation();
+     void RunLoop(ISpkLoopCancellation* cancel);
+     void Signal();
+     void UpdateTimer(int ms);
+     void RequestBackgroundProcessing();
+}
+
+[uuid(6c621a6e-e4c1-4ae3-9749-83eeeffa09b6)]
+interface ISpkSystemDialogEvents : IUnknown
+{
+     void OnCompleted(ISpkStringArray*array);
+     void OnCompletedWithFilter(ISpkStringArray*array, int selectedFilterIndex);
+}
+
+[uuid(4d7a47db-a944-4061-abe7-62cb6aa0ffd5)]
+interface ISpkStorageProvider : IUnknown
+{
+     void SelectFolderDialog(ISpkTopLevel* parentTopLevel,
+                             ISpkSystemDialogEvents* events,
+                             bool allowMultiple,
+                             [const] char* title,
+                             [const] char* initialPath);
+
+     void OpenFileDialog(ISpkTopLevel* parentTopLevel,
+                                 ISpkSystemDialogEvents* events,
+                                 bool allowMultiple,
+                                 [const] char* title,
+                                 [const] char* initialDirectory,
+                                 [const] char* initialFile,
+                                 ISpkFilePickerFileTypes* filters);
+
+     void SaveFileDialog(ISpkTopLevel* parentTopLevel,
+                                 ISpkSystemDialogEvents* events,
+                                 [const] char* title,
+                                 [const] char* initialDirectory,
+                                 [const] char* initialFile,
+                                 ISpkFilePickerFileTypes* filters);
+
+     HRESULT SaveBookmarkToBytes(ISpkString*fileUri, void**err, ISpkString**ppv);
+     HRESULT ReadBookmarkFromBytes(void* ptr, int len, ISpkString**ppv);
+
+     void ReleaseBookmark(ISpkString*fileUri);
+
+     bool OpenSecurityScope(ISpkString*fileUri);
+     void CloseSecurityScope(ISpkString*fileUri);
+
+     HRESULT TryResolveFileReferenceUri(ISpkString* fileUri, ISpkString** ret);
+}
+
+[uuid(4d7ab7db-a111-406f-abeb-11cb6aa033d5)]
+interface ISpkFilePickerFileTypes : IUnknown
+{
+    int GetCount(); 
+    bool IsDefaultType(int index);
+    bool IsAnyType(int index);
+    ISpkString* GetName(int index);
+    HRESULT GetPatterns(int index, ISpkStringArray**ppv);
+    HRESULT GetExtensions(int index, ISpkStringArray**ppv);
+    HRESULT GetMimeTypes(int index, ISpkStringArray**ppv);
+    HRESULT GetAppleUniformTypeIdentifiers(int index, ISpkStringArray**ppv);
+}
+
+[uuid(424b1bd4-a111-4987-bfd0-9d642154b1b3)]
+interface ISpkScreenEvents : IUnknown
+{
+    HRESULT OnChanged();
+}
+
+[uuid(9a52bc7a-d8c7-4230-8d34-704a0b70a933)]
+interface ISpkScreens : IUnknown
+{
+     HRESULT GetScreenIds(uint* ptrFirstResult, int* ret);
+     HRESULT GetScreen(uint screenId, void** localizedName, SpkScreen* ret);
+}
+
+[uuid(792b1bd4-76cc-46ea-bfd0-9d642154b1b3)]
+interface ISpkClipboard : IUnknown
+{
+    HRESULT GetFormats(int64_t changeCount, ISpkStringArray** ret);
+    HRESULT GetItemCount(int64_t changeCount, int* ret);
+    HRESULT GetItemFormats(int index, int64_t changeCount, ISpkStringArray** ret);
+    HRESULT GetItemValueAsString(int index, int64_t changeCount, [const] char* format, ISpkString** ret);
+    HRESULT GetItemValueAsBytes(int index, int64_t changeCount, [const] char* format, ISpkString** ret);
+    HRESULT Clear(int64_t* ret);
+    HRESULT GetChangeCount(int64_t* ret);
+    HRESULT SetData(ISpkClipboardDataSource* dataSource);
+    bool IsTextFormat([const] char* format);
+}
+
+[uuid(10b39f02-efcb-428b-bee5-a0b012c1fb7d)]
+interface ISpkClipboardDataSource : IUnknown
+{
+    int GetItemCount();
+    HRESULT GetItem(int index, ISpkClipboardDataItem**ppv);
+}
+
+[uuid(e40f36d9-69f4-45fd-9ca2-6e64e80feb6d)]
+interface ISpkClipboardDataItem : IUnknown
+{
+    HRESULT ProvideFormats(ISpkStringArray** ppv);
+    HRESULT GetValue([const] char* format, ISpkClipboardDataValue** ppv);
+}
+
+[uuid(e97f24f6-1c84-4d95-8ffe-5b2c72e016ed)]
+interface ISpkClipboardDataValue : IUnknown
+{
+    bool IsString();
+    ISpkString* AsString();
+    long GetByteLength();
+    void CopyBytesTo(void* buffer);
+}
+
+[uuid(3f998545-f027-4d4d-bd2a-1a80926d984e)]
+interface ISpkCursor : IUnknown
+{
+}
+
+[uuid(51ecfb12-c427-4757-a2c9-1596bfce53ef)]
+interface ISpkCursorFactory : IUnknown
+{
+     HRESULT GetCursor(SpkStandardCursorType cursorType, ISpkCursor** retOut);
+     HRESULT CreateCustomCursor (void* bitmapData, size_t length, SpkPixelSize hotPixel, ISpkCursor** retOut);
+}
+
+[uuid(931062d2-5bc8-4062-8588-83dd8deb99c2)]
+interface ISpkSoftwareRenderTarget : IUnknown
+{
+     HRESULT SetFrame(SpkFramebuffer* fb);
+}
+
+
+[uuid(60452465-8616-40af-bc00-042e69828ce7)]
+interface ISpkGlDisplay : IUnknown
+{
+     HRESULT CreateContext(ISpkGlContext* share, ISpkGlContext**ppv);
+     void LegacyClearCurrentContext();
+     HRESULT WrapContext([intptr]void* native, ISpkGlContext**ppv);
+     [intptr]void* GetProcAddress(char* proc);
+}
+
+[uuid(78c5711e-2a98-40d2-bac4-0cc9a49dc4f3)]
+interface ISpkGlContext : IUnknown
+{
+     HRESULT MakeCurrent(IUnknown** ppv);
+     HRESULT LegacyMakeCurrent();
+     int GetSampleCount();
+     int GetStencilSize();
+     [intptr]void* GetNativeHandle();
+     int texImageIOSurface2D(int target, int internal_format,
+     						int width, int height, int format, int type, [intptr]void* ioSurface, int plane);
+     bool GetIOKitRegistryId(uint64_t* value);
+}
+
+[uuid(931062d2-5bc8-4062-8588-83dd8deb99c2)]
+interface ISpkGlSurfaceRenderTarget : IUnknown
+{
+     HRESULT BeginDrawing(ISpkGlSurfaceRenderingSession** ret);
+}
+
+[uuid(e625b406-f04c-484e-946a-4abd2c6015ad)]
+interface ISpkGlSurfaceRenderingSession : IUnknown
+{
+     HRESULT GetPixelSize(SpkPixelSize* ret);
+     HRESULT GetScaling(double* ret);
+}
+
+[uuid(da291767-4db3-4598-893d-09ecaa23893f)]
+interface ISpkMetalDisplay : IUnknown
+{
+    HRESULT CreateDevice(ISpkMetalDevice** ret);
+}
+
+[uuid(969fa914-b74a-4c9f-8725-5160dc63579e)]
+interface ISpkMetalDevice : IUnknown
+{
+    [intptr]void* GetDevice();
+    [intptr]void* GetQueue();
+    bool GetIOKitRegistryId(uint64_t* value);
+    HRESULT ImportIOSurface([intptr]void* handle, SpkPixelFormat pixelFormat, ISpkMetalTexture** ppv);
+    HRESULT ImportSharedEvent([intptr]void*mtlSharedEventInstance, ISpkMTLSharedEvent**ppv);
+    HRESULT SubmitWait(ISpkMTLSharedEvent* ev, uint64_t value);
+    HRESULT SubmitSignal(ISpkMTLSharedEvent* ev, uint64_t value);
+}
+
+[uuid(f1306b71-eca0-426e-8700-105192693b1a)]
+interface ISpkMetalRenderTarget : IUnknown
+{
+    HRESULT BeginDrawing(ISpkMetalRenderingSession** ret);
+}
+
+[uuid(a1f4fcde-9152-48bd-bf8a-b1b651134a69)]
+interface ISpkMTLSharedEvent : IUnknown
+{
+    [intptr]void* GetNativeHandle();
+    bool Wait(uint64_t value, uint64_t timeoutMS);
+    void SetSignaledValue(uint64_t value);
+    uint64_t GetSignaledValue();
+}
+
+[uuid(722aad20-a87b-4ce5-b50f-f05cfa4cda39)]
+interface ISpkMetalTexture
+{
+    [intptr]void* GetNativeHandle();
+    int GetWidth();
+    int GetHeight();
+    int GetSampleCount();
+}
+
+[uuid(74027aa2-5262-45a5-a74a-5a53373dcc17)]
+interface ISpkNativeObjectsMemoryManagement
+{
+    void RetainNSObject([intptr] void* obj);
+    void ReleaseNSObject([intptr] void* obj);
+    uint64_t GetRetainCountForNSObject([intptr] void* obj);
+    void RetainCFObject([intptr] void* obj);
+    void ReleaseCFObject([intptr] void* obj);
+    int64_t GetRetainCountForCFObject([intptr] void* obj);
+}
+    
+[uuid(e625b406-f04c-484e-946a-4abd2c6015ad)]
+interface ISpkMetalRenderingSession : IUnknown
+{
+     HRESULT GetPixelSize(SpkPixelSize* ret);
+     double GetScaling();
+     [intptr]void* GetTexture();
+}
+
+[uuid(60992d19-38f0-4141-a0a9-76ac303801f3)]
+interface ISpkTrayIcon : IUnknown
+{
+    HRESULT SetIcon(void* data, size_t length);
+    HRESULT SetMenu(ISpkMenu* menu);
+    HRESULT SetIsVisible(bool isVisible);
+    HRESULT SetToolTipText(char* text);
+    HRESULT SetIsTemplateIcon(bool text);
+}
+
+[uuid(a7724dc1-cf6b-4fa8-9d23-228bf2593edc)]
+interface ISpkMenu : IUnknown
+{
+     HRESULT InsertItem(int index, ISpkMenuItem* item);
+     HRESULT RemoveItem(ISpkMenuItem* item);
+     HRESULT SetTitle(char* utf8String);
+     HRESULT Clear();
+}
+
+[uuid(59e0586d-bd1c-4b85-9882-80d448b0fed9)]
+interface ISpkPredicateCallback : IUnknown
+{
+     bool Evaluate();
+}
+
+[uuid(f890219a-1720-4cd5-9a26-cd95fccbf53c)]
+interface ISpkMenuItem : IUnknown
+{
+     HRESULT SetSubMenu(ISpkMenu* menu);
+     HRESULT SetTitle(char* utf8String);
+     HRESULT SetToolTip(char* utf8String);
+     HRESULT SetGesture(SpkKey key, SpkInputModifiers modifiers);
+     HRESULT SetAction(ISpkPredicateCallback* predicate, ISpkActionCallback* callback);
+     HRESULT SetIsChecked(bool isChecked);
+     HRESULT SetIsVisible(bool isVisible);
+     HRESULT SetToggleType(SpkMenuItemToggleType toggleType);
+     HRESULT SetIcon(void* data, size_t length);
+}
+
+[uuid(0af7df53-7632-42f4-a650-0992c361b477)]
+interface ISpkMenuEvents : IUnknown
+{
+     void NeedsUpdate();
+     void Opening();
+     void Closed();
+}
+
+[uuid(5142bb41-66ab-49e7-bb37-cd079c000f27)]
+interface ISpkStringArray : IUnknown
+{
+     uint GetCount();
+     HRESULT Get(uint index, ISpkString**ppv);
+}
+
+[uuid(a13d2382-3b3a-4d1c-9b27-8f34653d3f01)]
+interface ISpkDndResultCallback : IUnknown
+{
+     void OnDragAndDropComplete(SpkDragDropEffects effecct);
+}
+
+[uuid(f07c608e-52e9-422d-836e-c70f6e9b80f5)]
+interface ISpkGCHandleDeallocatorCallback : IUnknown
+{
+     void FreeGCHandle([intptr]void* handle);
+}
+
+[uuid(96688589-5dc7-41ec-9ce3-d481942454ee)]
+interface ISpkDispatcher : IUnknown
+{
+    void Post(ISpkActionCallback* cb);
+}
+
+[uuid(91c7f677-f26b-4ff3-93cc-cf15aa966ffa)]
+interface ISpkNativeControlHost : IUnknown
+{
+     HRESULT CreateDefaultChild([intptr]void* parent, [intptr]void** retOut);
+     ISpkNativeControlHostTopLevelAttachment* CreateAttachment();
+     void DestroyDefaultChild([intptr]void* child);
+}
+
+[uuid(14a9e164-1aae-4271-bb78-7b5230999b52)]
+interface ISpkNativeControlHostTopLevelAttachment : IUnknown
+{
+     [intptr]void* GetParentHandle();
+     HRESULT InitializeWithChildHandle([intptr]void* child);
+     HRESULT AttachTo(ISpkNativeControlHost* host);
+     void ShowInBounds(float x, float y, float width, float height);
+     void HideWithSize(float width, float height);
+     void ReleaseChild();
+}
+
+[uuid(6575b5af-f27a-4609-866c-f1f014c20f79)]
+interface ISpkApplicationEvents : IUnknown
+{
+     void FilesOpened (ISpkStringArray* args);
+     void UrlsOpened (ISpkStringArray* urls);
+     bool TryShutdown();
+     void OnReopen ();
+     void OnHide ();
+     void OnUnhide ();
+     void OnActivate();
+     void OnDeactivate();
+}
+
+[uuid(b4284791-055b-4313-8c2e-50f0a8c72ce9)]
+interface ISpkApplicationCommands : IUnknown
+{
+    HRESULT UnhideApp();
+    HRESULT HideApp();
+    HRESULT ShowAll();
+    HRESULT HideOthers();
+}
+
+[uuid(b87016f3-7eec-41de-b385-07844c268dc4)]
+interface ISpkAutomationPeer : IUnknown
+{
+     ISpkAutomationNode* GetNode();
+     void SetNode(ISpkAutomationNode* node);
+
+     ISpkString* GetAcceleratorKey();
+     ISpkString* GetAccessKey();
+     SpkAutomationControlType GetAutomationControlType();
+     ISpkString* GetAutomationId();
+     SpkRect GetBoundingRectangle();
+     ISpkAutomationPeerArray* GetChildren();
+     ISpkString* GetClassName();
+     ISpkAutomationPeer* GetLabeledBy();
+     ISpkString* GetName();
+     ISpkAutomationPeer* GetParent();
+     ISpkAutomationPeer* GetVisualRoot();
+     bool HasKeyboardFocus();
+     bool IsContentElement();
+     bool IsControlElement();
+     bool IsEnabled();
+     bool IsKeyboardFocusable();
+     void SetFocus();
+     bool ShowContextMenu();
+
+     ISpkAutomationPeer* GetRootPeer();
+     
+     bool IsInteropPeer();
+     [intptr]void* InteropPeer_GetNativeControlHandle();
+          
+     bool IsRootProvider();
+     ISpkWindowBase* RootProvider_GetWindow();
+     ISpkAutomationPeer* RootProvider_GetFocus();
+     ISpkAutomationPeer* RootProvider_GetPeerFromPoint(SpkPoint point);
+
+     bool IsEmbeddedRootProvider();
+     ISpkAutomationPeer* EmbeddedRootProvider_GetFocus();
+     ISpkAutomationPeer* EmbeddedRootProvider_GetPeerFromPoint(SpkPoint point);
+
+     bool IsExpandCollapseProvider();
+     bool ExpandCollapseProvider_GetIsExpanded();
+     bool ExpandCollapseProvider_GetShowsMenu();
+     void ExpandCollapseProvider_Expand();
+     void ExpandCollapseProvider_Collapse();
+     
+     bool IsInvokeProvider();
+     void InvokeProvider_Invoke();
+     
+     bool IsRangeValueProvider();
+     double RangeValueProvider_GetValue();
+     double RangeValueProvider_GetMinimum();
+     double RangeValueProvider_GetMaximum();
+     double RangeValueProvider_GetSmallChange();
+     double RangeValueProvider_GetLargeChange();
+     void RangeValueProvider_SetValue(double value);
+     
+     bool IsSelectionItemProvider();
+     bool SelectionItemProvider_IsSelected();
+     
+     bool IsToggleProvider();
+     int ToggleProvider_GetToggleState();
+     void ToggleProvider_Toggle();
+     
+     bool IsValueProvider();
+     ISpkString* ValueProvider_GetValue();
+     void ValueProvider_SetValue([const] char* value);
+
+     ISpkString* GetHelpText();
+     ISpkString* GetPlaceholderText();
+
+     SpkLandmarkType GetLandmarkType();
+     int GetHeadingLevel();
+
+     SpkLiveSetting GetLiveSetting();
+}
+
+[uuid(b00af5da-78af-4b33-bfff-4ce13a6239a9)]
+interface ISpkAutomationPeerArray : IUnknown
+{
+     uint GetCount();
+     HRESULT Get(uint index, ISpkAutomationPeer**ppv);
+}
+
+[uuid(004dc40b-e435-49dc-bac5-6272ee35382a)]
+interface ISpkAutomationNode : IUnknown
+{
+    void Dispose();
+    void ChildrenChanged();
+    void PropertyChanged(SpkAutomationProperty property);
+    void FocusChanged();
+}
+
+[uuid(d1f009cc-9d2d-493b-845d-90d2c104baae)]
+interface ISpkPlatformSettings : IUnknown
+{
+    SpkPlatformThemeVariant GetPlatformTheme();
+    uint GetAccentColor();
+    void RegisterColorsChange(ISpkActionCallback* callback);
+}
+
+[uuid(12edf00d-5803-4d3f-9947-b4840e5e9372)]
+interface ISpkPlatformBehaviorInhibition : IUnknown
+{
+    void SetInhibitAppSleep(bool inhibitAppSleep, char* reason);
+}
+
+[uuid(22edf20d-5803-2d3f-9247-b4842e5e9322)]
+interface ISpkPlatformRenderTimer : IUnknown
+{
+    int RegisterTick(ISpkActionCallback* callback);
+    void Start();
+    void Stop();
+    bool RunsInBackground();
+}

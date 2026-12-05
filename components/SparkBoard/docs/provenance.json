@@ -1,0 +1,12 @@
+{
+  "source": "wieslawsoltes/ScreenKeyboardControl",
+  "source_revision": "3694995fabbebc45a801a455880e3d31888367f1",
+  "import_archive_sha256": "a410f3087bbf6691ff0f2179b7dd98cdd1d8b86fe9fb626c8e4a1abfebc798ad",
+  "base": "pre-rewrite revision",
+  "framework_prerequisites": [
+    "pre-rewrite revision"
+  ],
+  "scope": "Rust-native keyboard algorithms/resources/controls and standalone workspace. Historical source/member maps retain their original evidence scope; no full port/platform completion claim.",
+  "runtime_emulation_added": false,
+  "framework_generated_follow_up": "Five generated builder lines expose the native pointer-focus property."
+}

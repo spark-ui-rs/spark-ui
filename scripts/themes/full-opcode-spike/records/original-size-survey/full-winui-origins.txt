@@ -1,0 +1,21 @@
+Mach-O __text 20264744 symbol bytes accounted 20201700
+Largest origins (bytes, Rust names by leading crate in demangled symbol, native by archive)
+spark_ui_base 8176164
+libskia_bindings 3477680
+spark_ui_controls 2557932
+other 1723284
+core 1020628
+spark_ui_themes_winui 816940
+libharfbuzz_sys 606896
+alloc 274764
+spark_ui_native 239820
+spark_ui_markup_xaml 231672
+libspark_native_osx.a 218688
+spark_ui_skia 192584
+std 188868
+hashbrown 117976
+spark_ui_system 68488
+url 44308
+icu_locale_core 33940
+gimli 32876
+Three property modules by leading path {'property_store': 1631604, 'styled_property': 973316, 'direct_property': 372104} total 2977024

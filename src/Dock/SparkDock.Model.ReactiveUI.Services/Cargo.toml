@@ -1,0 +1,23 @@
+[package]
+name = "sparkdock-model-reactiveui-services"
+description = "ReactiveUI lifecycle, navigation, and overlay services for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkdock-model-reactiveui = { path = "../SparkDock.Model.ReactiveUI" }
+sparkdock-model.workspace = true
+spark-ui-system.workspace = true
+spark-ui-reactive.workspace = true
+spark-ui-reactiveui.workspace = true
+spark-ui-splat.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

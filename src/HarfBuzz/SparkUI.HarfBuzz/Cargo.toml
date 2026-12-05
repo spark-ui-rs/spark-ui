@@ -1,0 +1,29 @@
+[package]
+publish = false
+name = "spark-ui-harfbuzz"
+description = "The HarfBuzz text shaping backend of spark-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+harfbuzz-sys.workspace = true
+
+[dev-dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "rendering"

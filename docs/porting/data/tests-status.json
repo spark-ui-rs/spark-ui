@@ -1,0 +1,1092 @@
+{
+ "generator": "scripts/port-status/tests_audit.py",
+ "upstreamCommit": "66b7273b9a2b5ba8416feb4376b9cdc3078b8573",
+ "submodules": {
+  "external/XamlX": "d7e37ca63dc9b13cdc95ca165938d4904fa0eddf"
+ },
+ "totals": {
+  "tests": 7510,
+  "found": 7185,
+  "inFile": 6744,
+  "elsewhere": 396,
+  "aliased": 45,
+  "waived": 187,
+  "missing": 138
+ },
+ "projects": [
+  {
+   "path": "external/Avalonia.DBus/tests/Avalonia.DBus.Interop.Tests",
+   "name": "Avalonia.DBus.Interop.Tests",
+   "applicable": false,
+   "csFiles": 19,
+   "tests": 33,
+   "reason": "the D-Bus library of upstream is not ported: the port talks to D-Bus through the `zbus` crate (`x11-platform.md`, the D-Bus choice)"
+  },
+  {
+   "path": "external/Avalonia.DBus/tests/Avalonia.DBus.SourceGen.Tests",
+   "name": "Avalonia.DBus.SourceGen.Tests",
+   "applicable": false,
+   "csFiles": 15,
+   "tests": 51,
+   "reason": "as the D-Bus interop tests"
+  },
+  {
+   "path": "external/Avalonia.DBus/tests/Avalonia.DBus.Testing",
+   "name": "Avalonia.DBus.Testing",
+   "applicable": false,
+   "csFiles": 2,
+   "tests": 0,
+   "reason": "as the D-Bus interop tests"
+  },
+  {
+   "path": "external/Avalonia.DBus/tests/Avalonia.DBus.Tests",
+   "name": "Avalonia.DBus.Tests",
+   "applicable": false,
+   "csFiles": 36,
+   "tests": 277,
+   "reason": "as the D-Bus interop tests"
+  },
+  {
+   "path": "external/Avalonia.DBus/tests/Avalonia.DBus.WireMarshalling.Tests",
+   "name": "Avalonia.DBus.WireMarshalling.Tests",
+   "applicable": false,
+   "csFiles": 21,
+   "tests": 141,
+   "reason": "as the D-Bus interop tests"
+  },
+  {
+   "path": "external/Avalonia.DBus/tests/NDesk.DBus.Tests",
+   "name": "NDesk.DBus.Tests",
+   "applicable": false,
+   "csFiles": 17,
+   "tests": 72,
+   "reason": "as the D-Bus interop tests"
+  },
+  {
+   "path": "external/Avalonia.DBus/tests/external/ndesk-dbus-0.6.0/src",
+   "name": "ndesk-dbus-0.6.0",
+   "applicable": false,
+   "csFiles": 26,
+   "tests": 0,
+   "reason": "a D-Bus library vendored for the tests above"
+  },
+  {
+   "path": "external/Avalonia.DBus/tests/external/ndesk-dbus-glib-0.4.1/src",
+   "name": "ndesk-dbus-glib-0.4.1",
+   "applicable": false,
+   "csFiles": 3,
+   "tests": 0,
+   "reason": "as the vendored D-Bus library"
+  },
+  {
+   "path": "external/XamlX/tests/CecilNetstandardTests",
+   "name": "CecilNetstandardTests",
+   "applicable": false,
+   "csFiles": 0,
+   "tests": 0,
+   "reason": "as `CecilTests`"
+  },
+  {
+   "path": "external/XamlX/tests/CecilTests",
+   "name": "CecilTests",
+   "applicable": false,
+   "csFiles": 3,
+   "tests": 11,
+   "reason": "the IL backend of XamlX over Mono.Cecil (`XamlX.IL.Cecil`), which the port does not have: its XAML compiler emits Rust"
+  },
+  {
+   "path": "external/XamlX/tests/GuilabsParserTests",
+   "name": "GuilabsParserTests",
+   "applicable": false,
+   "csFiles": 0,
+   "tests": 0,
+   "reason": "the alternative parser `XamlX.Parser.GuiLabs`, not ported"
+  },
+  {
+   "path": "external/XamlX/tests/TestClasses",
+   "name": "TestClasses",
+   "applicable": true,
+   "csFiles": 1,
+   "tests": 0,
+   "found": 0,
+   "inFile": 0,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "none",
+   "missingTests": []
+  },
+  {
+   "path": "external/XamlX/tests/TypeSystemTest",
+   "name": "TypeSystemTest",
+   "applicable": false,
+   "csFiles": 13,
+   "tests": 5,
+   "reason": "runs one set of checks on the two type systems of XamlX over compiled .NET assemblies, System.Reflection and Mono.Cecil (generic instantiation, nested types of IL metadata); the port has neither: its type systems are over Rust metadata (the fake type system of the `xamlx` tests, the run-time and build-time ones of `src/Markup`)"
+  },
+  {
+   "path": "external/XamlX/tests/XamlParserTests",
+   "name": "XamlParserTests",
+   "applicable": true,
+   "csFiles": 23,
+   "tests": 127,
+   "found": 121,
+   "inFile": 57,
+   "elsewhere": 40,
+   "aliased": 24,
+   "waived": 6,
+   "missing": 0,
+   "port": "`src/Markup/SparkUI.Markup.Xaml.Loader/runtime/interpreter/tests`, `external/XamlX/src/XamlX/tests`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.Analyzers.Tests",
+   "name": "Avalonia.Analyzers.Tests",
+   "applicable": false,
+   "csFiles": 4,
+   "tests": 59,
+   "reason": "Roslyn analyzers and code fixes for C# sources; the port has no .NET analyzers"
+  },
+  {
+   "path": "tests/Avalonia.Base.UnitTests",
+   "name": "Avalonia.Base.UnitTests",
+   "applicable": true,
+   "csFiles": 281,
+   "tests": 2424,
+   "found": 2313,
+   "inFile": 2006,
+   "elsewhere": 287,
+   "aliased": 20,
+   "waived": 111,
+   "missing": 0,
+   "port": "next to the code, mostly `src/SparkUI.Base`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.Benchmarks",
+   "name": "Avalonia.Benchmarks",
+   "applicable": true,
+   "csFiles": 60,
+   "tests": 162,
+   "found": 160,
+   "inFile": 160,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 2,
+   "port": "`tests/SparkUI.Benchmarks`",
+   "missingTests": [
+    {
+     "file": "Layout/ControlsBenchmark.cs",
+     "test": "CreateCalendar"
+    },
+    {
+     "file": "Layout/ControlsBenchmark.cs",
+     "test": "CreateCalendarWithLoaded"
+    }
+   ]
+  },
+  {
+   "path": "tests/Avalonia.Build.Tasks.UnitTest",
+   "name": "Avalonia.Build.Tasks.UnitTest",
+   "applicable": true,
+   "csFiles": 3,
+   "tests": 1,
+   "found": 0,
+   "inFile": 0,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 1,
+   "missing": 0,
+   "port": "`src/SparkUI.Build.Tasks`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.Controls.UnitTests",
+   "name": "Avalonia.Controls.UnitTests",
+   "applicable": true,
+   "csFiles": 162,
+   "tests": 3137,
+   "found": 2991,
+   "inFile": 2946,
+   "elsewhere": 44,
+   "aliased": 1,
+   "waived": 16,
+   "missing": 130,
+   "port": "next to the code, mostly `src/SparkUI.Controls`",
+   "missingTests": [
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Search_Filters"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Ordinal_Search_Filters"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Fires_DropDown_Events"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Custom_FilterMode_Without_ItemFilter_Setting_Throws_Exception"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Text_Completion_Via_Text_Property"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Text_Completion_Selects_Text"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.TextChanged_Event_Fires"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.MinimumPrefixLength_Works"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Can_Cancel_DropDown_Opening"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Can_Cancel_DropDown_Closing"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Can_Cancel_Population"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Custom_Population_Supported"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Text_Completion"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.String_Search"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Item_Search"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Custom_TextSelector"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Custom_ItemSelector"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Text_Validation"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Text_Validation_TextBox_Errors_Binding"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.SelectedItem_Validation"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Explicit_Dropdown_Open_Request_MinimumPrefixLength_0"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.CaretIndex_Changes"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Attempting_To_Open_Without_Items_Does_Not_Prevent_Future_Opening_With_Items"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Opening_Context_Menu_Does_not_Lose_Selection"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "AutoCompleteBoxTests.Losing_Focus_Closes_DropDown"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "TestContextMenu.PlaceholderForeground_Can_Be_Set"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "TestContextMenu.Bound_Text_Will_Update_Always"
+    },
+    {
+     "file": "AutoCompleteBoxTests.cs",
+     "test": "TestContextMenu.Bound_Text_Will_Update_From_Bar_To_Bar_Via_Foo"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "Creates_CalendarDayButtonAutomationPeer"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "IsSelected_Reflects_Owner_State"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "SelectionContainer_Is_Calendar_Peer"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "Select_Sets_SelectedDate"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "Select_Replaces_Existing_Selection_In_SingleDate_Mode"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "Select_Is_NoOp_When_SelectionMode_None"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "Select_Is_NoOp_For_Blackout_Day"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "AddToSelection_Replaces_Selection_In_SingleDate_Mode"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "AddToSelection_Appends_In_MultipleRange_Mode"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "AddToSelection_Is_NoOp_When_SelectionMode_None"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "AddToSelection_Is_NoOp_For_Blackout_Day"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "RemoveFromSelection_Removes_Date"
+    },
+    {
+     "file": "Automation/CalendarDayButtonAutomationPeerTests.cs",
+     "test": "RemoveFromSelection_Is_NoOp_When_SelectionMode_None"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "AutoCompleteBoxAutomationPeerTests.Creates_AutoCompleteBoxAutomationPeer"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "AutoCompleteBoxAutomationPeerTests.Implements_IExpandCollapse_And_IValue_Providers"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "AutoCompleteBoxAutomationPeerTests.ControlType_Is_Group_And_ClassName_Is_AutoCompleteBox"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "AutoCompleteBoxAutomationPeerTests.ExpandCollapse_Tracks_IsDropDownOpen"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "AutoCompleteBoxAutomationPeerTests.Value_Tracks_And_Sets_Text"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "AutoCompleteBoxAutomationPeerTests.ValueProvider_IsMutable"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "AutoCompleteBoxAutomationPeerTests.Property_Change_Events_Raise_For_DropDown_And_Text"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.Creates_CalendarAutomationPeer"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.Implements_ISelection_And_IValue_Providers"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.ControlType_Is_Calendar_And_ClassName_Is_Calendar"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.CanSelectMultiple_Reflects_SelectionMode"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.Selection_Events_Include_Selection_And_Value_Properties"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.Value_Joins_Selected_Dates_With_CurrentCulture"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.SetValue_Throws_NotSupported"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.Value_Is_ReadOnly"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.GetSelection_Returns_Empty_When_DayButton_Not_Realized"
+    },
+    {
+     "file": "Automation/ComplexControlAutomationPeerTests.cs",
+     "test": "CalendarAutomationPeerTests.GetSelection_Returns_Realized_DayButton_Peers"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.Creates_CalendarDatePickerAutomationPeer"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.Implements_IInvoke_And_IValue_Providers"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.Has_Button_ControlType"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.Invoke_Opens_DropDown"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.ExpandCollapse_Tracks_IsDropDownOpen"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.Value_Mirrors_Owner_Text"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.SetValue_Updates_Text"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.PropertyChanged_Raises_Value_When_Text_Changes"
+    },
+    {
+     "file": "Automation/FoundationAutomationPeerTests.cs",
+     "test": "CalendarDatePickerPeer.PropertyChanged_Raises_ExpandCollapseState_When_DropDown_Open_Changes"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTests.SelectedDateChanged_Should_Fire_When_SelectedDate_Set"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTests.Setting_Selected_Date_To_Blackout_Date_Should_Throw"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTests.Adding_Blackout_Dates_Containing_Selected_Date_Should_Throw"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTests.Setting_Date_Manually_With_CustomDateFormatString_Should_Be_Accepted"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Setting_Date_Manually_Uses_Text_Converter"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Setting_Date_String_Manually_Can_Accept_Multiple_Formats"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Shift_Tab_From_TextBox_Should_Move_Focus_To_Previous_Control"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Tab_Into_CalendarDatePicker_Should_Focus_TextBox_And_Select_Text"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Shift_Tab_Into_CalendarDatePicker_Should_Focus_TextBox"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Tab_Focus_Should_Move_Focus_To_TextBox"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Programmatic_Focus_Should_Move_Focus_To_TextBox"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Pointer_Focus_Should_Not_Move_Focus_To_TextBox"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.Focus_Should_Not_Close_An_Open_DropDown"
+    },
+    {
+     "file": "CalendarDatePickerTests.cs",
+     "test": "CalendarDatePickerTextConverter.PlaceholderForeground_Can_Be_Set"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "SelectedDatesChanged_Should_Fire_When_SelectedDate_Set"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "DisplayDateChanged_Should_Fire_When_DisplayDate_Set"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "Setting_Selected_Date_To_Blackout_Date_Should_Throw"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "Setting_Selected_Date_To_Blackout_Date_Should_Throw_Range"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "Adding_Blackout_Dates_Containing_Selected_Date_Should_Throw"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "DisplayDateStartEnd_Should_Constrain_Display_Date"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "Setting_DisplayDateEnd_Should_Alter_DispalyDate_And_DisplayDateStart"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "Display_Date_Range_End_Will_Contain_SelectedDate"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "SingleDate_Selection_Behavior"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "SingleRange_Selection_Behavior"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "AllowTapRangeSelection_Should_Disable_TapToSelectRange"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "TapRangeSelection_Should_Work_In_SingleRange_Mode"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "TapRangeSelection_Should_Not_Work_In_SingleDate_Mode"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "TapRangeSelection_Should_Handle_Blackout_Dates"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "TapRangeSelection_Should_Handle_Reverse_Order_Dates"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "CalendarItem_Should_Reset_Mouse_Down_Flag_On_Detach_From_Visual_Tree"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "CalendarItem_Should_Reset_YearView_Mouse_Down_Flag_On_Detach_From_Visual_Tree"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "IsWeekNumberVisible_Defaults_To_False"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "WeekNumberRule_Defaults_To_Culture_CalendarWeekRule"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "IsWeekNumberVisible_Can_Be_Set"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "WeekNumberRule_Can_Be_Set"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "GetWeekOfYear_Returns_Correct_Week_Number"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "GetWeekOfYear_IsoWeekFallback_Returns_Correct_Week"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "Changing_IsWeekNumberVisible_Toggles_HasWeekNumbers_PseudoClass"
+    },
+    {
+     "file": "CalendarTests.cs",
+     "test": "Changing_WeekNumberRule_Refreshes_WeekNumber_Labels"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "SelectedDateChanged_Should_Fire_When_SelectedDate_Set"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "DayVisible_False_Should_Hide_Day"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "MonthVisible_False_Should_Hide_Month"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "YearVisible_False_Should_Hide_Year"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "SelectedDate_null_Should_Use_Placeholders"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "SelectedDate_EnableDataValidation"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "Selector_ScrollUp_Should_Work"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "Selector_ScrollDown_Should_Work"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "Selector_ItemHeight_Change_Should_Update_Layout_State"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "SetInitialFocus_Should_Focus_Day_Selector_For_Day_First_Locale"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "VerticalContentAlignment_RoundTrips"
+    },
+    {
+     "file": "DatePickerTests.cs",
+     "test": "VerticalContentAlignment_Default_Is_Stretch"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "SelectedTimeChanged_Should_Fire_When_SelectedTime_Set"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "Using_24HourClock_Should_Hide_Period"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "UseSeconds_Equals_False_Should_Hide_Seconds"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "UseSeconds_Equals_False_Should_Have_Zero_Seconds"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "TimePickerPresenter_UseSeconds_Equals_False_Should_Have_Zero_Seconds"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "SelectedTime_null_Should_Use_Placeholders"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "Using_12HourClock_On_Culture_With_Empty_Period_Should_Show_Period"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "SelectedTime_EnableDataValidation"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "Selector_ScrollUp_Should_Work"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "Selector_ScrollDown_Should_Work"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "VerticalContentAlignment_RoundTrips"
+    },
+    {
+     "file": "TimePickerTests.cs",
+     "test": "VerticalContentAlignment_Default_Is_Stretch"
+    }
+   ]
+  },
+  {
+   "path": "tests/Avalonia.DesignerSupport.TestApp",
+   "name": "Avalonia.DesignerSupport.TestApp",
+   "applicable": false,
+   "csFiles": 3,
+   "tests": 0,
+   "reason": "the application started by `Avalonia.DesignerSupport.Tests`; no tests (ported as `tests/SparkUI.DesignerSupport.Tests/test_app`)"
+  },
+  {
+   "path": "tests/Avalonia.DesignerSupport.Tests",
+   "name": "Avalonia.DesignerSupport.Tests",
+   "applicable": true,
+   "csFiles": 3,
+   "tests": 4,
+   "found": 3,
+   "inFile": 3,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 1,
+   "port": "`src/SparkUI.DesignerSupport`, `tests/SparkUI.DesignerSupport.Tests`",
+   "missingTests": [
+    {
+     "file": "DesignerSupportTests.cs",
+     "test": "Designer_In_Win32_Mode_Should_Provide_Valid_Hwnd"
+    }
+   ]
+  },
+  {
+   "path": "tests/Avalonia.Generators.Tests",
+   "name": "Avalonia.Generators.Tests",
+   "applicable": false,
+   "csFiles": 12,
+   "tests": 48,
+   "reason": "Roslyn source generators (named element accessors, `InitializeComponent`, generated properties) whose C# output is compared with snapshots; the port generates no C#: the XAML compiler emits the named elements (its tests are in `src/Markup`) and `spark_property!` declares properties"
+  },
+  {
+   "path": "tests/Avalonia.Headless.NUnit.PerAssembly.UnitTests",
+   "name": "Avalonia.Headless.NUnit.PerAssembly.UnitTests",
+   "applicable": false,
+   "csFiles": 1,
+   "tests": 0,
+   "reason": "runs the sources of `Avalonia.Headless.UnitTests` under the NUnit adapter; its own file only sets the isolation level. The tests are counted once, under that project (the port runs each per test and per assembly)"
+  },
+  {
+   "path": "tests/Avalonia.Headless.NUnit.PerTest.UnitTests",
+   "name": "Avalonia.Headless.NUnit.PerTest.UnitTests",
+   "applicable": false,
+   "csFiles": 1,
+   "tests": 0,
+   "reason": "as the NUnit per-assembly project"
+  },
+  {
+   "path": "tests/Avalonia.Headless.UnitTests",
+   "name": "Avalonia.Headless.UnitTests",
+   "applicable": true,
+   "csFiles": 13,
+   "tests": 35,
+   "found": 35,
+   "inFile": 35,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`src/Headless/SparkUI.Headless/unit_tests`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.Headless.XUnit.PerAssembly.UnitTests",
+   "name": "Avalonia.Headless.XUnit.PerAssembly.UnitTests",
+   "applicable": false,
+   "csFiles": 1,
+   "tests": 0,
+   "reason": "as the NUnit per-assembly project, for xUnit"
+  },
+  {
+   "path": "tests/Avalonia.Headless.XUnit.PerTest.UnitTests",
+   "name": "Avalonia.Headless.XUnit.PerTest.UnitTests",
+   "applicable": false,
+   "csFiles": 1,
+   "tests": 0,
+   "reason": "as the NUnit per-assembly project, for xUnit"
+  },
+  {
+   "path": "tests/Avalonia.IntegrationTests.Appium",
+   "name": "Avalonia.IntegrationTests.Appium",
+   "applicable": true,
+   "csFiles": 32,
+   "tests": 117,
+   "found": 117,
+   "inFile": 117,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`tests/SparkUI.IntegrationTests.Appium`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.IntegrationTests.Win32",
+   "name": "Avalonia.IntegrationTests.Win32",
+   "applicable": true,
+   "csFiles": 14,
+   "tests": 15,
+   "found": 15,
+   "inFile": 13,
+   "elsewhere": 2,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`tests/SparkUI.IntegrationTests.Win32`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.LeakTests",
+   "name": "Avalonia.LeakTests",
+   "applicable": true,
+   "csFiles": 8,
+   "tests": 41,
+   "found": 41,
+   "inFile": 41,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`tests/SparkUI.LeakTests`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.Markup.UnitTests",
+   "name": "Avalonia.Markup.UnitTests",
+   "applicable": true,
+   "csFiles": 26,
+   "tests": 218,
+   "found": 216,
+   "inFile": 194,
+   "elsewhere": 22,
+   "aliased": 0,
+   "waived": 2,
+   "missing": 0,
+   "port": "`src/Markup/SparkUI.Markup`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.Markup.Xaml.UnitTests",
+   "name": "Avalonia.Markup.Xaml.UnitTests",
+   "applicable": true,
+   "csFiles": 62,
+   "tests": 506,
+   "found": 506,
+   "inFile": 506,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`tests/SparkUI.Markup.Xaml.UnitTests`, `src/Markup`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.RenderTests",
+   "name": "Avalonia.RenderTests",
+   "applicable": true,
+   "csFiles": 68,
+   "tests": 317,
+   "found": 266,
+   "inFile": 266,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 49,
+   "missing": 2,
+   "port": "`tests/SparkUI.RenderTests`",
+   "missingTests": [
+    {
+     "file": "Media/GlyphOutlineRenderTests.cs",
+     "test": "Should_Render_PointMatched_Composite_Glyph"
+    },
+    {
+     "file": "Media/GlyphOutlineRenderTests.cs",
+     "test": "Should_Render_MiSans_CJK_Glyph"
+    }
+   ]
+  },
+  {
+   "path": "tests/Avalonia.RenderTests.WpfCompare",
+   "name": "Avalonia.RenderTests.WpfCompare",
+   "applicable": false,
+   "csFiles": 4,
+   "tests": 0,
+   "reason": "renders the cross tests with WPF to compare; WPF is a Windows .NET toolkit"
+  },
+  {
+   "path": "tests/Avalonia.Skia.RenderTests",
+   "name": "Avalonia.Skia.RenderTests",
+   "applicable": true,
+   "csFiles": 1,
+   "tests": 0,
+   "found": 0,
+   "inFile": 0,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`tests/SparkUI.RenderTests`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.Skia.UnitTests",
+   "name": "Avalonia.Skia.UnitTests",
+   "applicable": true,
+   "csFiles": 39,
+   "tests": 383,
+   "found": 378,
+   "inFile": 378,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 2,
+   "missing": 3,
+   "port": "`src/Skia/SparkUI.Skia`",
+   "missingTests": [
+    {
+     "file": "Media/EmbeddedFontCollectionTests.cs",
+     "test": "Should_Cache_Nearest_Match_For_MiSans"
+    },
+    {
+     "file": "Media/GlyphRunTests.cs",
+     "test": "Should_CharacterHit_From_Distance_Zero_Width"
+    },
+    {
+     "file": "Media/TextFormatting/TextLineTests.cs",
+     "test": "TextLineTests.Should_Get_TextBounds_With_Trailing_Zero_Advance"
+    }
+   ]
+  },
+  {
+   "path": "tests/Avalonia.Themes.UnitTests",
+   "name": "Avalonia.Themes.UnitTests",
+   "applicable": true,
+   "csFiles": 10,
+   "tests": 10,
+   "found": 10,
+   "inFile": 10,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`src/SparkUI.Themes.Fluent`, `src/SparkUI.Themes.Simple`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.UnitTests",
+   "name": "Avalonia.UnitTests",
+   "applicable": true,
+   "csFiles": 32,
+   "tests": 0,
+   "found": 0,
+   "inFile": 0,
+   "elsewhere": 0,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`test_support` modules of the crates",
+   "missingTests": []
+  },
+  {
+   "path": "tests/Avalonia.UnitTests.WpfCompare",
+   "name": "Avalonia.UnitTests.WpfCompare",
+   "applicable": false,
+   "csFiles": 1,
+   "tests": 0,
+   "reason": "runs unit tests against WPF to compare behaviour; WPF is a Windows .NET toolkit"
+  },
+  {
+   "path": "tests/Avalonia.Wayland.UnitTests",
+   "name": "Avalonia.Wayland.UnitTests",
+   "applicable": true,
+   "csFiles": 3,
+   "tests": 13,
+   "found": 13,
+   "inFile": 12,
+   "elsewhere": 1,
+   "aliased": 0,
+   "waived": 0,
+   "missing": 0,
+   "port": "`src/SparkUI.Wayland`",
+   "missingTests": []
+  },
+  {
+   "path": "tests/BuildTests/BuildTests",
+   "name": "BuildTests",
+   "applicable": false,
+   "csFiles": 4,
+   "tests": 0,
+   "reason": "builds .NET project formats (MSBuild heads, trimming, NativeAOT, WPF hybrid); the port builds with Cargo"
+  },
+  {
+   "path": "tests/BuildTests/BuildTests.Android",
+   "name": "BuildTests.Android",
+   "applicable": false,
+   "csFiles": 2,
+   "tests": 0,
+   "reason": "as `BuildTests`"
+  },
+  {
+   "path": "tests/BuildTests/BuildTests.Browser",
+   "name": "BuildTests.Browser",
+   "applicable": false,
+   "csFiles": 2,
+   "tests": 0,
+   "reason": "as `BuildTests`"
+  },
+  {
+   "path": "tests/BuildTests/BuildTests.Desktop",
+   "name": "BuildTests.Desktop",
+   "applicable": false,
+   "csFiles": 1,
+   "tests": 0,
+   "reason": "as `BuildTests`"
+  },
+  {
+   "path": "tests/BuildTests/BuildTests.NativeAot",
+   "name": "BuildTests.NativeAot",
+   "applicable": false,
+   "csFiles": 1,
+   "tests": 0,
+   "reason": "as `BuildTests`"
+  },
+  {
+   "path": "tests/BuildTests/BuildTests.WpfHybrid",
+   "name": "BuildTests.WpfHybrid",
+   "applicable": false,
+   "csFiles": 4,
+   "tests": 0,
+   "reason": "as `BuildTests`"
+  },
+  {
+   "path": "tests/BuildTests/BuildTests.iOS",
+   "name": "BuildTests.iOS",
+   "applicable": false,
+   "csFiles": 2,
+   "tests": 0,
+   "reason": "as `BuildTests`"
+  },
+  {
+   "path": "tests/TestFiles/BuildTasks/PInvoke",
+   "name": "PInvoke",
+   "applicable": false,
+   "csFiles": 3,
+   "tests": 0,
+   "reason": "an input assembly of the build task test (IL rewriting of P/Invoke); no tests"
+  }
+ ]
+}

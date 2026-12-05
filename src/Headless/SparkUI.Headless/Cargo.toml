@@ -1,0 +1,51 @@
+[package]
+publish = false
+name = "spark-ui-headless"
+description = "The headless platform of spark-ui: windows without a screen, driven by simulated input, for tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["harfbuzz"]
+harfbuzz = ["dep:spark-ui-harfbuzz"]
+# Exposes the render interface of the platform and its drawing context stub (`testing`) to other crates:
+# the benchmarks render shapes into them, as upstream's benchmark project does through its access to the
+# internals of the platform.
+testing = []
+# The tests that draw with Skia run in the skia job, which fetches the pinned archive first (scripts/ci/skia_pin.py).
+skia-tests = ["dep:spark-ui-skia"]
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-harfbuzz = { workspace = true, optional = true }
+spark-ui-skia = { workspace = true, optional = true }
+spark-ui-system.workspace = true
+
+[dev-dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+# The application of the upstream tests of the platform (`unit_tests/test_application.rs`) has the Simple
+# theme and renders with the Vello backend; the tests of the controls that run on the
+# headless platform (`unit_tests/headless_probe_tests.rs`) have the theme. Neither crate is built on this one.
+spark-ui-themes-simple = { workspace = true }
+spark-ui-vello = { workspace = true }
+
+[[test]]
+name = "render_thread_capture"
+path = "tests/render_thread_capture.rs"
+required-features = ["skia-tests"]
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "platforms"

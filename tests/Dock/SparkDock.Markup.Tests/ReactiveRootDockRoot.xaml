@@ -1,0 +1,2 @@
+<m:RootDock xmlns="https://github.com/spark-ui-rs"
+ xmlns:m="clr-namespace:SparkDock.Model.ReactiveUI.Controls;assembly=SparkDock.Model.ReactiveUI" Title="Source root" IsFocusableRoot="True" />

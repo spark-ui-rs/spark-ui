@@ -1,0 +1,27 @@
+[package]
+publish = false
+name = "spark-ui-media-video-controls"
+description = "Composited video presentation and accessible playback controls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+links = "spark_ui_media_video_controls_xaml"
+[lib]
+path = "lib.rs"
+[dependencies]
+spark-ui-base = {workspace=true, features=["markup-functions"]}
+spark-ui-controls.workspace = true
+spark-ui-media-controls.workspace = true
+spark-ui-media-video.workspace = true
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+[package.metadata.release]
+group = "controls"
+[dev-dependencies]
+spark-ui-controls = {workspace=true,features=["testing"]}

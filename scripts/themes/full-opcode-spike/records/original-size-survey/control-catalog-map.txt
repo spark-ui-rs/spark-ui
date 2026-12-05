@@ -1,0 +1,25 @@
+text 51347192 accounted 51214740 symbols 147088
+[('spark_ui_base', 21190432), ('control_catalog_desktop-7180a62a0b59504c.control_catalog_desktop.f38127a91fcaa69f-cgu.0.rcgu.o', 9234012), ('spark_ui_controls', 4814408), ('core', 3317244), ('libskia_bindings-c593b6404c9e0a9c.rlib', 3088136), ('spark_ui_treedatagrid_core', 1188132), ('spark_ui_markup_xaml', 965952), ('spark_ui_themes_winui', 801936), ('alloc', 788284), ('spark_ui_controls_color_picker', 780484), ('std', 742940), ('spark_ui_controls_treedatagrid', 663276), ('libharfbuzz_sys-d689cf489c8d71eb.rlib', 605668), ('spark_ui_controls_inking', 459444), ('spark_ui_controls_repeater', 424468), ('spark_ui_system', 288852), ('spark_ui_controls_livecharts', 267544), ('spark_ui_native', 239836), ('hashbrown', 219276), ('libspark_native_osx.a', 211568), ('spark_ui_skia', 199064), ('spark_ui_livecharts', 161744), ('spark_ui_dialogs', 121664), ('spark_ui_headless_vnc', 105152), ('spark_ui_media_video_controls', 58896), ('spark_ui_opengl', 38320)]
+Counter({'::property_store::': 2871276, '::styled_property::': 1430560, '::direct_property::': 635004}) Counter({'::property_store::': 9809, '::styled_property::': 5869, '::direct_property::': 3364})
+688852 1568 spark_ui_base::data::core::value_type::nullable_operation::
+58668 149 spark_ui_base::metadata::markup_type::from_markup_value::
+56756 19 spark_ui_base::media::effects::custom_effect_graph::load_custom_effect_graph::
+53136 218 spark_ui_base::type_system::instantiate::
+35660 19 spark_ui_base::media::effects::custom_effect_shader::load_custom_effect_shader::
+31108 1 spark_ui_base::data::core::value_type::register_defaults
+20424 1 spark_ui_base::media::effects::library::register_library_effects::{closure#0}
+15664 19 spark_ui_base::media::effects::custom_effect_registry::parse_registered::
+14052 1 spark_ui_base::input::text_input::input_method_manager::is_input_options_property
+12536 1 spark_ui_base::utilities::number_format::format_decimal
+10908 9 spark_ui_base::data::converters::func_value_converter::cast_value::
+9944 32 spark_ui_base::metadata::markup_type::markup_result::
+9440 1 spark_ui_base::rendering::composition::effects::effect_graph::build_node
+8504 1 spark_ui_base::rendering::composition::brushes::server_composition_surface_brush::paint_composition_brush
+7724 102 spark_ui_base::spark_property::value_equals::
+6988 1 spark_ui_base::utilities::date_time_format::parse
+6316 8 spark_ui_base::rendering::composition::composition_object::start_animation_core::
+6160 1 spark_ui_base::spark_property::copy_converted_property_value
+6128 1 spark_ui_base::markup_types::register_value_types
+6020 1 spark_ui_base::rendering::composition::expressions::expression_parser::parse_till_terminator
+5932 1 spark_ui_base::data::converters::composite_format::number_to_string_format
+5660 1 spark_ui_base::media::text_formatting::text_tab_layout::resolve_tabs

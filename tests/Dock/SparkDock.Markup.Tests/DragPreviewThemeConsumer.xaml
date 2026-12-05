@@ -1,0 +1,15 @@
+<Panel xmlns="https://github.com/spark-ui-rs"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       xmlns:d="using:SparkDock.UI.Controls"
+       x:DataType="Panel" x:CompileBindings="True">
+  <Panel.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="sparkres://SparkDock.UI.Themes.Fluent/Accents/Fluent.xaml" />
+        <ResourceInclude Source="sparkres://SparkDock.UI.Themes.Fluent/Controls/ControlStrings.xaml" />
+        <ResourceInclude Source="sparkres://SparkDock.UI.Themes.Fluent/Controls/DragPreviewControl.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Panel.Resources>
+  <d:DragPreviewControl ShowContent="True" PreviewContentWidth="200" PreviewContentHeight="100" Status="Dock" />
+</Panel>

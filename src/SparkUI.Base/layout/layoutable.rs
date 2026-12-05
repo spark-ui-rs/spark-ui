@@ -1,0 +1,1287 @@
+use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
+use crate::reactive::{Disposable, Subscription};
+use crate::styling::{Container, ContainerSizing};
+use crate::utilities::{HandlerList, MathUtilities, OptionCell};
+use crate::{
+    instantiate, spark_class, spark_property, DirectProperty, ObjectType, Point,
+    PropertyChangeHandler, Rect, Ref, Size, SparkObjectImpl, SparkObjectImplExt, SparkProperty,
+    SparkPropertyChangedEventArgs, StyledElementImpl, StyledElementImplExt, StyledProperty,
+    StyledPropertyOptions, Thickness, Upcast, Visual, VisualImpl, VisualImplExt,
+    VisualTreeAttachmentEventArgs,
+};
+use std::cell::Cell;
+use std::rc::Rc;
+
+/// Defines how a control aligns itself horizontally in its parent control.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum HorizontalAlignment {
+    /// The control stretches to fill the width of the parent control.
+    #[default]
+    Stretch,
+    /// The control aligns itself to the left of the parent control.
+    Left,
+    /// The control centers itself in the parent control.
+    Center,
+    /// The control aligns itself to the right of the parent control.
+    Right,
+}
+
+/// Defines how a control aligns itself vertically in its parent control.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum VerticalAlignment {
+    /// The control stretches to fill the height of the parent control.
+    #[default]
+    Stretch,
+    /// The control aligns itself to the top of the parent control.
+    Top,
+    /// The control centers itself within the parent control.
+    Center,
+    /// The control aligns itself to the bottom of the parent control.
+    Bottom,
+}
+
+/// Implements layout-related functionality for a control.
+#[repr(C)]
+pub struct Layoutable {
+    base: Visual,
+    desired_size: Cell<Size>,
+    /// The kept values of the size and margin properties, read many times a layout pass
+    /// (desktop-performance.md, section 9.9).
+    hot_sizes: HotSizes,
+    is_measure_valid: Cell<bool>,
+    /// Whether the measure of this element and of every layoutable element below it is invalid
+    /// (`LayoutHelper::invalidate_self_and_children_measure`): set by that walk, cleared when
+    /// this element or one below it is measured. An addition (spark-ui deviation,
+    /// desktop-performance.md section 9.21).
+    pub(crate) subtree_measure_invalid: Cell<bool>,
+    is_arrange_valid: Cell<bool>,
+    measuring: Cell<bool>,
+    /// Set for the arrange of an element that was arranged, is still valid and is given the
+    /// size it had at another place: its arrangement inside is what it was (`arrange`). An
+    /// addition (spark-ui deviation, desktop-performance.md section 9.74).
+    arrange_moved_only: Cell<bool>,
+    previous_measure: Cell<Option<Size>>,
+    /// The available sizes over which the last measure holds (section 9.15).
+    measure_hold: Cell<Option<crate::layout::MeasureHold>>,
+    previous_arrange: Cell<Option<Rect>>,
+    is_attaching_to_visual_tree: Cell<bool>,
+    effective_viewport_changed: HandlerList<dyn Fn(&EffectiveViewportChangedEventArgs)>,
+    layout_updated: HandlerList<dyn Fn()>,
+    // Behind a word: an element is subscribed while it has handlers of `layout_updated`, which few have.
+    layout_updated_subscription: OptionCell<Box<(Rc<dyn ILayoutManager>, u64)>>,
+}
+
+spark_class! {
+    Layoutable: Visual, virtuals LayoutableImpl: VisualImpl {
+        /// Creates the visual children of the control, if necessary.
+        fn apply_template(this);
+        /// The default implementation of the control's measure pass.
+        ///
+        /// This calculates the desired size taking into account the control's
+        /// margin and min/max/explicit size, and calls `measure_override` for
+        /// the content. Usually `measure_override` is what you want to
+        /// override.
+        fn measure_core(this, available_size: Size) -> Size;
+        /// Measures the control and its child elements as part of a layout
+        /// pass. Returns the size the control would like to be.
+        fn measure_override(this, available_size: Size) -> Size;
+        /// The range of constraints, around the one `measure_override` was just given, over which
+        /// it returns the same size and leaves the descendants as they are, or `None` when only
+        /// that constraint is known to. An addition (desktop-performance.md section 9.15): an
+        /// element is not measured again at an available size inside the hold.
+        ///
+        /// A hold describes one `measure_override`, and is inherited only with it (section
+        /// 9.57): a class that overrides `measure_override` and not this member holds nothing,
+        /// whatever its base class holds, and so does a class whose implementation is a plain
+        /// `impl` without this member. A class that states it overrides neither
+        /// (`spark_impl_classes!`, `spark_overrides!`) has the hold of its base class; where
+        /// that is the measure of `Layoutable` itself, which gives every visual child the
+        /// constraint and returns the largest desired size, it is what all the visible
+        /// children hold.
+        fn measure_hold_override(this, constraint: Size) -> Option<crate::layout::MeasureHold>,
+            follows measure_override else Layoutable::holds_nothing;
+        /// The default implementation of the control's arrange pass.
+        ///
+        /// This calculates the final bounds taking into account the control's
+        /// margin, alignment and size constraints, and calls
+        /// `arrange_override` for the content. Usually `arrange_override` is
+        /// what you want to override.
+        fn arrange_core(this, final_rect: Rect);
+        /// Positions child elements as part of a layout pass. Returns the
+        /// size used.
+        fn arrange_override(this, final_size: Size) -> Size;
+        /// Called by `invalidate_measure`.
+        fn on_measure_invalidated(this);
+    }
+}
+crate::spark_class_info!(Layoutable {
+    new: Layoutable::new
+});
+
+crate::spark_overrides! { impl SparkObjectImpl for Layoutable {
+    // The handler leaves where the property is not one it named (`reacts_to`).
+    inherited_reactions: crate::InheritedReactions::to(|property| {
+        property.has_change_handler(PropertyChangeHandler::Layoutable).into()
+    });
+
+    fn on_property_changed(this: &Self, change: &SparkPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Layoutable;
+        if !change.reaches(HANDLER) {
+            return;
+        }
+
+        if change.is_for(HANDLER, Visual::is_visible_property().as_property()) {
+            this.set_desired_size(Size::default());
+
+            // All changes to visibility cause the parent element to be notified.
+            if let Some(parent) = this.visual_parent() {
+                if let Some(parent) = parent.downcast_ref::<Layoutable>() {
+                    parent.child_desired_size_changed(this);
+                }
+            }
+
+            if change.get_new_value::<bool>() {
+                // We only invalidate ourselves when visibility is changed to true.
+                this.invalidate_measure();
+
+                // If any descendant had its measure/arrange invalidated while
+                // we were hidden, they will need to be registered with the
+                // layout manager now that they are again effectively visible.
+                if let Some(layout_root) = this.get_layout_root() {
+                    let manager = layout_root.layout_manager();
+                    if let Some(children) = this.visual_children_snapshot() {
+                        for child in children.iter() {
+                            if let Some(child) = child.downcast_ref::<Layoutable>() {
+                                child.ancestor_became_visible(&*manager);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+} }
+
+impl StyledElementImpl for Layoutable {
+    fn invalidate_styles(this: &Self, recurse: bool) {
+        Self::parent_invalidate_styles(this, recurse);
+        this.invalidate_measure();
+    }
+
+    fn on_control_theme_changed(this: &Self) {
+        Self::parent_on_control_theme_changed(this);
+        this.invalidate_measure();
+    }
+
+    fn on_templated_parent_control_theme_changed(this: &Self) {
+        Self::parent_on_templated_parent_control_theme_changed(this);
+        this.invalidate_measure();
+    }
+}
+
+impl VisualImpl for Layoutable {
+    /// `render` is the one of the base class, and so is what a new size does to it: a class
+    /// that draws nothing is not drawn again when it is resized (section 9.89).
+    fn resize_changes_drawing(this: &Self, old: Size, new: Size) -> bool {
+        Self::parent_resize_changes_drawing(this, old, new)
+    }
+
+    fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        this.is_attaching_to_visual_tree.set(true);
+        Self::parent_on_attached_to_visual_tree_core(this, e);
+        this.is_attaching_to_visual_tree.set(false);
+
+        if let Some(root) = this.get_layout_root() {
+            let manager = root.layout_manager();
+            if !this.layout_updated.is_empty() {
+                this.subscribe_layout_updated(manager.clone());
+            }
+            if !this.effective_viewport_changed.is_empty() {
+                manager.register_effective_viewport_listener(this);
+            }
+        }
+    }
+
+    fn on_detached_from_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        if let Some(root) = this.get_layout_root() {
+            this.unsubscribe_layout_updated();
+            if !this.effective_viewport_changed.is_empty() {
+                root.layout_manager()
+                    .unregister_effective_viewport_listener(this);
+            }
+        }
+        Self::parent_on_detached_from_visual_tree_core(this, e);
+    }
+
+    fn on_visual_parent_changed(
+        this: &Self,
+        old_parent: Option<&Ref<Visual>>,
+        new_parent: Option<&Ref<Visual>>,
+    ) {
+        LayoutHelper::invalidate_self_and_children_measure(this);
+        Self::parent_on_visual_parent_changed(this, old_parent, new_parent);
+    }
+}
+
+impl LayoutableImpl for Layoutable {
+    fn apply_template(_this: &Self) {}
+
+    fn measure_core(this: &Self, available_size: Size) -> Size {
+        this.apply_styling();
+
+        if !this.is_visible() {
+            return Size::default();
+        }
+
+        let mut margin = this.margin();
+        let use_layout_rounding = this.use_layout_rounding();
+        let mut scale = 1.0;
+
+        if use_layout_rounding {
+            scale = LayoutHelper::get_layout_scale(this);
+            margin = LayoutHelper::round_layout_thickness(margin, scale);
+        }
+
+        this.apply_template();
+
+        let min_max = MinMax::new(this);
+        let constrained_size =
+            LayoutHelper::apply_layout_constraints_min_max(min_max, available_size.deflate(margin));
+
+        let mut container_sizing = ContainerSizing::Normal;
+        // Only a container that is queried has a provider to tell its size: the sizing is asked
+        // first, which is kept, and the provider only of such a container.
+        let sizing = this.container_sizing();
+        if sizing != ContainerSizing::Normal {
+            if let Some(query_provider) = Container::get_query_provider(this) {
+                container_sizing = sizing;
+                query_provider.set_size(
+                    constrained_size.width,
+                    constrained_size.height,
+                    container_sizing,
+                );
+            }
+        }
+
+        let measured = this.measure_override(constrained_size);
+        // Without a hold of its own an element holds at the constraint it got: an axis fixed by an
+        // explicit size (or equal limits) gives `measure_override` that constraint at every
+        // available size, so it holds there for all of them (section 9.15).
+        let hold = if container_sizing == ContainerSizing::Normal {
+            Some(
+                this.measure_hold_override(constrained_size)
+                    .unwrap_or_else(|| crate::layout::MeasureHold::exactly(constrained_size)),
+            )
+        } else {
+            None
+        };
+
+        let mut width = MathUtilities::clamp(measured.width, min_max.min_width, min_max.max_width);
+        let mut height =
+            MathUtilities::clamp(measured.height, min_max.min_height, min_max.max_height);
+
+        match container_sizing {
+            ContainerSizing::Normal => {}
+            ContainerSizing::Width => {
+                width = if constrained_size.width.is_infinite() {
+                    width
+                } else {
+                    constrained_size.width
+                };
+            }
+            ContainerSizing::Height => {
+                width = measured.width;
+                height = if constrained_size.height.is_infinite() {
+                    height
+                } else {
+                    constrained_size.height
+                };
+            }
+            ContainerSizing::WidthAndHeight => {
+                width = if constrained_size.width.is_infinite() {
+                    width
+                } else {
+                    constrained_size.width
+                };
+                height = if constrained_size.height.is_infinite() {
+                    height
+                } else {
+                    constrained_size.height
+                };
+            }
+        }
+
+        if use_layout_rounding {
+            let rounded = LayoutHelper::round_layout_size_up(Size::new(width, height), scale);
+            width = rounded.width;
+            height = rounded.height;
+        }
+
+        width += margin.left + margin.right;
+        height += margin.top + margin.bottom;
+
+        // The hold of the constraint, in the space of the available size (section 9.15).
+        if let Some(hold) = hold {
+            let valid =
+                min_max.min_width <= min_max.max_width && min_max.min_height <= min_max.max_height;
+            // An axis whose desired size is cut to the available size holds at that available
+            // size, and the other axis over its range (section 9.86).
+            use crate::layout::measure_hold::map_axis_or_its_size;
+            let (across, along) = (margin.left + margin.right, margin.top + margin.bottom);
+            let width_range = map_axis_or_its_size(
+                hold.width,
+                across,
+                min_max.min_width,
+                min_max.max_width,
+                width,
+                available_size.width,
+                constrained_size.width,
+            );
+            let height_range = map_axis_or_its_size(
+                hold.height,
+                along,
+                min_max.min_height,
+                min_max.max_height,
+                height,
+                available_size.height,
+                constrained_size.height,
+            );
+            if let (true, Some(width_range), Some(height_range)) =
+                (valid, width_range, height_range)
+            {
+                this.measure_hold.set(Some(crate::layout::MeasureHold::new(
+                    width_range,
+                    height_range,
+                )));
+            }
+        }
+
+        if width > available_size.width {
+            width = available_size.width;
+        }
+        if height > available_size.height {
+            height = available_size.height;
+        }
+        if width < 0.0 {
+            width = 0.0;
+        }
+        if height < 0.0 {
+            height = 0.0;
+        }
+
+        Size::new(width, height)
+    }
+
+    /// The hold of the measure below: every visual child gets the constraint, and the result is
+    /// the largest desired size, so the measure holds wherever all the visible children do (and
+    /// everywhere without one). A child that is not visible has no desired size at any
+    /// constraint.
+    fn measure_hold_override(this: &Self, _constraint: Size) -> Option<crate::layout::MeasureHold> {
+        let mut hold = crate::layout::MeasureHold::ANY;
+        if let Some(children) = this.visual_children_snapshot() {
+            for visual in children.iter() {
+                if let Some(layoutable) = visual.downcast_ref::<Layoutable>() {
+                    if layoutable.is_visible() {
+                        hold = hold.intersect(layoutable.measure_hold()?)?;
+                    }
+                }
+            }
+        }
+        Some(hold)
+    }
+
+    fn measure_override(this: &Self, available_size: Size) -> Size {
+        let mut width: f64 = 0.0;
+        let mut height: f64 = 0.0;
+
+        if let Some(children) = this.visual_children_snapshot() {
+            for visual in children.iter() {
+                if let Some(layoutable) = visual.downcast_ref::<Layoutable>() {
+                    layoutable.measure(available_size);
+                    let child_size = layoutable.desired_size();
+                    if child_size.width > width {
+                        width = child_size.width;
+                    }
+                    if child_size.height > height {
+                        height = child_size.height;
+                    }
+                }
+            }
+        }
+
+        Size::new(width, height)
+    }
+
+    fn arrange_core(this: &Self, final_rect: Rect) {
+        if !this.is_visible() {
+            return;
+        }
+
+        let use_layout_rounding = this.use_layout_rounding();
+        let scale = LayoutHelper::get_layout_scale(this);
+
+        let mut margin = this.margin();
+        let mut origin_x = final_rect.x + margin.left;
+        let mut origin_y = final_rect.y + margin.top;
+
+        // Margin has to be treated separately because the layout rounding
+        // function is not linear: f(a + b) != f(a) + f(b). If the margin isn't
+        // pre-rounded some sizes will be offset by 1 pixel in certain scales.
+        if use_layout_rounding {
+            margin = LayoutHelper::round_layout_thickness(margin, scale);
+        }
+
+        let available_width = (final_rect.width - margin.left - margin.right).max(0.0);
+        let available_height = (final_rect.height - margin.top - margin.bottom).max(0.0);
+        let mut available_size_minus_margins = Size::new(available_width, available_height);
+
+        let horizontal_alignment = this.horizontal_alignment();
+        let vertical_alignment = this.vertical_alignment();
+        let mut size = available_size_minus_margins;
+        let desired_size = this.desired_size();
+
+        if horizontal_alignment != HorizontalAlignment::Stretch {
+            size = size.with_width(
+                size.width
+                    .min(desired_size.width - margin.left - margin.right),
+            );
+        }
+        if vertical_alignment != VerticalAlignment::Stretch {
+            size = size.with_height(
+                size.height
+                    .min(desired_size.height - margin.top - margin.bottom),
+            );
+        }
+
+        size = LayoutHelper::apply_layout_constraints_min_max(MinMax::new(this), size);
+
+        if use_layout_rounding {
+            size = LayoutHelper::round_layout_size_up(size, scale);
+            available_size_minus_margins =
+                LayoutHelper::round_layout_size_up(available_size_minus_margins, scale);
+        }
+
+        // Deviation (DEVIATIONS.md, Layout): upstream arranges the inside of an element again
+        // whenever its rectangle changes. An element that only moves is given the size it was
+        // given before, and nothing that the arrangement of its inside reads has changed since,
+        // or the element would not be valid: the size it took then is the size it takes now, and
+        // its children are where they were. A scroll moves a content of a thousand rows without
+        // a visit to one of them (section 9.74).
+        size = if this.arrange_moved_only.get() {
+            this.bounds().size()
+        } else {
+            this.arrange_override(size).constrain(size)
+        };
+
+        match horizontal_alignment {
+            HorizontalAlignment::Center | HorizontalAlignment::Stretch => {
+                origin_x += (available_size_minus_margins.width - size.width) / 2.0;
+            }
+            HorizontalAlignment::Right => {
+                origin_x += available_size_minus_margins.width - size.width
+            }
+            HorizontalAlignment::Left => {}
+        }
+
+        match vertical_alignment {
+            VerticalAlignment::Center | VerticalAlignment::Stretch => {
+                origin_y += (available_size_minus_margins.height - size.height) / 2.0;
+            }
+            VerticalAlignment::Bottom => {
+                origin_y += available_size_minus_margins.height - size.height
+            }
+            VerticalAlignment::Top => {}
+        }
+
+        let mut origin = Point::new(origin_x, origin_y);
+        if use_layout_rounding {
+            origin = LayoutHelper::round_layout_point(origin, scale);
+        }
+
+        this.set_bounds(Rect::from_position_size(origin, size));
+    }
+
+    fn arrange_override(this: &Self, final_size: Size) -> Size {
+        let arrange_rect = Rect::from_size(final_size);
+        if let Some(children) = this.visual_children_snapshot() {
+            for visual in children.iter() {
+                if let Some(layoutable) = visual.downcast_ref::<Layoutable>() {
+                    layoutable.arrange(arrange_rect);
+                }
+            }
+        }
+        final_size
+    }
+
+    fn on_measure_invalidated(_this: &Self) {}
+}
+
+crate::spark_properties! { impl Layoutable {
+    spark_property!(
+        /// Defines the `DesiredSize` property.
+        pub fn desired_size_property() -> DirectProperty<Layoutable, Size> {
+            SparkProperty::register_direct::<Layoutable, _>("DesiredSize", |o| o.desired_size(), None, Size::default())
+        }
+    );
+
+    spark_property!(
+        /// Defines the `Width` property.
+        pub fn width_property() -> StyledProperty<f64> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "Width",
+                StyledPropertyOptions::new(f64::NAN).validate(Layoutable::validate_dimension),
+            )
+        }
+    );
+
+    spark_property!(
+        /// Defines the `Height` property.
+        pub fn height_property() -> StyledProperty<f64> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "Height",
+                StyledPropertyOptions::new(f64::NAN).validate(Layoutable::validate_dimension),
+            )
+        }
+    );
+
+    spark_property!(
+        /// Defines the `MinWidth` property.
+        pub fn min_width_property() -> StyledProperty<f64> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "MinWidth",
+                StyledPropertyOptions::new(0.0).validate(Layoutable::validate_minimum_dimension),
+            )
+        }
+    );
+
+    spark_property!(
+        /// Defines the `MaxWidth` property.
+        pub fn max_width_property() -> StyledProperty<f64> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "MaxWidth",
+                StyledPropertyOptions::new(f64::INFINITY).validate(Layoutable::validate_maximum_dimension),
+            )
+        }
+    );
+
+    spark_property!(
+        /// Defines the `MinHeight` property.
+        pub fn min_height_property() -> StyledProperty<f64> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "MinHeight",
+                StyledPropertyOptions::new(0.0).validate(Layoutable::validate_minimum_dimension),
+            )
+        }
+    );
+
+    spark_property!(
+        /// Defines the `MaxHeight` property.
+        pub fn max_height_property() -> StyledProperty<f64> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "MaxHeight",
+                StyledPropertyOptions::new(f64::INFINITY).validate(Layoutable::validate_maximum_dimension),
+            )
+        }
+    );
+
+    spark_property!(
+        /// Defines the `Margin` property.
+        pub fn margin_property() -> StyledProperty<Thickness> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "Margin",
+                StyledPropertyOptions::new(Thickness::default()).validate(Layoutable::validate_thickness),
+            )
+        }
+    );
+
+    spark_property!(
+        /// Defines the `HorizontalAlignment` property.
+        pub fn horizontal_alignment_property() -> StyledProperty<HorizontalAlignment> {
+            SparkProperty::register::<Layoutable, _>("HorizontalAlignment", HorizontalAlignment::Stretch)
+        }
+    );
+
+    spark_property!(
+        /// Defines the `VerticalAlignment` property.
+        pub fn vertical_alignment_property() -> StyledProperty<VerticalAlignment> {
+            SparkProperty::register::<Layoutable, _>("VerticalAlignment", VerticalAlignment::Stretch)
+        }
+    );
+
+    spark_property!(
+        /// Defines the `UseLayoutRounding` property.
+        pub fn use_layout_rounding_property() -> StyledProperty<bool> {
+            SparkProperty::register_with::<Layoutable, _>(
+                "UseLayoutRounding",
+                StyledPropertyOptions::new(true).inherits(true),
+            )
+        }
+    );
+} }
+
+impl Layoutable {
+    /// The hold of a class that overrides `measure_override` and not `measure_hold_override`:
+    /// none, whatever its base class holds (the fallback of the member in the class declaration).
+    pub(crate) fn holds_nothing(&self, _constraint: Size) -> Option<crate::layout::MeasureHold> {
+        None
+    }
+
+    fn static_constructor() {
+        PropertyChangeHandler::Layoutable.reacts_to(&[Visual::is_visible_property().as_property()]);
+        Self::affects_measure::<Layoutable>(&[
+            Self::width_property().as_property(),
+            Self::height_property().as_property(),
+            Self::min_width_property().as_property(),
+            Self::max_width_property().as_property(),
+            Self::min_height_property().as_property(),
+            Self::max_height_property().as_property(),
+            Self::margin_property().as_property(),
+            Self::horizontal_alignment_property().as_property(),
+            Self::vertical_alignment_property().as_property(),
+            // Upstream measures with the new rounding at the next measure at another size; with
+            // measure holds that measure may not come, so the change invalidates the measure
+            // (desktop-performance.md section 9.15).
+            Self::use_layout_rounding_property().as_property(),
+        ]);
+    }
+
+    fn validate_dimension(value: &f64) -> bool {
+        value.is_nan() || Self::validate_minimum_dimension(value)
+    }
+
+    fn validate_minimum_dimension(value: &f64) -> bool {
+        *value != f64::INFINITY && Self::validate_maximum_dimension(value)
+    }
+
+    fn validate_maximum_dimension(value: &f64) -> bool {
+        *value >= 0.0
+    }
+
+    fn validate_thickness(value: &Thickness) -> bool {
+        value.left.is_finite()
+            && value.top.is_finite()
+            && value.right.is_finite()
+            && value.bottom.is_finite()
+    }
+
+    /// Creates the class data; see [`crate::SparkObject::construct`].
+    // Inlined into `Interactive::construct`, its one caller outside tests (see there).
+    #[inline]
+    pub fn construct() -> Self {
+        Self {
+            base: Visual::construct(),
+            desired_size: Cell::new(Size::default()),
+            hot_sizes: HotSizes::default(),
+            is_measure_valid: Cell::new(false),
+            subtree_measure_invalid: Cell::new(false),
+            is_arrange_valid: Cell::new(false),
+            arrange_moved_only: Cell::new(false),
+            measuring: Cell::new(false),
+            previous_measure: Cell::new(None),
+            measure_hold: Cell::new(None),
+            previous_arrange: Cell::new(None),
+            is_attaching_to_visual_tree: Cell::new(false),
+            effective_viewport_changed: HandlerList::new(),
+            layout_updated: HandlerList::new(),
+            layout_updated_subscription: OptionCell::new(),
+        }
+    }
+
+    pub fn new() -> Ref<Self> {
+        instantiate(Self::construct())
+    }
+
+    // --- events -----------------------------------------------------------
+
+    /// Occurs when the element's effective viewport changes.
+    pub fn effective_viewport_changed(
+        &self,
+        handler: impl Fn(&EffectiveViewportChangedEventArgs) + 'static,
+    ) -> Subscription {
+        if self.effective_viewport_changed.is_empty() && !self.is_attaching_to_visual_tree.get() {
+            if let Some(root) = self.get_layout_root() {
+                root.layout_manager()
+                    .register_effective_viewport_listener(self);
+            }
+        }
+        let token = self.effective_viewport_changed.add(Rc::new(handler));
+        let weak = self.to_ref().downgrade();
+        Subscription::new(Disposable::create(move || {
+            if let Some(this) = weak.upgrade() {
+                this.effective_viewport_changed.remove(token);
+                if this.effective_viewport_changed.is_empty() {
+                    if let Some(root) = this.get_layout_root() {
+                        root.layout_manager()
+                            .unregister_effective_viewport_listener(&this);
+                    }
+                }
+            }
+        }))
+    }
+
+    /// Occurs when a layout pass completes for the control.
+    pub fn layout_updated(&self, handler: impl Fn() + 'static) -> Subscription {
+        if self.layout_updated.is_empty() && !self.is_attaching_to_visual_tree.get() {
+            if let Some(root) = self.get_layout_root() {
+                self.subscribe_layout_updated(root.layout_manager());
+            }
+        }
+        let token = self.layout_updated.add(Rc::new(handler));
+        let weak = self.to_ref().downgrade();
+        Subscription::new(Disposable::create(move || {
+            if let Some(this) = weak.upgrade() {
+                this.layout_updated.remove(token);
+                if this.layout_updated.is_empty() {
+                    this.unsubscribe_layout_updated();
+                }
+            }
+        }))
+    }
+
+    fn subscribe_layout_updated(&self, manager: Rc<dyn ILayoutManager>) {
+        if self.layout_updated_subscription.is_some() {
+            return;
+        }
+        let weak = self.to_ref().downgrade();
+        let token = manager.add_layout_updated(Rc::new(move || {
+            if let Some(this) = weak.upgrade() {
+                if !this.layout_updated.is_empty() {
+                    for (_, handler) in this.layout_updated.snapshot().iter() {
+                        handler();
+                    }
+                }
+            }
+        }));
+        self.layout_updated_subscription
+            .set(Some(Box::new((manager, token))));
+    }
+
+    fn unsubscribe_layout_updated(&self) {
+        if let Some(subscription) = self.layout_updated_subscription.take() {
+            let (manager, token) = *subscription;
+            manager.remove_layout_updated(token);
+        }
+    }
+
+    pub(crate) fn raise_effective_viewport_changed(&self, e: &EffectiveViewportChangedEventArgs) {
+        if !self.effective_viewport_changed.is_empty() {
+            for (_, handler) in self.effective_viewport_changed.snapshot().iter() {
+                handler(e);
+            }
+        }
+    }
+
+    // --- properties -------------------------------------------------------
+
+    /// Executes a layout pass.
+    ///
+    /// You should not usually need to call this method explicitly: the layout
+    /// manager schedules layout passes itself.
+    pub fn update_layout(&self) {
+        if let Some(manager) = self.get_layout_manager() {
+            manager.execute_layout_pass();
+        }
+    }
+
+    /// The width of the element.
+    pub fn width(&self) -> f64 {
+        self.hot(HotSizes::WIDTH, &self.hot_sizes.width, || {
+            self.get_value(Self::width_property())
+        })
+    }
+
+    pub fn set_width(&self, value: f64) {
+        self.set_value(Self::width_property(), value)
+    }
+
+    /// The height of the element.
+    pub fn height(&self) -> f64 {
+        self.hot(HotSizes::HEIGHT, &self.hot_sizes.height, || {
+            self.get_value(Self::height_property())
+        })
+    }
+
+    pub fn set_height(&self, value: f64) {
+        self.set_value(Self::height_property(), value)
+    }
+
+    /// The minimum width of the element.
+    pub fn min_width(&self) -> f64 {
+        self.hot(HotSizes::MIN_WIDTH, &self.hot_sizes.min_width, || {
+            self.get_value(Self::min_width_property())
+        })
+    }
+
+    pub fn set_min_width(&self, value: f64) {
+        self.set_value(Self::min_width_property(), value)
+    }
+
+    /// The maximum width of the element.
+    pub fn max_width(&self) -> f64 {
+        self.hot(HotSizes::MAX_WIDTH, &self.hot_sizes.max_width, || {
+            self.get_value(Self::max_width_property())
+        })
+    }
+
+    pub fn set_max_width(&self, value: f64) {
+        self.set_value(Self::max_width_property(), value)
+    }
+
+    /// The minimum height of the element.
+    pub fn min_height(&self) -> f64 {
+        self.hot(HotSizes::MIN_HEIGHT, &self.hot_sizes.min_height, || {
+            self.get_value(Self::min_height_property())
+        })
+    }
+
+    pub fn set_min_height(&self, value: f64) {
+        self.set_value(Self::min_height_property(), value)
+    }
+
+    /// The maximum height of the element.
+    pub fn max_height(&self) -> f64 {
+        self.hot(HotSizes::MAX_HEIGHT, &self.hot_sizes.max_height, || {
+            self.get_value(Self::max_height_property())
+        })
+    }
+
+    pub fn set_max_height(&self, value: f64) {
+        self.set_value(Self::max_height_property(), value)
+    }
+
+    /// The margin around the element.
+    pub fn margin(&self) -> Thickness {
+        self.hot(HotSizes::MARGIN, &self.hot_sizes.margin, || {
+            self.get_value(Self::margin_property())
+        })
+    }
+
+    pub fn set_margin(&self, value: Thickness) {
+        self.set_value(Self::margin_property(), value)
+    }
+
+    /// The element's preferred horizontal alignment in its parent.
+    pub fn horizontal_alignment(&self) -> HorizontalAlignment {
+        self.hot(
+            HotSizes::HORIZONTAL_ALIGNMENT,
+            &self.hot_sizes.horizontal_alignment,
+            || self.get_value(Self::horizontal_alignment_property()),
+        )
+    }
+
+    pub fn set_horizontal_alignment(&self, value: HorizontalAlignment) {
+        self.set_value(Self::horizontal_alignment_property(), value)
+    }
+
+    /// The element's preferred vertical alignment in its parent.
+    pub fn vertical_alignment(&self) -> VerticalAlignment {
+        self.hot(
+            HotSizes::VERTICAL_ALIGNMENT,
+            &self.hot_sizes.vertical_alignment,
+            || self.get_value(Self::vertical_alignment_property()),
+        )
+    }
+
+    pub fn set_vertical_alignment(&self, value: VerticalAlignment) {
+        self.set_value(Self::vertical_alignment_property(), value)
+    }
+
+    /// The size that this element computed during the measure pass of the
+    /// layout process.
+    #[inline]
+    pub fn desired_size(&self) -> Size {
+        self.desired_size.get()
+    }
+
+    fn set_desired_size(&self, value: Size) {
+        // A layout pass sets this for every child, mostly to what it is: an unchanged size does
+        // not read the property, whose accessor may be a call (it depends on the inlining).
+        if self.desired_size.get() == value {
+            return;
+        }
+        self.set_and_raise_cell(Self::desired_size_property(), &self.desired_size, value);
+    }
+
+    /// Whether the control's layout measure is valid.
+    #[inline]
+    pub fn is_measure_valid(&self) -> bool {
+        self.is_measure_valid.get()
+    }
+
+    /// Whether the control's layout arrange is valid.
+    #[inline]
+    pub fn is_arrange_valid(&self) -> bool {
+        self.is_arrange_valid.get()
+    }
+
+    /// The private setter of `IsMeasureValid`, which nothing of the
+    /// framework calls; the benchmarks reach it (`layout::testing`).
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) fn set_is_measure_valid(&self, value: bool) {
+        self.is_measure_valid.set(value);
+    }
+
+    /// The private setter of `IsArrangeValid` (see
+    /// [`set_is_measure_valid`](Self::set_is_measure_valid)).
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) fn set_is_arrange_valid(&self, value: bool) {
+        self.is_arrange_valid.set(value);
+    }
+
+    /// Whether the control's layout should be snapped to pixel boundaries.
+    pub fn use_layout_rounding(&self) -> bool {
+        let property = Self::use_layout_rounding_property();
+        // The property inherits: its value changes with the store of an ancestor, which the
+        // generation of this store does not tell. While no store holds a value of it the value
+        // is the default of the class, which only its metadata changes, and that is kept
+        // (section 9.36).
+        if property.as_property().holders() != 0 {
+            return self.get_value(property);
+        }
+        self.hot(
+            HotSizes::USE_LAYOUT_ROUNDING,
+            &self.hot_sizes.use_layout_rounding,
+            || self.get_value(property),
+        )
+    }
+
+    pub fn set_use_layout_rounding(&self, value: bool) {
+        self.set_value(Self::use_layout_rounding_property(), value)
+    }
+
+    /// How the element is queried as a container (`Container.Sizing`), which the measure of
+    /// every element asks for.
+    pub(crate) fn container_sizing(&self) -> ContainerSizing {
+        self.hot(
+            HotSizes::CONTAINER_SIZING,
+            &self.hot_sizes.container_sizing,
+            || Container::get_sizing(self),
+        )
+    }
+
+    /// The kept copy of a property of the element that does not inherit: `value`, the cell of
+    /// the kept values `bit` stands for.
+    #[inline]
+    fn hot<T: Copy>(&self, bit: u16, value: &Cell<T>, read: impl FnOnce() -> T) -> T {
+        self.hot_sizes
+            .stamp
+            .get(self.values().value_generation(), bit, value, read)
+    }
+
+    /// The available size passed in the previous layout pass, if any.
+    pub fn previous_measure(&self) -> Option<Size> {
+        self.previous_measure.get()
+    }
+
+    /// The rect passed in the previous layout pass, if any.
+    pub fn previous_arrange(&self) -> Option<Rect> {
+        self.previous_arrange.get()
+    }
+
+    // --- layout -----------------------------------------------------------
+
+    /// Carries out a measure of the control.
+    ///
+    /// What most measures of a pass are, an element offered the size it was measured at or one
+    /// inside its hold, is the test below and nothing more, where the element is measured from;
+    /// the measure itself is out of line (`measure_at`), as the arrangement is. Which of the two
+    /// a caller gets is said here and not left to where a build puts its code (section 9.80).
+    #[inline]
+    pub fn measure(&self, available_size: Size) {
+        if self.is_measure_valid.get() {
+            // The size it was measured at: nothing to do, and nothing to ask a hold.
+            let previous = self.previous_measure.get();
+            if previous == Some(available_size) {
+                return;
+            }
+            if previous.is_some()
+                && self
+                    .measure_hold
+                    .get()
+                    .is_some_and(|hold| hold.contains(available_size))
+            {
+                // The measure holds at this size (section 9.15): nothing to do.
+                self.previous_measure.set(Some(available_size));
+                return;
+            }
+        }
+        self.measure_at(available_size);
+    }
+
+    /// Measures the element at `available_size`: its measure is invalid, or the size is neither
+    /// the one it was measured at nor inside its hold. (A size that is not a number is neither.)
+    #[inline(never)]
+    fn measure_at(&self, available_size: Size) {
+        if available_size.width.is_nan() || available_size.height.is_nan() {
+            panic!("Cannot call Measure using a size with NaN values.");
+        }
+
+        let previous_desired_size = self.desired_size();
+        self.measure_hold.set(None);
+        crate::perf_count!(MeasuresExecuted);
+
+        self.is_measure_valid.set(true);
+        self.clear_subtree_measure_invalid();
+
+        self.measuring.set(true);
+        let guard = MeasuringGuard(&self.measuring);
+        let desired_size = self.measure_core(available_size);
+        drop(guard);
+
+        if Self::is_invalid_size(desired_size) {
+            panic!("Invalid size returned for Measure.");
+        }
+
+        self.set_desired_size(desired_size);
+        self.previous_measure.set(Some(available_size));
+
+        if self.desired_size() != previous_desired_size {
+            if let Some(parent) = self.visual_parent() {
+                if let Some(parent) = parent.downcast_ref::<Layoutable>() {
+                    parent.child_desired_size_changed(self);
+                }
+            }
+        }
+    }
+
+    /// The available sizes over which the last measure of the element holds, if any (section
+    /// 9.15 of desktop-performance.md): a panel whose children's constraints follow its own reads
+    /// its children's holds to compute its own.
+    pub fn measure_hold(&self) -> Option<crate::layout::MeasureHold> {
+        if self.is_measure_valid.get() {
+            self.measure_hold.get()
+        } else {
+            None
+        }
+    }
+
+    /// Arranges the control and its children.
+    ///
+    /// For an element that stays where it is, which most are in a pass, this is the test below
+    /// and nothing more, where the element is arranged from; everything else is out of line
+    /// (`arrange_at`), as with `measure`. A rectangle that is not one was never the rectangle an
+    /// element was arranged at, so it is told there.
+    #[inline]
+    pub fn arrange(&self, rect: Rect) {
+        if self.is_measure_valid.get()
+            && self.is_arrange_valid.get()
+            && self.previous_arrange.get() == Some(rect)
+        {
+            return;
+        }
+        self.arrange_at(rect);
+    }
+
+    /// Arranges the element at `rect`: its measure or its arrangement is invalid, or `rect` is
+    /// not the rectangle it was arranged at.
+    #[inline(never)]
+    fn arrange_at(&self, rect: Rect) {
+        if Self::is_invalid_rect(rect) {
+            panic!("Invalid Arrange rectangle.");
+        }
+
+        if !self.is_measure_valid.get() {
+            self.measure(self.previous_measure.get().unwrap_or(rect.size()));
+        }
+
+        // Measured again, and still where it was.
+        if self.is_arrange_valid.get() && self.previous_arrange.get() == Some(rect) {
+            return;
+        }
+
+        let valid = self.is_arrange_valid.get();
+        self.is_arrange_valid.set(true);
+        crate::perf_count!(ArrangesExecuted);
+        // See `arrange_moved_only`. An element that is not in a tree has no layout manager that
+        // arranges what is invalid below it: the arrangement of its inside is the visit that
+        // finds it (a tree measured and arranged by hand). One that was not visible when it was
+        // arranged last is invalid: it invalidates itself when it is shown.
+        if valid
+            && self
+                .previous_arrange
+                .get()
+                .is_some_and(|previous| previous.size() == rect.size())
+            && self.is_attached_to_visual_tree()
+        {
+            self.arrange_moved_only.set(true);
+            self.arrange_core(rect);
+            self.arrange_moved_only.set(false);
+        } else {
+            self.arrange_core(rect);
+        }
+        self.previous_arrange.set(Some(rect));
+    }
+
+    /// Clears `subtree_measure_invalid` of this element and of the ancestors that have it: one
+    /// of their descendants is measured. The flagged elements are closed downwards (the
+    /// descendants of a flagged element are flagged), so the first ancestor without it ends the
+    /// walk; in a layout pass that is the parent, measured first.
+    fn clear_subtree_measure_invalid(&self) {
+        self.subtree_measure_invalid.set(false);
+        let mut parent = self.get_visual_parent();
+        while let Some(visual) = parent {
+            if let Some(layoutable) = visual.downcast_ref::<Layoutable>() {
+                if !layoutable.subtree_measure_invalid.replace(false) {
+                    break;
+                }
+            }
+            parent = visual.get_visual_parent();
+        }
+    }
+
+    /// Invalidates the measurement of the control and queues a new layout
+    /// pass.
+    pub fn invalidate_measure(&self) {
+        if self.is_measure_valid.get() {
+            self.is_measure_valid.set(false);
+            self.is_arrange_valid.set(false);
+
+            if self.is_attached_to_visual_tree() {
+                if let Some(manager) = self.get_layout_manager() {
+                    manager.invalidate_measure(self);
+                }
+                self.invalidate_visual_for_layout();
+            }
+            self.on_measure_invalidated();
+        }
+    }
+
+    /// Invalidates the arrangement of the control and queues a new layout
+    /// pass.
+    pub fn invalidate_arrange(&self) {
+        if self.is_arrange_valid.get() {
+            self.is_arrange_valid.set(false);
+            if let Some(manager) = self.get_layout_manager() {
+                manager.invalidate_arrange(self);
+            }
+            self.invalidate_visual_for_layout();
+        }
+    }
+
+    /// Called by a child when its desired size changes.
+    pub(crate) fn child_desired_size_changed(&self, _control: &Layoutable) {
+        if !self.measuring.get() {
+            self.invalidate_measure();
+        }
+    }
+
+    /// Marks a property as affecting the control's measurement: after a
+    /// change to any of the properties on an object of class `T`,
+    /// `invalidate_measure` is called on it.
+    pub fn affects_measure<T: ObjectType + Upcast<Layoutable>>(
+        properties: &[&'static SparkProperty],
+    ) {
+        for property in properties {
+            property
+                .changed()
+                .add_class_handler::<T>(|sender, _| {
+                    let layoutable: &Layoutable = sender.upcast();
+                    layoutable.invalidate_measure();
+                })
+                .detach();
+        }
+    }
+
+    /// Marks a property as affecting the control's arrangement: after a
+    /// change to any of the properties on an object of class `T`,
+    /// `invalidate_arrange` is called on it.
+    pub fn affects_arrange<T: ObjectType + Upcast<Layoutable>>(
+        properties: &[&'static SparkProperty],
+    ) {
+        for property in properties {
+            property
+                .changed()
+                .add_class_handler::<T>(|sender, _| {
+                    let layoutable: &Layoutable = sender.upcast();
+                    layoutable.invalidate_arrange();
+                })
+                .detach();
+        }
+    }
+
+    fn ancestor_became_visible(&self, layout_manager: &dyn ILayoutManager) {
+        if !self.is_visible() {
+            return;
+        }
+
+        if !self.is_measure_valid.get() {
+            layout_manager.invalidate_measure(self);
+            self.invalidate_visual();
+        } else if !self.is_arrange_valid.get() {
+            layout_manager.invalidate_arrange(self);
+            self.invalidate_visual();
+        }
+
+        if let Some(children) = self.visual_children_snapshot() {
+            for child in children.iter() {
+                if let Some(child) = child.downcast_ref::<Layoutable>() {
+                    child.ancestor_became_visible(layout_manager);
+                }
+            }
+        }
+    }
+
+    fn is_invalid_rect(rect: Rect) -> bool {
+        MathUtilities::is_negative_or_non_finite(rect.width)
+            || MathUtilities::is_negative_or_non_finite(rect.height)
+            || !MathUtilities::is_finite(rect.x)
+            || !MathUtilities::is_finite(rect.y)
+    }
+
+    fn is_invalid_size(size: Size) -> bool {
+        MathUtilities::is_negative_or_non_finite(size.width)
+            || MathUtilities::is_negative_or_non_finite(size.height)
+    }
+}
+
+/// Resets the "measuring" flag even if `measure_core` unwinds.
+struct MeasuringGuard<'a>(&'a Cell<bool>);
+
+impl Drop for MeasuringGuard<'_> {
+    fn drop(&mut self) {
+        self.0.set(false);
+    }
+}
+
+/// The kept values of the properties of a layoutable its measure and arrange read: the sizes,
+/// the margin, the alignments, the layout rounding and the container sizing, beside the one
+/// stamp they share.
+///
+/// In the order of the declaration: the stamp and the sizes, which every measure reads, are
+/// the first sixty-four bytes.
+#[derive(Default)]
+#[repr(C)]
+struct HotSizes {
+    stamp: crate::property_store::HotStamp,
+    width: Cell<f64>,
+    height: Cell<f64>,
+    min_width: Cell<f64>,
+    max_width: Cell<f64>,
+    min_height: Cell<f64>,
+    max_height: Cell<f64>,
+    margin: Cell<Thickness>,
+    horizontal_alignment: Cell<HorizontalAlignment>,
+    vertical_alignment: Cell<VerticalAlignment>,
+    use_layout_rounding: Cell<bool>,
+    container_sizing: Cell<ContainerSizing>,
+}
+
+impl HotSizes {
+    const WIDTH: u16 = 1 << 0;
+    const HEIGHT: u16 = 1 << 1;
+    const MIN_WIDTH: u16 = 1 << 2;
+    const MAX_WIDTH: u16 = 1 << 3;
+    const MIN_HEIGHT: u16 = 1 << 4;
+    const MAX_HEIGHT: u16 = 1 << 5;
+    const MARGIN: u16 = 1 << 6;
+    const HORIZONTAL_ALIGNMENT: u16 = 1 << 7;
+    const VERTICAL_ALIGNMENT: u16 = 1 << 8;
+    const USE_LAYOUT_ROUNDING: u16 = 1 << 9;
+    const CONTAINER_SIZING: u16 = 1 << 10;
+}
+
+#[cfg(test)]
+#[path = "unchanged_layout_value_tests.rs"]
+mod unchanged_layout_value_tests;

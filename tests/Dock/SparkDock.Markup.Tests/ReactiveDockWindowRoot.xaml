@@ -1,0 +1,7 @@
+<m:DockWindow xmlns="https://github.com/spark-ui-rs"
+ xmlns:m="clr-namespace:SparkDock.Model.ReactiveUI.Core;assembly=SparkDock.Model.ReactiveUI"
+ xmlns:c="clr-namespace:SparkDock.Model.ReactiveUI.Controls;assembly=SparkDock.Model.ReactiveUI"
+ Id="source-window" Title="Source window" X="42.25" Y="-12" Width="800" Height="600"
+ WindowState="Maximized" Topmost="True" OwnerMode="RootWindow" IsModal="True" ShowInTaskbar="False">
+ <m:DockWindow.Layout><c:RootDock Title="Window layout" /></m:DockWindow.Layout>
+</m:DockWindow>

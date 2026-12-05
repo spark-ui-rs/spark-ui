@@ -1,0 +1,2865 @@
+//! The helpers that Rust source generated from markup calls (the emitter of
+//! the ahead-of-time compiler, docs/porting/xaml.md, section 9.9 item R3).
+//!
+//! Not a port of an upstream file: upstream's compiler emits IL that calls
+//! the members of the framework and the runtime helpers directly and lets
+//! their exceptions propagate. Generated Rust has an error channel instead
+//! ([`XamlLoadError`]); these helpers perform the steps of the run-time
+//! loader whose failure is a load error, with the same messages, so that a
+//! document built by generated code fails exactly where and as the run-time
+//! loader fails.
+
+use std::any::{Any, TypeId};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::fmt::Display;
+use std::rc::Rc;
+
+use spark_ui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError};
+use spark_ui_base::data::core::plugins::PropertyAccessorFactory;
+use spark_ui_base::data::core::{
+    BoxedPropertyGetter, BoxedPropertySetter, ClrPropertyInfo, FalliblePropertyGetter,
+    IPropertyInfo, PropertySetter,
+};
+use spark_ui_base::data::core::{ValueType, ValueTypes};
+use spark_ui_base::data::{
+    BindingBase, BindingError, BindingPriority, CompiledBindingPath, CompiledBindingPathBuilder,
+    PathBindBackInvoke, PathEventHandlerInvoke, PathFunctionArgument, PathFunctionInvoke,
+};
+use spark_ui_base::metadata::{
+    from_markup_value, into_markup_value, service, IServiceProvider, MarkupInvokeError, MarkupValue,
+};
+use spark_ui_base::metadata::{MarkupInvoke, MarkupProperty, MarkupType};
+use spark_ui_base::styling::{Setter, SetterBase, StyleBase};
+use spark_ui_base::utilities::UriRef;
+use spark_ui_base::AnyValue;
+use spark_ui_base::{
+    BoxedValue, ObjectType, Ref, SparkObject, SparkProperty, StyledElement, TypeInfo,
+    UnsetValueType,
+};
+
+use super::{
+    DeferredContent, DeferredContentBuilder, FrameworkContextServices,
+    ISparkXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices,
+    SparkXamlIlXmlNamespaceInfo, XamlIlContext, XamlIlContextDefinition, XamlIlRuntimeHelpers,
+    XmlNamespaceTypes, XmlNamespaces,
+};
+use crate::converters::ITypeDescriptorContext;
+use crate::markup_extensions::compiled_bindings::PropertyInfoAccessorFactory;
+use crate::{ServiceProviderExtensions, XamlLoadError};
+
+// The row tables of theme resources (#568, `theme_resources.rs`): the rows and the builders of
+// the shapes generated code writes as rows.
+pub use super::binding_program::{BindingPathImport, BindingPathProgram};
+pub use super::construction::{
+    compiled_path_geometry, construction_object, construction_result, ConstructionImport,
+    ConstructionImports, ConstructionInput, ConstructionProgram, ConstructionRegister,
+    ObjectDocumentProgram,
+};
+pub use super::setter_choice::{choice_receiver, TypedSetterChoice};
+pub use super::theme_resources::{
+    add_color_resources, add_corner_radius_resources, add_double_resources, add_dynamic_brushes,
+    add_literal_brushes, add_resource_aliases, add_static_brushes, add_string_resources,
+    add_thickness_resources, DynamicBrushRow, LiteralBrushRow, ResourceAliasRow, StaticBrushRow,
+    TypedResourceProgram, ValueRow,
+};
+// Packed row tables of the deferred shapes (#855, `packed_resource_rows.rs`).
+pub use super::theme_resources::{
+    add_packed_dynamic_brushes, add_packed_literal_brushes, add_packed_resource_aliases,
+    add_packed_static_brushes, PackedRows,
+};
+// The tables of control themes (#568, `theme_styles.rs`): a control theme, a selector chain, the
+// run-time choice of the setter of a resource value and a run of template bindings as data.
+pub use super::theme_styles::{
+    assign_resource_value, bind_template_bindings, build_control_theme, build_selector,
+    selector_operand, ControlThemeTable, PropertyFn, ResourceChoice, SelectorImports,
+    SelectorProperty, SelectorStep, SetterForm, StyleMember, TemplateBindingRow, ThemeKey,
+    ThemeSetter, ThemeTemplate, ThemeValue, ThemeValueFn, TypedSelectorProgram, TypedStyleImports,
+    TypedStyleProgram, ValueHandle,
+};
+// The units of a compiled theme (#568, `theme_units.rs`): a unit, its runs and the function the
+// builds of the dictionaries apply them with.
+pub use super::theme_run_program::{apply_theme_run, ThemeRunImport};
+pub use super::theme_units::{
+    active_theme_units, apply_theme_region, apply_theme_unit, find_theme_unit,
+    register_theme_parts, register_theme_parts_if_absent, register_wider_theme_parts,
+    registered_theme_parts, report_trimmed_theme, set_active_theme_units, trimmed_type_keys,
+    wider_theme_parts, ThemeParts, ThemeUnit, ThemeUnitRun,
+};
+
+/// Materialize an independently linkable constant from the build-time image.
+/// A live program can retain its own instructions without retaining the entire theme image.
+pub const fn program_bytes<const N: usize>(image: &[u8], offset: usize) -> [u8; N] {
+    let mut bytes = [0; N];
+    let mut i = 0;
+    while i < N {
+        bytes[i] = image[offset + i];
+        i += 1;
+    }
+    bytes
+}
+
+/// The exception a step of generated code failed with: the type name of the
+/// exception the managed original throws there (the name the run-time
+/// loader gives its error as well, `XamlError::type_name` of the loader
+/// crate), its message and the position of the node being built. It is the
+/// inner error of the [`XamlLoadError`] the step returns
+/// ([`at`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CompiledLoadError {
+    type_name: &'static str,
+    message: String,
+    line_number: i32,
+    line_position: i32,
+}
+
+impl CompiledLoadError {
+    /// The name of the exception type (`ArgumentException`,
+    /// `TargetInvocationException`, ...).
+    pub fn type_name(&self) -> &'static str {
+        self.type_name
+    }
+
+    /// The message, without the position.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// The line of the node that was being built.
+    pub fn line_number(&self) -> i32 {
+        self.line_number
+    }
+
+    /// The position of the node that was being built.
+    pub fn line_position(&self) -> i32 {
+        self.line_position
+    }
+}
+
+impl Display for CompiledLoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.type_name, self.message)
+    }
+}
+
+impl std::error::Error for CompiledLoadError {}
+
+/// The load error of a failure, an exception of the type `type_name`, at
+/// the position `line`, `position` of the document, with the message the
+/// run-time loader gives a failure of the node it was evaluating: the
+/// message of the load exception of the compiler (the message followed by
+/// `Line <line>, position <position>.` unless both are 0), then the
+/// position in parentheses. The inner error is a [`CompiledLoadError`]
+/// that carries the type name.
+pub fn at(
+    type_name: &'static str,
+    message: impl Display,
+    line: i32,
+    position: i32,
+) -> XamlLoadError {
+    let message = message.to_string();
+    let positioned = match (line, position) {
+        (0, 0) => message.clone(),
+        _ => format!("{message} Line {line}, position {position}."),
+    };
+    XamlLoadError::with_inner(
+        format!("{positioned} (line {line} position {position})"),
+        CompiledLoadError {
+            type_name,
+            message,
+            line_number: line,
+            line_position: position,
+        },
+    )
+}
+
+/// Whether `uri` is the URI `root` followed by `name`, compared as upstream's
+/// generated loader compares a requested URI with the URI of a document:
+/// `string.Equals(uri, documentUri, StringComparison.OrdinalIgnoreCase)`, an
+/// ordinal comparison of the characters after their simple (one character to
+/// one character) upper-case mapping, for every script, not only ASCII.
+pub fn uri_equals(uri: &str, root: &str, name: &str) -> bool {
+    fn fold(character: char) -> char {
+        let mut upper = character.to_uppercase();
+        match (upper.next(), upper.next()) {
+            (Some(single), None) => single,
+            // A mapping to several characters (`ß` -> `SS`) is not a simple mapping.
+            _ => character,
+        }
+    }
+    let mut expected = root.chars().chain(name.chars());
+    let mut actual = uri.chars();
+    loop {
+        match (actual.next(), expected.next()) {
+            (None, None) => return true,
+            (Some(a), Some(b)) if a == b || fold(a) == fold(b) => {}
+            _ => return false,
+        }
+    }
+}
+
+/// `target.Bind(property, binding)`: what the binding setter of a registered
+/// property does. `value` is viewed through the binding contract as the
+/// run-time loader views it (in its untyped form, [`to_value`]); a value that
+/// is no binding is the loader's error at `line`, `position` (the position of
+/// the value).
+pub fn bind<V: PartialEq + 'static>(
+    target: &Ref<SparkObject>,
+    property: &'static SparkProperty,
+    value: V,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    let value = to_value(value);
+    let binding = from_markup_value::<Rc<dyn BindingBase>>(&value).ok_or_else(|| match &value {
+        None => at(
+            "NullReferenceException",
+            "The binding is null",
+            line,
+            position,
+        ),
+        Some(value) => at(
+            "InvalidCastException",
+            format!(
+                "Unable to cast object of type '{}' to type 'SparkUI.Data.BindingBase'.",
+                value.type_name()
+            ),
+            line,
+            position,
+        ),
+    })?;
+    let _ = target.bind_binding(property, &*binding);
+    Ok(())
+}
+
+/// `value` boxed as it is (the boxing of a value the run-time loader makes
+/// without a conversion).
+pub fn boxed<T: PartialEq + 'static>(value: T) -> MarkupValue {
+    Some(Rc::new(value))
+}
+
+/// The canonical handle of a class of the object model (`Ref<T>`): the type
+/// a run-time type check of generated code names a class by.
+pub fn class_handle(class: &'static TypeInfo) -> ValueType {
+    let handle = class
+        .handle()
+        .unwrap_or_else(|| panic!("{} has no handle", class.full_name()));
+    ValueType::new(handle, class.name())
+}
+
+/// The canonical handle of a markup type (its first handle): the type a
+/// run-time type check of generated code names a markup type by.
+pub fn markup_handle(markup: &'static MarkupType) -> ValueType {
+    let handle = markup
+        .handles
+        .first()
+        .unwrap_or_else(|| panic!("{} has no handle", markup.full_name()));
+    handle()
+}
+
+/// `value is T` for the type with the handle `target` (the `isinst` check
+/// the run-time choice of a property setter makes): `value` is not null and
+/// its run-time type (the class of an object, else the type of the value) is
+/// assignable to `target`.
+///
+/// The run-time loader asks its type system, which projects the same
+/// metadata ([`TypeInfo`] for classes, the contracts and bases a markup type
+/// declares); generated code asks the assignability of the untyped value
+/// conversions ([`ValueTypes::is_assignable`]), which the declarations of
+/// that metadata register.
+///
+/// A value held in another handle of the markup type of `target` (the nullable form
+/// `Option<Rc<dyn Contract>>`, which `ResolveByName` provides for a property of that type:
+/// it brings the element to the type the property stores) is an instance of it, as the
+/// run-time loader takes the type of a value from the metadata that declares its handle.
+pub fn is_instance(value: &MarkupValue, target: ValueType) -> bool {
+    let Some(value) = value else { return false };
+    if let Some(object) = ValueTypes::as_object(&**value) {
+        let class = object.get_type();
+        if let Some((target_class, false)) = TypeInfo::find_by_handle(target.id()) {
+            return target_class.is_assignable_from(class);
+        }
+        return match class.handle() {
+            Some(handle) => ValueTypes::is_assignable(ValueType::new(handle, class.name()), target),
+            None => false,
+        };
+    }
+    if ValueTypes::is_assignable(ValueType::of_value(&**value), target) {
+        return true;
+    }
+    // Not the null of the form: the null of a nullable form is no instance (`isinst`).
+    MarkupType::find_by_handle(value.value_type_id())
+        .filter(|markup| {
+            markup
+                .handles
+                .iter()
+                .any(|handle| handle().id() == target.id())
+        })
+        .is_some_and(|_| ValueTypes::normalize(value.clone()).is_some())
+}
+
+/// The value `value` as the Rust type `T` a member declares, with the
+/// conversion of the run-time loader (`to_exact`: the value as it is, the
+/// assignability casts of the untyped value conversions, null converted to
+/// the null of `T`). A value that does not convert is the loader's error for
+/// the argument `index` of `member` at `line`, `position`.
+pub fn exact<T: Clone + 'static>(
+    value: MarkupValue,
+    member: &str,
+    index: usize,
+    line: i32,
+    position: i32,
+) -> Result<T, XamlLoadError> {
+    // The conversion and its error do not depend on `T` beyond its value type (#1000): one
+    // function for every type, and only the typed read of the result in each instance.
+    let target = ValueType::of::<T>();
+    let (value, converted) = exact_conversion(value, target);
+    match converted
+        .as_ref()
+        .and_then(|converted| converted.downcast_ref::<T>())
+    {
+        Some(converted) => Ok(converted.clone()),
+        None => Err(exact_error(&value, target, member, index, line, position)),
+    }
+}
+
+/// The conversion of [`exact`] to the value type `target`: the value as the conversion read
+/// it, and the converted value, if any.
+#[inline(never)]
+fn exact_conversion(value: MarkupValue, target: ValueType) -> (MarkupValue, Option<BoxedValue>) {
+    let value = match (&value, target.is_object()) {
+        (Some(boxed), true) => untyped_object_form(boxed).map(Some).unwrap_or(value),
+        _ => value,
+    };
+    let converted = match &value {
+        Some(boxed) if boxed.value_type_id() == target.id() => Some(boxed.clone()),
+        Some(boxed) => ValueTypes::try_cast(boxed, target),
+        None => ValueTypes::try_convert(None, target).flatten(),
+    };
+    (value, converted)
+}
+
+/// The error of [`exact`] for a value that does not convert to `target`.
+#[inline(never)]
+fn exact_error(
+    value: &MarkupValue,
+    target: ValueType,
+    member: &str,
+    index: usize,
+    line: i32,
+    position: i32,
+) -> XamlLoadError {
+    // A value whose cast refuses it (a negative time span for a `Duration`): the error of the
+    // cast, as the run-time loader reports it (`to_exact`).
+    if let Some(error) = value
+        .as_ref()
+        .and_then(|boxed| ValueTypes::cast_error(boxed, target))
+    {
+        return at(TARGET_INVOCATION_EXCEPTION, error, line, position);
+    }
+    let error = MarkupInvokeError::Argument {
+        index,
+        expected: target.name(),
+        actual: match value {
+            Some(value) => value.type_name().to_string(),
+            None => "null".to_string(),
+        },
+    };
+    at(
+        "InvalidCastException",
+        format!("{member}: {error}"),
+        line,
+        position,
+    )
+}
+
+/// The type name of the exception a member call of generated code that
+/// fails with an error of its own is reported as: the run-time loader
+/// reports the failure of a member it invokes (`EndInit`, a setter) as the
+/// exception that wraps the exception of the member.
+pub const TARGET_INVOCATION_EXCEPTION: &str = "TargetInvocationException";
+
+/// The result of a member generated code invoked, with its error as the
+/// load error the run-time loader reports for the failure of a member it
+/// invokes: the exception that wraps the exception of the member
+/// ([`TARGET_INVOCATION_EXCEPTION`]) at `line`, `position` ([`at`]). The
+/// error path is one function for every member, outside the generated
+/// code.
+#[inline]
+pub fn invoked<T, E: Display>(
+    result: Result<T, E>,
+    line: i32,
+    position: i32,
+) -> Result<T, XamlLoadError> {
+    match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(invocation_error(&error, line, position)),
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn invocation_error(error: &dyn Display, line: i32, position: i32) -> XamlLoadError {
+    at(TARGET_INVOCATION_EXCEPTION, error, line, position)
+}
+
+/// The name scope field of the context of a document
+/// (`SparkXamlIlContextNameScopeField`): the name scope of the parent
+/// service provider, `None` when it has none.
+pub fn name_scope_of(parent: Option<&Rc<dyn IServiceProvider>>) -> Option<Rc<dyn INameScope>> {
+    parent.and_then(|parent| parent.get_name_scope())
+}
+
+/// The value of `Setter.Value` as the run-time loader passes it to the
+/// setter: converted to the exact type of the property the setter already
+/// names (managed code assigns an instance of that type already; here the
+/// untyped value is brought to the property's Rust type with the
+/// assignability casts of the untyped value conversions). A value that is
+/// not of the type of the property (a binding, the unset marker, a template
+/// the setter instantiates), and any value of a setter without its property,
+/// is passed as it is.
+pub fn setter_value(setter: &spark_ui_base::styling::Setter, value: MarkupValue) -> MarkupValue {
+    let (Some(boxed), Some(property)) = (&value, setter.property()) else {
+        return value;
+    };
+    let target = ValueType::new(property.property_type(), property.property_type_name());
+    let boxed = match target.is_object() {
+        true => untyped_object_form(boxed).unwrap_or_else(|| boxed.clone()),
+        false => boxed.clone(),
+    };
+    let converted = match boxed.value_type_id() == target.id() {
+        true => Some(boxed),
+        false => ValueTypes::try_cast(&boxed, target),
+    };
+    match converted {
+        Some(converted) => Some(converted),
+        None => value,
+    }
+}
+
+/// A setter added to a style (`<Setter Property=".." Value=".."/>` in a style
+/// or a control theme): `new Setter()`, `Property` set to `property`,
+/// `Value` set to `value` ([`setter_value`]), then `style.Add(setter)`, the
+/// calls the statements of generated code make, through the same typed
+/// functions. `value` has no statements of its own; it is evaluated before
+/// the call (it reads nothing of the setter).
+#[inline(never)]
+pub fn add_setter(style: &Ref<StyleBase>, property: &'static SparkProperty, value: MarkupValue) {
+    let setter = new_setter(property);
+    add_setter_value(style, &setter, value);
+}
+
+/// The first half of [`add_setter`] for a value with statements of its own:
+/// `new Setter()` with `Property` set to `property`.
+#[inline(never)]
+pub fn new_setter(property: &'static SparkProperty) -> Rc<Setter> {
+    let setter = Setter::__markup_new_0();
+    Setter::__markup_set_Property(&setter, Some(property));
+    setter
+}
+
+/// The second half of [`add_setter`]: `Value` of `setter` set to `value`
+/// ([`setter_value`]), then `style.Add(setter)`.
+#[inline(never)]
+pub fn add_setter_value(style: &Ref<StyleBase>, setter: &Rc<Setter>, value: MarkupValue) {
+    Setter::__markup_set_Value(setter, setter_value(setter, value));
+    StyleBase::__markup_Add_0(style, setter.clone() as Rc<dyn SetterBase>);
+}
+
+/// [`new_setter`] of a setter that is on the parent stack of `context`
+/// while its members are set: pushed after it is created, before `Property`
+/// is set.
+#[inline(never)]
+pub fn new_setter_with_parent(
+    context: &Rc<XamlIlContext>,
+    property: &'static SparkProperty,
+) -> Rc<Setter> {
+    let setter = Setter::__markup_new_0();
+    context.push_parent(to_value(setter.clone()));
+    Setter::__markup_set_Property(&setter, Some(property));
+    setter
+}
+
+/// [`add_setter_value`] of a setter on the parent stack of `context`:
+/// popped after `Value` is set, before it is added to `style`.
+#[inline(never)]
+pub fn add_setter_value_with_parent(
+    context: &Rc<XamlIlContext>,
+    style: &Ref<StyleBase>,
+    setter: &Rc<Setter>,
+    value: MarkupValue,
+) {
+    Setter::__markup_set_Value(setter, setter_value(setter, value));
+    context.pop_parent();
+    StyleBase::__markup_Add_0(style, setter.clone() as Rc<dyn SetterBase>);
+}
+
+/// A setter on the parent stack of `context` whose value is `{DynamicResource key}`
+/// (`<Setter Property=".." Value="{DynamicResource key}"/>` in a style or a control theme):
+/// [`new_setter_with_parent`], the extension created with the key
+/// (`DynamicResourceExtension::__markup_new_1`), `ProvideValue` with `Setter.Value` as the
+/// provide-value target property ([`provide_value`], [`setter_value_property`]), then
+/// [`add_setter_value_with_parent`] with the provided value as an object: the calls the
+/// statements of generated code make, in the same order.
+#[inline(never)]
+pub fn add_dynamic_resource_setter_with_parent(
+    context: &Rc<XamlIlContext>,
+    style: &Ref<StyleBase>,
+    property: &'static SparkProperty,
+    key: &str,
+) {
+    use crate::markup_extensions::DynamicResourceExtension;
+    let setter = new_setter_with_parent(context, property);
+    let extension = DynamicResourceExtension::__markup_new_1(string_object(key));
+    let provided = provide_value(
+        context,
+        setter_value_property(),
+        &extension,
+        DynamicResourceExtension::__markup_ProvideValue_0,
+    );
+    add_setter_value_with_parent(context, style, &setter, to_object(provided.clone()));
+}
+
+/// `{DynamicResource key}` as the value of the registered property `property` of `target`:
+/// what the statements of generated code do, which create the extension with the key
+/// (`DynamicResourceExtension::__markup_new_1`), call `ProvideValue` with the property as the
+/// provide-value target property ([`provide_value`], [`property_value`]), and pass the provided
+/// binding to the binding setter of the property ([`bind`]) at `line`, `position`. The
+/// expression those statements end with is made here without the extension (section 9.38 of
+/// `docs/porting/desktop-performance.md`); a development build with hot reload makes the calls
+/// of the statements, in the same order.
+#[inline(never)]
+pub fn bind_dynamic_resource(
+    context: &Rc<XamlIlContext>,
+    target: &Ref<SparkObject>,
+    property: &'static SparkProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    // The extension the statements create provides itself, a binding by its type: the cast of
+    // the binding setter cannot fail, and nothing keeps the extension after its expression is
+    // made. The expression is made from the place the extension would have read
+    // (`bind_dynamic_resource_at`), with the target property set and cleared around it as
+    // around `ProvideValue`.
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    {
+        let _ = (line, position);
+        let service_provider = target_service_provider(context, property_value(property));
+        crate::markup_extensions::bind_dynamic_resource_at(
+            &service_provider,
+            target,
+            property,
+            key,
+        );
+        clear_target_property(context);
+        Ok(())
+    }
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    {
+        use crate::markup_extensions::DynamicResourceExtension;
+        let extension = DynamicResourceExtension::__markup_new_1(string_object(key));
+        let provided = provide_value(
+            context,
+            property_value(property),
+            &extension,
+            DynamicResourceExtension::__markup_ProvideValue_0,
+        );
+        bind(target, property, provided, line, position)
+    }
+}
+
+/// `{DynamicResource key}` as the value of the registered property `property` of an object, at
+/// `line`, `position` ([`bind_dynamic_resource`]): a row of a run that
+/// [`bind_dynamic_resources`] binds.
+#[derive(Clone, Copy)]
+pub struct DynamicResourceRow {
+    pub property: PropertyFn,
+    pub key: &'static str,
+    pub line: i32,
+    pub position: i32,
+}
+
+/// Binds the dynamic resources `rows` on `target`, in order ([`bind_dynamic_resource`] of each,
+/// its property read before it is bound); the first failure is the error. A run of
+/// `{DynamicResource}` values on one object, which generated code wrote as one call of
+/// [`bind_dynamic_resource`] each.
+#[inline(never)]
+pub fn bind_dynamic_resources(
+    context: &Rc<XamlIlContext>,
+    target: &Ref<SparkObject>,
+    rows: &[DynamicResourceRow],
+) -> Result<(), XamlLoadError> {
+    for row in rows {
+        bind_dynamic_resource(
+            context,
+            target,
+            (row.property)(),
+            row.key,
+            row.line,
+            row.position,
+        )?;
+    }
+    Ok(())
+}
+
+/// `{TemplateBinding source}` as the value of the registered property `property` of `target`
+/// (in a control template): what the statements of generated code do, which create the binding
+/// for the property `source` of the templated parent (`TemplateBinding::__markup_new_1`), call
+/// `ProvideValue`, and pass the binding to the binding setter of the property ([`bind`]) at
+/// `line`, `position`. The expression those statements end with is made here from a binding
+/// that is not shared (section 9.38 of `docs/porting/desktop-performance.md`).
+#[inline(never)]
+pub fn bind_template_binding(
+    target: &Ref<SparkObject>,
+    property: &'static SparkProperty,
+    source: &'static SparkProperty,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    use spark_ui_base::data::TemplateBinding;
+    // The binding the statements create provides itself, a binding by its type: the cast of the
+    // binding setter cannot fail (so `line`, `position` name no error), and nothing keeps the
+    // binding after its expression is made, which copies what it reads from the binding. It is
+    // made in place, not shared.
+    let _ = (line, position);
+    let binding = TemplateBinding::default();
+    binding.set_property(Some(source));
+    let _ = target.bind_binding(property, &binding);
+    Ok(())
+}
+
+/// Evaluate the source property before the target, as in explicit fresh TemplateBinding construction.
+#[inline]
+pub fn bind_template_binding_from(
+    target: &Ref<SparkObject>,
+    source: &'static SparkProperty,
+    property: &'static SparkProperty,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    bind_template_binding(target, property, source, line, position)
+}
+
+/// The build of deferred content that is `{StaticResource key}` alone (a resource of a
+/// dictionary that names another resource): the context of the build ([`deferred_context`]
+/// of `document`), the extension created (`StaticResourceExtension::__markup_new_0`) with its
+/// `ResourceKey` set to `key`, then `ProvideValue` with the context as its service provider; a
+/// failure is the error of an invoked member at `line`, `position` ([`invoked`]). The calls the
+/// statements of a generated build function make, in the same order.
+#[inline(never)]
+pub fn static_resource_content(
+    service_provider: &Rc<dyn IServiceProvider>,
+    document: &DocumentInfo,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    use crate::markup_extensions::StaticResourceExtension;
+    let context = deferred_context(service_provider, document);
+    let extension = StaticResourceExtension::__markup_new_0();
+    StaticResourceExtension::__markup_set_ResourceKey(&extension, string_object(key));
+    let provided = invoked(
+        StaticResourceExtension::__markup_ProvideValue_0(
+            &extension,
+            self::service_provider(&context),
+        ),
+        line,
+        position,
+    )?;
+    Ok(to_value(provided))
+}
+
+/// The value of `{StaticResource key}` for the registered property `property` (#568): what the
+/// statements of generated code do, which create the extension with the key
+/// (`StaticResourceExtension::__markup_new_1`), call `ProvideValue` with the property as the
+/// provide-value target property ([`provide_value_invoked`], a failure the error of an invoked
+/// member at `line`, `position`) and hold the provided value as the value of a node
+/// ([`to_value`]). The same calls, in the same order; the caller assigns the value with the
+/// setter it chooses.
+#[inline(never)]
+pub fn static_resource_value(
+    context: &Rc<XamlIlContext>,
+    property: &'static SparkProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    use crate::markup_extensions::StaticResourceExtension;
+    let extension = StaticResourceExtension::__markup_new_1(string_object(key));
+    let provided = provide_value_invoked(
+        context,
+        property_value(property),
+        &extension,
+        StaticResourceExtension::__markup_ProvideValue_0,
+        line,
+        position,
+    )?;
+    Ok(to_value(provided))
+}
+
+/// A deferred resource added to a resource dictionary under a text key: the deferred content
+/// of `build` ([`defer`]), then `ResourceDictionary.AddDeferred(key, content)`; a failure of
+/// either is the load error at `line`, `position`. The calls the statements of generated code
+/// make, in the same order.
+#[inline(never)]
+pub fn add_deferred_resource(
+    dictionary: &Ref<spark_ui_base::controls::ResourceDictionary>,
+    key: &str,
+    result_type: ValueType,
+    context: &Rc<XamlIlContext>,
+    build: DeferredBuild,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    use spark_ui_base::controls::{IDeferredContent, ResourceDictionary};
+    let deferred = defer(result_type, context, build, line, position)?;
+    invoked(
+        ResourceDictionary::__markup_AddDeferred_1(
+            dictionary,
+            string_object(key),
+            deferred as Rc<dyn IDeferredContent>,
+        ),
+        line,
+        position,
+    )
+}
+
+/// `target.SetValue(property, SparkProperty.UnsetValue, BindingPriority.LocalValue)`:
+/// what the unset-value setter of a registered property does.
+pub fn unset_value(target: &Ref<SparkObject>, property: &'static SparkProperty) {
+    let _ = target.set_value_untyped(property, &UnsetValueType, BindingPriority::LocalValue);
+}
+
+/// The full name of the run-time type of a value, as the error of a property
+/// assignment names it: the class of an object, else the markup type of the
+/// value, else the Rust type.
+fn runtime_type_name(value: &BoxedValue) -> String {
+    if let Some(object) = ValueTypes::as_object(&**value) {
+        return object.get_type().full_name();
+    }
+    match MarkupType::find_by_handle(value.value_type_id()) {
+        Some(markup) => markup.full_name(),
+        // A primitive by the name of the runtime library type it mirrors (`System.Int32`),
+        // as the run-time loader names the type of a value.
+        None => ValueTypes::type_full_name(ValueType::of_value(&**value)),
+    }
+}
+
+/// `castclass` of a value of type `object` to the reference type with the
+/// handle `target` (named `target_name`): the conversion the run-time loader
+/// applies where a value of type `object` is expected as another reference
+/// type. Null passes; an instance of the type is held in the handle of its
+/// run-time class; anything else is the loader's error.
+pub fn cast_checked(
+    value: MarkupValue,
+    target: ValueType,
+    target_name: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    let Some(boxed) = &value else { return Ok(None) };
+    if is_instance(&value, target) {
+        return Ok(Some(normalize_object(boxed.clone())));
+    }
+    Err(at(
+        "InvalidCastException",
+        format!(
+            "Unable to cast object of type '{}' to type '{target_name}'.",
+            runtime_type_name(boxed)
+        ),
+        line,
+        position,
+    ))
+}
+
+/// The error of a property assignment whose setter is chosen at run time
+/// when no setter takes the value: `value` null (no setter allows null) or
+/// of a type none of them takes.
+pub fn no_setter(property: &str, value: &MarkupValue, line: i32, position: i32) -> XamlLoadError {
+    match value {
+        None => at(
+            "NullReferenceException",
+            format!("No setter of property {property} accepts null"),
+            line,
+            position,
+        ),
+        Some(value) => at(
+            "InvalidCastException",
+            format!(
+                "No setter of property {property} accepts a value of type '{}'",
+                runtime_type_name(value)
+            ),
+            line,
+            position,
+        ),
+    }
+}
+
+/// The definition of a registered property as the property itself (the
+/// value of the static field that holds it).
+pub fn property(property: &'static SparkProperty) -> &'static SparkProperty {
+    property
+}
+
+/// The property that stands for the style class `class_name` (`Classes.name`
+/// in a setter): `StyledElementExtensions.GetClassProperty(className)`.
+pub fn class_property(class_name: &str) -> &'static SparkProperty {
+    StyledElement::get_class_property(class_name)
+}
+
+/// A registered property as a value (the descriptor of the provide-value
+/// target property): its definition, as the run-time loader boxes it.
+pub fn property_value(property: &'static SparkProperty) -> MarkupValue {
+    boxed(property)
+}
+
+/// The metadata of a class of the object model.
+///
+/// # Panics
+/// Panics if the class has none: the emitter names only classes whose
+/// metadata it found.
+pub fn class_markup(class: &'static TypeInfo) -> &'static MarkupType {
+    MarkupType::find_by_type_info(class)
+        .unwrap_or_else(|| panic!("{} has no metadata", class.full_name()))
+}
+
+/// The description of the plain (declared) property `name` of the markup
+/// type `markup` (`XamlIlClrPropertyInfoEmitter`): what the provide-value
+/// target property of a markup extension is for a property that is not a
+/// registered one. Its accessors invoke the accessors of the declaration as
+/// the run-time loader invokes them (an object passed untyped in the
+/// framework's untyped form, an object returned in the handle of its
+/// run-time class, a failure named by the accessor); `property_type` is the
+/// handle of the type of the property; a getter of a `System.Boolean`
+/// property (`cached_boxed_boolean`) returns the shared boxes.
+///
+/// There is one description per declared property and thread, created
+/// when it is first asked for, as upstream's compiler keeps one per property
+/// in a static field of the generated helper type of the assembly
+/// (`XamlIlClrPropertyInfoEmitter`, `<Type>.<Name>!Field`); `property_type`
+/// and `cached_boxed_boolean` follow from the declaration.
+///
+/// # Panics
+/// Panics if `markup` declares no such property: the emitter writes the
+/// call only for a declared property.
+pub fn clr_property_info(
+    markup: &'static MarkupType,
+    name: &'static str,
+    is_static: bool,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+) -> Rc<dyn IPropertyInfo> {
+    cached_clr_property_info(
+        markup,
+        None,
+        name,
+        is_static,
+        property_type,
+        cached_boxed_boolean,
+    )
+}
+
+/// The description of `Setter.Value` ([`clr_property_info`]) as a value:
+/// the provide-value target property of a markup extension that gives a
+/// setter its value.
+///
+/// It is made from the declared member alone (`Setter::__value_markup_property`), with the
+/// accessors and the name of the owner [`clr_property_info`] gives it: naming the whole
+/// declaration of the setter here kept every member of it, and what they reach, in every
+/// application with a theme (#612).
+#[inline(never)]
+pub fn setter_value_property() -> MarkupValue {
+    spark_ui_base::spark_thread_local! {
+        static INFO: Rc<dyn IPropertyInfo> = new_clr_property_info(
+            "SparkUI.Styling.Setter".to_string(),
+            Setter::__value_markup_property(),
+            "Value",
+            false,
+            ValueType::object(),
+            false,
+        );
+    }
+    boxed(INFO.with(Rc::clone))
+}
+
+/// The Rust type the declaration of the plain property `name` of `markup` states for its
+/// value: the handle of the type of the property, for a type generated code cannot name
+/// (a Rust type no metadata declares, a nullable form or a stream of the runtime library).
+/// The emitter writes the call only where the run-time loader passes this type as the type
+/// of the property.
+///
+/// # Panics
+/// Panics if `markup` declares no such property: the emitter writes the call only for a
+/// declared property.
+pub fn declared_property_type(
+    markup: &'static MarkupType,
+    name: &str,
+    is_static: bool,
+) -> ValueType {
+    let declared = match is_static {
+        true => markup
+            .static_properties
+            .iter()
+            .find(|property| property.name == name),
+        false => markup.find_property(name),
+    };
+    let declared =
+        declared.unwrap_or_else(|| panic!("{} declares no property {name}", markup.full_name()));
+    (declared.type_)()
+}
+
+/// The declared property `name` of `markup` at `index` of its list (the static properties when
+/// `is_static`), which the emitter resolved at compile time (#603); found by its name when the
+/// list at run time has another property there, so a declaration that changed since the
+/// compilation is still found.
+///
+/// # Panics
+/// Panics if `markup` declares no such property.
+fn declared_property(
+    markup: &'static MarkupType,
+    index: Option<usize>,
+    name: &str,
+    is_static: bool,
+) -> &'static MarkupProperty {
+    let list = match is_static {
+        true => markup.static_properties,
+        false => markup.properties,
+    };
+    let at_index = index
+        .and_then(|index| list.get(index))
+        .filter(|property| property.name == name);
+    at_index
+        .or_else(|| list.iter().find(|property| property.name == name))
+        .unwrap_or_else(|| panic!("{} declares no property {name}", markup.full_name()))
+}
+
+/// [`clr_property_info`] of the declared property at `index` of the declaration of `markup`,
+/// which the emitter resolved at compile time (#603, the option
+/// `rust_emitter::set_compile_time_declared_properties`): no search of the declaration by name at
+/// run time. The description is the one [`clr_property_info`] gives for `name`.
+pub fn declared_clr_property_info(
+    markup: &'static MarkupType,
+    index: usize,
+    name: &'static str,
+    is_static: bool,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+) -> Rc<dyn IPropertyInfo> {
+    cached_clr_property_info(
+        markup,
+        Some(index),
+        name,
+        is_static,
+        property_type,
+        cached_boxed_boolean,
+    )
+}
+
+/// The description of a declared property, one per property and thread ([`clr_property_info`]).
+fn cached_clr_property_info(
+    markup: &'static MarkupType,
+    index: Option<usize>,
+    name: &'static str,
+    is_static: bool,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+) -> Rc<dyn IPropertyInfo> {
+    spark_ui_base::spark_thread_local! {
+        static INFOS: RefCell<HashMap<(usize, &'static str, bool), Rc<dyn IPropertyInfo>>> = RefCell::new(HashMap::new());
+    }
+    let key = (markup as *const MarkupType as usize, name, is_static);
+    if let Some(info) = INFOS.with(|infos| infos.borrow().get(&key).cloned()) {
+        return info;
+    }
+    let declared = declared_property(markup, index, name, is_static);
+    let info = new_clr_property_info(
+        markup.full_name(),
+        declared,
+        name,
+        is_static,
+        property_type,
+        cached_boxed_boolean,
+    );
+    INFOS.with(|infos| infos.borrow_mut().insert(key, info.clone()));
+    info
+}
+
+fn new_clr_property_info(
+    owner: String,
+    declared: &'static MarkupProperty,
+    name: &str,
+    is_static: bool,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+) -> Rc<dyn IPropertyInfo> {
+    let accessors = Rc::new(DeclaredAccessors {
+        owner,
+        property: declared,
+        is_static,
+        cached_boxed_boolean,
+    });
+    let getter: Option<FalliblePropertyGetter> = declared.get.is_some().then(|| {
+        let accessors = accessors.clone();
+        Rc::new(move |target: &dyn AnyValue| accessors.get(|| owner_handle(target)))
+            as FalliblePropertyGetter
+    });
+    let setter: Option<PropertySetter> = declared.set.is_some().then(|| {
+        let accessors = accessors.clone();
+        Rc::new(move |target: &dyn AnyValue, value: Option<&BoxedValue>| {
+            accessors.set(|| owner_handle(target), value)
+        }) as PropertySetter
+    });
+    let boxed_getter: Option<BoxedPropertyGetter> = declared.get.is_some().then(|| {
+        let accessors = accessors.clone();
+        Rc::new(move |target: &BoxedValue| accessors.get(|| Ok(Some(target.clone()))))
+            as BoxedPropertyGetter
+    });
+    let boxed_setter: Option<BoxedPropertySetter> = declared.set.is_some().then(|| {
+        let accessors = accessors.clone();
+        Rc::new(move |target: &BoxedValue, value: Option<&BoxedValue>| {
+            accessors.set(|| Ok(Some(target.clone())), value)
+        }) as BoxedPropertySetter
+    });
+    Rc::new(
+        ClrPropertyInfo::new_fallible(name, getter, setter, property_type)
+            .with_boxed_accessors(boxed_getter, boxed_setter),
+    )
+}
+
+/// The element of a compiled binding path for the plain (declared) property
+/// `name` of `markup` (`builder.Property(info, accessorFactory[, acceptsNull])`):
+/// when the path is typed (`typed`, a path that is this single property), the
+/// typed element the declaration of the property generates, if it has one;
+/// otherwise the element over [`clr_property_info`] with the accessor
+/// factory that follows property change notifications.
+#[allow(clippy::too_many_arguments)]
+pub fn path_property(
+    builder: &CompiledBindingPathBuilder,
+    markup: &'static MarkupType,
+    name: &'static str,
+    is_static: bool,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+    accepts_null: bool,
+    typed: bool,
+) -> CompiledBindingPathBuilder {
+    path_property_of(
+        builder,
+        markup,
+        None,
+        name,
+        is_static,
+        property_type,
+        cached_boxed_boolean,
+        accepts_null,
+        typed,
+    )
+}
+
+/// [`path_property`] of the declared property at `index` of the declaration of `markup`, which the
+/// emitter resolved at compile time (#603, the option
+/// `rust_emitter::set_compile_time_declared_properties`): no search of the declaration by name at
+/// run time. The element is the one [`path_property`] gives for `name`.
+#[allow(clippy::too_many_arguments)]
+pub fn declared_path_property(
+    builder: &CompiledBindingPathBuilder,
+    markup: &'static MarkupType,
+    index: usize,
+    name: &'static str,
+    is_static: bool,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+    accepts_null: bool,
+    typed: bool,
+) -> CompiledBindingPathBuilder {
+    let cached = cached_boxed_boolean;
+    path_property_of(
+        builder,
+        markup,
+        Some(index),
+        name,
+        is_static,
+        property_type,
+        cached,
+        accepts_null,
+        typed,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn path_property_of(
+    builder: &CompiledBindingPathBuilder,
+    markup: &'static MarkupType,
+    index: Option<usize>,
+    name: &'static str,
+    is_static: bool,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+    accepts_null: bool,
+    typed: bool,
+) -> CompiledBindingPathBuilder {
+    if typed && !is_static {
+        if let Some(typed) = declared_property(markup, index, name, is_static).typed_path_element {
+            if let Some(builder) = typed(builder, accepts_null) {
+                return builder;
+            }
+        }
+    }
+    let info = cached_clr_property_info(
+        markup,
+        index,
+        name,
+        is_static,
+        property_type,
+        cached_boxed_boolean,
+    );
+    let factory: PropertyAccessorFactory =
+        Rc::new(PropertyInfoAccessorFactory::create_inpc_property_accessor);
+    match accepts_null {
+        true => builder.property_with(info, factory, true),
+        false => builder.property(info, factory),
+    }
+}
+
+/// The element of a compiled binding path for the indexer with one 32-bit integer
+/// argument that `markup` declares, at `index`
+/// (`builder.Property(indexer info, accessorFactory)`): the description of the indexer over
+/// its declared accessors, named as the indexer of a type is, and the accessor factory
+/// the run-time loader takes: the one that follows the collection changes of the owner
+/// when the indexed type is a notifying collection (`notifying`), else the one that
+/// follows its property change notifications.
+///
+/// # Panics
+/// Panics if `markup` declares no such indexer: the emitter writes the call only for a
+/// declared indexer.
+pub fn path_indexer(
+    builder: &CompiledBindingPathBuilder,
+    markup: &'static MarkupType,
+    index: i32,
+    notifying: bool,
+) -> CompiledBindingPathBuilder {
+    let declared = markup
+        .indexers
+        .iter()
+        .find(|indexer| matches!(indexer.parameters, [parameter] if parameter().is::<i32>()))
+        .unwrap_or_else(|| {
+            panic!(
+                "{} declares no indexer with one 32-bit integer argument",
+                markup.full_name()
+            )
+        });
+    let info = declared_indexer_info(markup, declared, Rc::new(move || into_markup_value(index)));
+    let factory: PropertyAccessorFactory = match notifying {
+        true => Rc::new(move |target, property| {
+            PropertyInfoAccessorFactory::create_indexer_property_accessor(target, property, index)
+        }),
+        false => Rc::new(PropertyInfoAccessorFactory::create_inpc_property_accessor),
+    };
+    builder.property(info, factory)
+}
+
+/// The element of a compiled binding path for the indexer with one text argument that
+/// `markup` declares, at `key` (`Map['key']` of `{x:Bind}`): as [`path_indexer`], with the
+/// accessor factory that follows the property change notifications of the owner, as the
+/// run-time loader takes it for an indexer whose argument is not an integer.
+///
+/// # Panics
+/// Panics if `markup` declares no such indexer: the emitter writes the call only for a
+/// declared indexer.
+pub fn path_key_indexer(
+    builder: &CompiledBindingPathBuilder,
+    markup: &'static MarkupType,
+    key: &'static str,
+) -> CompiledBindingPathBuilder {
+    let declared = markup
+        .indexers
+        .iter()
+        .find(|indexer| {
+            matches!(indexer.parameters, [parameter] if parameter().is::<String>() || parameter().is::<Option<String>>())
+        })
+        .unwrap_or_else(|| panic!("{} declares no indexer with one text argument", markup.full_name()));
+    let info = declared_indexer_info(
+        markup,
+        declared,
+        Rc::new(move || into_markup_value(key.to_string())),
+    );
+    builder.property(
+        info,
+        Rc::new(PropertyInfoAccessorFactory::create_inpc_property_accessor),
+    )
+}
+
+/// The description of a declared indexer applied to the argument `argument` gives: its
+/// accessors invoked with the owner, the argument and, for the setter, the value, with a
+/// failure named by the accessor.
+fn declared_indexer_info(
+    markup: &'static MarkupType,
+    declared: &'static spark_ui_base::metadata::MarkupIndexer,
+    argument: Rc<dyn Fn() -> MarkupValue>,
+) -> Rc<dyn IPropertyInfo> {
+    let owner = markup.full_name();
+    let invoke = move |accessor: &str,
+                       invoke: MarkupInvoke,
+                       arguments: &[MarkupValue]|
+          -> Result<MarkupValue, BindingError> {
+        let result = invoke(arguments).map_err(|error| {
+            let error = match error {
+                MarkupInvokeError::Failed(message) => {
+                    MarkupInvokeError::Failed(format!("{owner}.{accessor}_Item: {message}"))
+                }
+                other => other,
+            };
+            BindingError::message(error.to_string())
+        })?;
+        Ok(result.map(normalize_object))
+    };
+    let invoke = Rc::new(invoke);
+    let getter: Option<FalliblePropertyGetter> = declared.get.map(|get| {
+        let (invoke, argument) = (invoke.clone(), argument.clone());
+        Rc::new(move |target: &dyn AnyValue| {
+            invoke("get", get, &[owner_handle(target)?, argument()])
+        }) as FalliblePropertyGetter
+    });
+    let setter: Option<PropertySetter> = declared.set.map(|set| {
+        let (invoke, argument) = (invoke.clone(), argument.clone());
+        Rc::new(move |target: &dyn AnyValue, value: Option<&BoxedValue>| {
+            invoke(
+                "set",
+                set,
+                &[owner_handle(target)?, argument(), value.cloned()],
+            )
+            .map(|_| ())
+        }) as PropertySetter
+    });
+    let boxed_getter: Option<BoxedPropertyGetter> = declared.get.map(|get| {
+        let (invoke, argument) = (invoke.clone(), argument.clone());
+        Rc::new(move |target: &BoxedValue| invoke("get", get, &[Some(target.clone()), argument()]))
+            as BoxedPropertyGetter
+    });
+    let boxed_setter: Option<BoxedPropertySetter> = declared.set.map(|set| {
+        let (invoke, argument) = (invoke.clone(), argument.clone());
+        Rc::new(move |target: &BoxedValue, value: Option<&BoxedValue>| {
+            invoke(
+                "set",
+                set,
+                &[Some(target.clone()), argument(), value.cloned()],
+            )
+            .map(|_| ())
+        }) as BoxedPropertySetter
+    });
+    Rc::new(
+        ClrPropertyInfo::new_fallible(
+            spark_ui_base::data::core::INDEXER_NAME,
+            getter,
+            setter,
+            (declared.type_)(),
+        )
+        .with_boxed_accessors(boxed_getter, boxed_setter),
+    )
+}
+
+/// The name scope of an element name in a binding path: the name scope field
+/// of the context; none is the loader's error.
+pub fn path_name_scope(
+    scope: Option<&Rc<dyn INameScope>>,
+    line: i32,
+    position: i32,
+) -> Result<NameScopeRef, XamlLoadError> {
+    scope.cloned().map(NameScopeRef).ok_or_else(|| {
+        at(
+            "ArgumentNullException",
+            "Value cannot be null. (Parameter 'nameScope')",
+            line,
+            position,
+        )
+    })
+}
+
+/// The accessors of a declared property, invoked as the run-time loader
+/// invokes the accessor methods it projects from the declaration.
+struct DeclaredAccessors {
+    owner: String,
+    property: &'static MarkupProperty,
+    is_static: bool,
+    cached_boxed_boolean: bool,
+}
+
+impl DeclaredAccessors {
+    fn invoke(
+        &self,
+        accessor: &str,
+        invoke: MarkupInvoke,
+        owner: impl FnOnce() -> Result<MarkupValue, BindingError>,
+        value: Option<Option<&BoxedValue>>,
+    ) -> Result<MarkupValue, BindingError> {
+        let mut arguments = Vec::with_capacity(2);
+        if !self.is_static {
+            arguments.push(owner()?);
+        }
+        if let Some(value) = value {
+            // An object passed to a property of type `object` is handed over in the untyped form.
+            let value = match value {
+                Some(value) if (self.property.type_)().is_object() => {
+                    object_assignment_value(Some(value.clone()))
+                }
+                other => other.cloned(),
+            };
+            arguments.push(value);
+        }
+        let result = invoke(&arguments).map_err(|error| {
+            let error = match error {
+                MarkupInvokeError::Failed(message) => MarkupInvokeError::Failed(format!(
+                    "{}.{accessor}_{}: {message}",
+                    self.owner, self.property.name
+                )),
+                other => other,
+            };
+            BindingError::message(error.to_string())
+        })?;
+        Ok(result.map(normalize_object))
+    }
+
+    fn get(
+        &self,
+        owner: impl FnOnce() -> Result<MarkupValue, BindingError>,
+    ) -> Result<Option<BoxedValue>, BindingError> {
+        let get = self.property.get.ok_or_else(|| {
+            BindingError::message(format!(
+                "Property {} doesn't have a getter",
+                self.property.name
+            ))
+        })?;
+        let value = self.invoke("get", get, owner, None)?;
+        if self.cached_boxed_boolean {
+            if let Some(value) = value
+                .as_ref()
+                .and_then(|value| value.downcast_ref::<bool>())
+            {
+                return Ok(Some(spark_ui_base::utilities::BooleanBoxes::box_(*value)));
+            }
+        }
+        Ok(value)
+    }
+
+    fn set(
+        &self,
+        owner: impl FnOnce() -> Result<MarkupValue, BindingError>,
+        value: Option<&BoxedValue>,
+    ) -> Result<(), BindingError> {
+        let set = self.property.set.ok_or_else(|| {
+            BindingError::message(format!(
+                "Property {} doesn't have a setter",
+                self.property.name
+            ))
+        })?;
+        self.invoke("set", set, owner, Some(value)).map(|_| ())
+    }
+}
+
+/// The owner of a property in the form invokers take it: an object of the
+/// object model in the handle of its run-time class.
+fn owner_handle(target: &dyn AnyValue) -> Result<MarkupValue, BindingError> {
+    match ValueTypes::as_object(target).and_then(box_object) {
+        Some(handle) => Ok(Some(handle)),
+        None => Err(BindingError::message(format!(
+            "A property of '{}' cannot be read through metadata: the value is not an object of the object model",
+            target.type_name()
+        ))),
+    }
+}
+
+/// The context as the service provider handed to user code (markup
+/// extensions, constructors that take a service provider).
+pub fn service_provider(context: &Rc<XamlIlContext>) -> Rc<dyn IServiceProvider> {
+    context.clone()
+}
+
+/// The context as the type descriptor context a type converter converts in
+/// (`converter.ConvertFrom(context, CultureInfo.InvariantCulture, text)`): the
+/// context itself, which states the base URI of the document and the parents
+/// of the value, as the context of the run-time loader does.
+pub fn type_descriptor_context(context: &Rc<XamlIlContext>) -> Rc<dyn ITypeDescriptorContext> {
+    context.clone()
+}
+
+/// `ProvideValue` of a markup extension with the context as its service
+/// provider, as the run-time loader calls it: the provide-value target
+/// property of the context set to `target` (the property the value is
+/// provided for), `provide` called with `extension` and the context, then
+/// the target property cleared.
+///
+/// Generic only over the extension and the result; it is instantiated once
+/// per `ProvideValue` function, not per call site, and setting and clearing
+/// the target property are functions of their own.
+#[inline(never)]
+pub fn provide_value<E: ?Sized, R>(
+    context: &Rc<XamlIlContext>,
+    target: MarkupValue,
+    extension: &E,
+    provide: impl FnOnce(&E, Rc<dyn IServiceProvider>) -> R,
+) -> R {
+    let provided = provide(extension, target_service_provider(context, target));
+    clear_target_property(context);
+    provided
+}
+
+/// [`provide_value`] of a `ProvideValue` that fails with an error of its
+/// own: the error is the load error of a member the run-time loader invokes
+/// ([`invoked`]) at `line`, `position`, and the target property stays set,
+/// as it does when the run-time loader's call fails.
+#[inline(never)]
+pub fn provide_value_invoked<E: ?Sized, T, F: Display>(
+    context: &Rc<XamlIlContext>,
+    target: MarkupValue,
+    extension: &E,
+    provide: impl FnOnce(&E, Rc<dyn IServiceProvider>) -> Result<T, F>,
+    line: i32,
+    position: i32,
+) -> Result<T, XamlLoadError> {
+    let provided = invoked(
+        provide(extension, target_service_provider(context, target)),
+        line,
+        position,
+    )?;
+    clear_target_property(context);
+    Ok(provided)
+}
+
+/// Sets the provide-value target property of `context` to `target` and
+/// returns the context as the service provider ([`provide_value`]).
+#[inline(never)]
+fn target_service_provider(
+    context: &Rc<XamlIlContext>,
+    target: MarkupValue,
+) -> Rc<dyn IServiceProvider> {
+    context.set_target_property(target);
+    service_provider(context)
+}
+
+#[inline(never)]
+fn clear_target_property(context: &Rc<XamlIlContext>) {
+    context.set_target_property(None);
+}
+
+/// The XML namespaces of a document as the compiler resolved them: for each
+/// prefix (empty for the default namespace) the dotted namespaces and
+/// assemblies it maps to (the namespace information the run-time loader
+/// computes from the parsed document), each with the types of the namespace
+/// that the reflection-binding paths of the document name, as the compiler
+/// resolved them ([`XmlNamespaceTypes`]).
+pub type XmlNamespaceTable = &'static [(
+    &'static str,
+    &'static [(&'static str, &'static str, XmlNamespaceTypes)],
+)];
+
+/// The definition of the context of the framework language: every service
+/// of the context is mapped (the transformer configuration of the language
+/// sets every mapping; the emitter checks that the configuration it compiles
+/// with describes this definition).
+pub const FRAMEWORK_CONTEXT: XamlIlContextDefinition = XamlIlContextDefinition {
+    root_object_provider: true,
+    parent_stack_provider: true,
+    type_descriptor_context: true,
+    provide_value_target: true,
+    uri_context_provider: true,
+    xml_namespace_info_provider: true,
+};
+
+/// The namespace information of a compiled document, as a static provider
+/// of its contexts.
+struct CompiledXmlNamespaceInfo {
+    table: XmlNamespaceTable,
+}
+
+/// Install the lexical XML namespace table of an emitted node for the duration of its
+/// evaluation. The guard restores the previous provider on normal return and early errors.
+// Deviation (DEVIATIONS.md, XAML namespace declarations): upstream's runtime table holds the
+// declarations of the root element only.
+pub fn push_namespace_scope(
+    context: &Rc<XamlIlContext>,
+    namespaces: XmlNamespaceTable,
+) -> super::XamlStaticProviderScope {
+    context.push_static_provider(Rc::new(CompiledXmlNamespaceInfo { table: namespaces }))
+}
+
+impl ISparkXamlIlXmlNamespaceInfoProvider for CompiledXmlNamespaceInfo {
+    fn xml_namespaces(&self) -> XmlNamespaces {
+        let mut namespaces = HashMap::with_capacity(self.table.len());
+        for (prefix, infos) in self.table {
+            let infos = infos
+                .iter()
+                .map(|&(clr_namespace, clr_assembly_name, types)| {
+                    SparkXamlIlXmlNamespaceInfo::with_types(clr_namespace, clr_assembly_name, types)
+                })
+                .collect();
+            namespaces.insert(prefix.to_string(), infos);
+        }
+        Rc::new(namespaces)
+    }
+}
+
+impl IStaticServiceProvider for CompiledXmlNamespaceInfo {
+    fn get_static_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
+        service(service_type, || {
+            Rc::new(CompiledXmlNamespaceInfo { table: self.table })
+                as Rc<dyn ISparkXamlIlXmlNamespaceInfoProvider>
+        })
+    }
+}
+
+/// The context factory of a compiled document: the context of the framework
+/// language with `parent` as its parent service provider, the document's
+/// base URI and namespace information, the name scope field filled from
+/// `parent`, and last the inner service provider
+/// (`XamlIlRuntimeHelpers.CreateInnerServiceProviderV1`): what the run-time
+/// loader's context factory does for a `Populate` or a deferred build.
+pub fn create_context(
+    parent: Option<Rc<dyn IServiceProvider>>,
+    base_uri: Option<&str>,
+    namespaces: XmlNamespaceTable,
+) -> Rc<XamlIlContext> {
+    create_context_at(parent, base_uri.and_then(parse_base_uri), namespaces)
+}
+
+/// The base URI of a document as its contexts hold it. The emitter writes
+/// the URI of the document, which is absolute; its scheme and authority are
+/// read in lower case, as the run-time loader reads the URI of a document.
+fn parse_base_uri(uri: &str) -> Option<url::Url> {
+    UriRef::parse_absolute(uri).ok()
+}
+
+/// [`create_context`] with the base URI already parsed.
+fn create_context_at(
+    parent: Option<Rc<dyn IServiceProvider>>,
+    base_uri: Option<url::Url>,
+    namespaces: XmlNamespaceTable,
+) -> Rc<XamlIlContext> {
+    let static_providers: Rc<[Rc<dyn IStaticServiceProvider>]> =
+        Rc::new([Rc::new(CompiledXmlNamespaceInfo { table: namespaces })
+            as Rc<dyn IStaticServiceProvider>]);
+    let context = XamlIlContext::new(
+        FRAMEWORK_CONTEXT,
+        Rc::new(FrameworkContextServices),
+        parent,
+        static_providers,
+        base_uri,
+    );
+    context.initialize_name_scope_field();
+    let inner = XamlIlRuntimeHelpers::create_inner_service_provider_v1(
+        context.service_provider_below_inner(),
+    );
+    context.set_inner_service_provider(Some(inner));
+    context
+}
+
+/// What every context of a compiled document is created with: the base URI
+/// of the document and its XML namespaces as the compiler resolved them.
+/// Generated code has one per document.
+pub struct DocumentInfo {
+    pub base_uri: Option<&'static str>,
+    pub namespaces: XmlNamespaceTable,
+}
+
+spark_ui_base::spark_thread_local! {
+    /// The base URI of each document a deferred build was made for, parsed:
+    /// a template is built once for every control it is applied to, and
+    /// each build has a context of its own with the URI of the document.
+    /// Keyed by the text generated code holds for the document, which lives
+    /// as long as the program: one entry for a document, never removed.
+    static DOCUMENT_BASE_URIS: RefCell<HashMap<(usize, usize), Option<url::Url>>> = RefCell::new(HashMap::new());
+}
+
+/// The parsed base URI of `document`: [`parse_base_uri`] of its text, done
+/// once for the document.
+fn document_base_uri(document: &DocumentInfo) -> Option<url::Url> {
+    let text = document.base_uri?;
+    let key = (text.as_ptr() as usize, text.len());
+    DOCUMENT_BASE_URIS.with(|uris| {
+        uris.borrow_mut()
+            .entry(key)
+            .or_insert_with(|| parse_base_uri(text))
+            .clone()
+    })
+}
+
+/// The context of a build of deferred content (a template, a deferred
+/// resource) of `document` called with `service_provider`:
+/// [`create_context`] chained to it, with the root object of
+/// `service_provider` as its root object, as the run-time loader's build of
+/// deferred content creates it.
+pub fn deferred_context(
+    service_provider: &Rc<dyn IServiceProvider>,
+    document: &DocumentInfo,
+) -> Rc<XamlIlContext> {
+    let context = create_context_at(
+        Some(service_provider.clone()),
+        document_base_uri(document),
+        document.namespaces,
+    );
+    if let Some(root) = FrameworkContextServices.get_parent_root_object(service_provider) {
+        context.set_root_object(root);
+    }
+    context
+}
+
+/// `XamlIlRuntimeHelpers.DeferredTransformationFactoryV3<T>(builder, context)`:
+/// the deferred content of `builder` whose result is of the type with the
+/// handle `result_type` (the "any value" type when the language gives no type
+/// argument), capturing the resource nodes, the root object and the name
+/// scope of `context`.
+pub fn deferred_content(
+    result_type: ValueType,
+    context: &Rc<XamlIlContext>,
+    builder: DeferredContentBuilder,
+    line: i32,
+    position: i32,
+) -> Result<Rc<DeferredContent>, XamlLoadError> {
+    let content = XamlIlRuntimeHelpers::try_deferred_transformation_factory_for(
+        result_type,
+        builder,
+        &service_provider(context),
+    )
+    .map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    content.set_declaration(crate::reload_templates::Declaration {
+        uri: context.base_uri().map(String::from),
+        line,
+        column: position,
+        source: None,
+    });
+    Ok(content)
+}
+
+/// The build function of deferred content as generated code writes it: a
+/// function of its own per template or deferred resource, which creates its
+/// context ([`deferred_context`]) from the service provider it is called with
+/// and builds the content anew on every call.
+pub type DeferredBuild = fn(&Rc<dyn IServiceProvider>) -> Result<MarkupValue, XamlLoadError>;
+
+/// [`deferred_content`] of the build function `build`: every piece of
+/// deferred content of generated code goes through this one function (a
+/// function pointer, not a closure, so nothing is instantiated per template).
+pub fn defer(
+    result_type: ValueType,
+    context: &Rc<XamlIlContext>,
+    build: DeferredBuild,
+    line: i32,
+    position: i32,
+) -> Result<Rc<DeferredContent>, XamlLoadError> {
+    deferred_content(
+        result_type,
+        context,
+        DeferredContentBuilder::try_new(build),
+        line,
+        position,
+    )
+}
+
+/// The context of `Populate` of a root object of `document`:
+/// [`create_context`], with the root object and the intermediate root object
+/// set to `root`.
+pub fn populate_context(
+    parent: Option<Rc<dyn IServiceProvider>>,
+    document: &DocumentInfo,
+    root: MarkupValue,
+) -> Rc<XamlIlContext> {
+    let context = create_context(parent, document.base_uri, document.namespaces);
+    context.set_root_object(root.clone());
+    context.set_intermediate_root_object(root);
+    context
+}
+
+// --- the parent stack of a styled element (#568) -------------------------------------------
+//
+// Generated code writes these for the objects of templates and documents that are styled
+// elements: the statements they stand for are the same at every element, so they are one
+// function for each class of element instead of a copy of the clone, the box and the call at
+// each element.
+
+/// `context.push_parent(rt::to_value(object.clone()))`: `object` on the parent stack of the
+/// context, as the value of the node ([`to_value`]).
+#[inline(never)]
+pub fn push_parent<T: ObjectType>(context: &Rc<XamlIlContext>, object: &Ref<T>) {
+    context.push_parent(to_value(object.clone()));
+}
+
+/// `context.set_intermediate_root_object(rt::to_value(object.clone()))`: `object` as the
+/// intermediate root of the context (the root of deferred content), as the value of the node
+/// ([`to_value`]).
+#[inline(never)]
+pub fn set_intermediate_root<T: ObjectType>(context: &Rc<XamlIlContext>, object: &Ref<T>) {
+    context.set_intermediate_root_object(to_value(object.clone()));
+}
+
+/// `rt::invoked(element.try_end_init(), line, position)?`: the end of the initialisation of a
+/// styled element, its failure the error of the member at `line`, `position` ([`invoked`]).
+#[inline(never)]
+pub fn end_init(element: &StyledElement, line: i32, position: i32) -> Result<(), XamlLoadError> {
+    invoked(element.try_end_init(), line, position)
+}
+
+/// `context.pop_parent(); rt::invoked(element.try_end_init(), line, position)?`: a styled
+/// element taken off the parent stack of the context, then the end of its initialisation
+/// ([`end_init`]).
+#[inline(never)]
+pub fn pop_parent_end_init(
+    context: &Rc<XamlIlContext>,
+    element: &StyledElement,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    context.pop_parent();
+    invoked(element.try_end_init(), line, position)
+}
+
+/// The name of a styled element (`x:Name` or `Name`): `name` set as its `Name`, then `element`
+/// registered under it in the name scope of the context ([`register_name_value`] of
+/// `Rc::new(element.clone())`, the value in the handle the statements boxed), as the two
+/// statements of generated code did. One function for each class of element; `styled` is the
+/// element as a styled element.
+#[inline(never)]
+pub fn name_element<T: ObjectType>(
+    scope: Option<&Rc<dyn INameScope>>,
+    element: &Ref<T>,
+    styled: &StyledElement,
+    name: &str,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    set_element_name(styled, name);
+    register_name_value(scope, name, Rc::new(element.clone()), line, position)
+}
+
+/// `{CompiledBinding path}` as the value of the registered property `property` of `target`:
+/// what the statements of generated code do, which create the extension with the path
+/// (`CompiledBindingExtension::__markup_new_1`), set the property as the provide-value target
+/// property of the context, call `ProvideValue` with the context as the service provider, clear
+/// the target property and pass the provided binding to the binding setter of the property
+/// ([`bind`]) at `line`, `position`. The same calls, in the same order.
+#[inline(never)]
+pub fn bind_compiled_binding(
+    context: &Rc<XamlIlContext>,
+    target: &Ref<SparkObject>,
+    property: &'static SparkProperty,
+    path: CompiledBindingPath,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    use crate::markup_extensions::CompiledBindingExtension;
+    let extension = CompiledBindingExtension::__markup_new_1(path);
+    context.set_target_property(property_value(property));
+    let provided = CompiledBindingExtension::__markup_ProvideValue_0(
+        &extension,
+        Some(service_provider(context)),
+    );
+    context.set_target_property(None);
+    bind(target, property, provided, line, position)
+}
+
+/// `element.Name = name`, the setter of the direct property of a styled element.
+#[inline(never)]
+fn set_element_name(element: &StyledElement, name: &str) {
+    element.set_direct_value(StyledElement::name_property(), Some(String::from(name)));
+}
+
+/// `context.SparkNameScope.Register(name, element)`: registers `element`
+/// under `name` in the name scope of the context. A missing scope, a
+/// completed scope and a duplicate name are load errors at the position of
+/// the registration.
+pub fn register_name(
+    scope: Option<&Rc<dyn INameScope>>,
+    name: &str,
+    element: Ref<SparkObject>,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    register_name_value(scope, name, Rc::new(element), line, position)
+}
+
+/// Registers any non-null named object in the shared context scope, including
+/// plain models which do not derive from SparkObject.
+pub fn register_name_value(
+    scope: Option<&Rc<dyn INameScope>>,
+    name: &str,
+    value: BoxedValue,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    let scope = scope.ok_or_else(|| {
+        at(
+            "NullReferenceException",
+            "The runtime context has no name scope to register a name in",
+            line,
+            position,
+        )
+    })?;
+    scope
+        .try_register_value(name, value)
+        .map_err(|error: NameScopeValueError| {
+            let type_name = match error {
+                NameScopeValueError::Completed => "InvalidOperationException",
+                NameScopeValueError::DuplicateName(_) => "ArgumentException",
+                NameScopeValueError::UnsupportedValue => "NotSupportedException",
+                NameScopeValueError::NullValue => "ArgumentNullException",
+            };
+            at(type_name, error, line, position)
+        })
+}
+
+/// The handling of the scope of the root object of a document: when the
+/// root is a styled element its name scope becomes `scope`, then the scope
+/// is completed. A context without a name scope is a load error at the
+/// position of the root object, after the name scope of the root was
+/// cleared.
+pub fn complete_root_name_scope(
+    root: Option<&StyledElement>,
+    scope: Option<&Rc<dyn INameScope>>,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    if let Some(root) = root {
+        NameScope::set_name_scope(root, scope.cloned().map(NameScopeRef));
+    }
+    let scope = scope.ok_or_else(|| {
+        at(
+            "NullReferenceException",
+            "The runtime context has no name scope to complete",
+            line,
+            position,
+        )
+    })?;
+    scope.complete();
+    Ok(())
+}
+
+/// The form in which an object of the object model is handed to an UNTYPED
+/// target (a property of type `object`: content, a tag, an item, a setter
+/// value). The framework's convention for controls held in untyped values
+/// is the handle of the control base class (`Ref<Control>`), whatever the
+/// class of the control; other objects are held in the handle of their own
+/// class. `None` if `value` already is in that form (or is no object).
+///
+/// The run-time loader converts the arguments of untyped members with it;
+/// generated code reaches it through [`to_object`].
+pub fn untyped_object_form(value: &BoxedValue) -> Option<BoxedValue> {
+    spark_ui_base::spark_thread_local! {
+        static CONTROL: std::cell::OnceCell<Option<(&'static TypeInfo, ValueType)>> =
+            const { std::cell::OnceCell::new() };
+    }
+    let object = ValueTypes::as_object(&**value)?;
+    let control = CONTROL.with(|control| {
+        *control.get_or_init(|| {
+            let type_info = TypeInfo::find("SparkUI.Controls", "Control")?;
+            Some((
+                type_info,
+                ValueType::new(type_info.handle()?, type_info.name()),
+            ))
+        })
+    });
+    let (control_type, control_handle) = control?;
+    if !control_type.is_assignable_from(object.get_type())
+        || value.value_type_id() == control_handle.id()
+    {
+        return None;
+    }
+    let root: BoxedValue = Rc::new(object);
+    ValueTypes::try_convert_registered(&root, control_handle)
+}
+
+/// The value a member typed `object` receives: nullable and object-value
+/// transport boxes are unwrapped, null remains null, and a native control
+/// keeps its enclosing object identity in the canonical untyped handle.
+pub fn object_assignment_value(value: MarkupValue) -> MarkupValue {
+    ValueTypes::normalize(value?).map(|value| untyped_object_form(&value).unwrap_or(value))
+}
+
+/// `value` as the value of a member of type `object` (`System.Object`):
+/// boxed, an object of the object model in its untyped form
+/// ([`untyped_object_form`]), then cast to the untyped value, which is what
+/// a member typed `object` receives from the run-time loader.
+pub fn to_object<T: PartialEq + 'static>(value: T) -> MarkupValue {
+    // Only the box depends on `T` (#1000).
+    boxed_object(Rc::new(value))
+}
+
+/// [`to_object`] of a boxed value.
+#[inline(never)]
+fn boxed_object(boxed: BoxedValue) -> MarkupValue {
+    let boxed = untyped_object_form(&boxed).unwrap_or(boxed);
+    if let Some(untyped) = boxed.downcast_ref::<Option<BoxedValue>>() {
+        return untyped.clone();
+    }
+    match ValueTypes::try_cast(&boxed, ValueType::of::<Option<BoxedValue>>()) {
+        Some(untyped) => untyped
+            .downcast_ref::<Option<BoxedValue>>()
+            .cloned()
+            .flatten(),
+        None => Some(boxed),
+    }
+}
+
+/// The text of markup `value` as the value of a member of type `object`: [`to_object`] of the
+/// string, in one function for every text of generated code, so that the creation of the
+/// string is not repeated at each call site.
+#[inline(never)]
+pub fn string_object(value: &str) -> MarkupValue {
+    to_object(String::from(value))
+}
+
+/// Holds an object in the handle of its run-time class (`Ref<Button>` for a
+/// button held as `Ref<Control>`), the form in which the assignability
+/// casts of the untyped value conversions accept it for every base class
+/// and interface. Other values are returned unchanged.
+pub fn normalize_object(value: BoxedValue) -> BoxedValue {
+    let Some(object) = ValueTypes::as_object(&*value).or_else(|| object_behind_contract(&value))
+    else {
+        return value;
+    };
+    let type_info = object.get_type();
+    match type_info.handle() {
+        Some(handle) if handle != value.value_type_id() => box_object(object).unwrap_or(value),
+        _ => value,
+    }
+}
+
+/// Boxes an object in the handle of its run-time class.
+pub fn box_object(object: Ref<SparkObject>) -> Option<BoxedValue> {
+    let type_info = object.get_type();
+    let handle = type_info.handle()?;
+    let root: BoxedValue = Rc::new(object);
+    if handle == root.value_type_id() {
+        return Some(root);
+    }
+    ValueTypes::try_convert_registered(&root, ValueType::new(handle, type_info.name()))
+}
+
+/// `value` as the run-time loader holds the value of a node: boxed, in its
+/// untyped form ([`to_untyped`]), an object in the handle of its run-time
+/// class.
+pub fn to_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
+    to_untyped(Rc::new(value))
+}
+
+/// The untyped (canonical) form of a value held in a typed box: null or the
+/// contents of a nullable, the object itself for a reference type.
+pub fn to_untyped(value: BoxedValue) -> MarkupValue {
+    match ValueTypes::try_cast(&value, ValueType::object()) {
+        Some(untyped) => match untyped.downcast_ref::<Option<BoxedValue>>() {
+            Some(untyped) => untyped.clone().map(normalize_object),
+            None => Some(value),
+        },
+        None => Some(value),
+    }
+}
+
+/// The object of the object model behind a contract handle, for the
+/// contracts of the base library that can tell (a property typed with the
+/// contract returns its object through the contract handle, and the members
+/// of the class of the object must be callable on it, as on the reference
+/// of the managed original).
+fn object_behind_contract(value: &BoxedValue) -> Option<Ref<SparkObject>> {
+    use spark_ui_base::controls::{IResourceDictionary, IResourceProvider};
+    if let Some(dictionary) = value.downcast_ref::<Rc<dyn IResourceDictionary>>() {
+        return dictionary.as_object().map(|object| object.to_ref());
+    }
+    if let Some(provider) = value.downcast_ref::<Rc<dyn IResourceProvider>>() {
+        return provider.as_object().map(|object| object.to_ref());
+    }
+    None
+}
+
+/// The argument `value` as the Rust type `T` a member declares for it, as
+/// the run-time loader passes the value of a node to an instance member: the
+/// value in its untyped form ([`to_untyped`]), then the conversion of the
+/// member's arguments (`MarkupArguments::next`). A value that does not
+/// convert (a null instance) is the load error the loader raises for the
+/// argument `index` of `member` (`Type.Member`) at `line`, `position`: an
+/// `InvalidCastException`.
+pub fn argument<T: Clone + 'static, V: PartialEq + 'static>(
+    value: V,
+    member: &str,
+    index: usize,
+    line: i32,
+    position: i32,
+) -> Result<T, XamlLoadError> {
+    let value = to_untyped(Rc::new(value));
+    from_markup_value::<T>(&value).ok_or_else(|| {
+        let error = MarkupInvokeError::Argument {
+            index,
+            expected: std::any::type_name::<T>(),
+            actual: match &value {
+                Some(value) => value.type_name().to_string(),
+                None => "null".to_string(),
+            },
+        };
+        at(
+            "InvalidCastException",
+            format!("{member}: {error}"),
+            line,
+            position,
+        )
+    })
+}
+
+/// A nullable form (`Option<T>`, `Option<Rc<T>>`) the instance `T` of a member is borrowed
+/// from by [`instance`].
+pub trait NullableInstance<T> {
+    /// The instance, `None` for null.
+    fn instance(&self) -> Option<&T>;
+}
+
+impl<T> NullableInstance<T> for Option<T> {
+    fn instance(&self) -> Option<&T> {
+        self.as_ref()
+    }
+}
+
+impl<T> NullableInstance<T> for Option<Rc<T>> {
+    fn instance(&self) -> Option<&T> {
+        self.as_deref()
+    }
+}
+
+/// The instance of an instance member, borrowed from the nullable form `value` holds it in
+/// (a nullable collection read from a property), as [`argument`] converts it without a
+/// copy: a null instance is the load error the loader raises for the argument 0 of `member`
+/// (`Type.Member`) at `line`, `position`, an `InvalidCastException`.
+pub fn instance<'a, T: 'static>(
+    value: &'a impl NullableInstance<T>,
+    member: &str,
+    line: i32,
+    position: i32,
+) -> Result<&'a T, XamlLoadError> {
+    value.instance().ok_or_else(|| {
+        let error = MarkupInvokeError::Argument {
+            index: 0,
+            expected: std::any::type_name::<T>(),
+            actual: "null".to_string(),
+        };
+        at(
+            "InvalidCastException",
+            format!("{member}: {error}"),
+            line,
+            position,
+        )
+    })
+}
+
+/// `value` as the value of a member that declares the Rust type `T`, through
+/// the assignability casts of the untyped value conversions (a registered
+/// cast, a nullable form): the conversion the run-time loader applies to the
+/// argument (`to_exact` of the value as the loader holds it,
+/// [`into_markup_value`]). The emitter writes it only where no static
+/// conversion states the cast and [`ValueTypes::is_assignable`] holds for the
+/// two types, which is when the cast succeeds; a value it does not convert is
+/// the `InvalidCastException` of the loader at `line`, `position`.
+pub fn cast<T: Clone + 'static, V: PartialEq + 'static>(
+    value: V,
+    line: i32,
+    position: i32,
+) -> Result<T, XamlLoadError> {
+    // The conversion and its error do not depend on the types beyond the value type of `T`
+    // (#1000): one function for every pair, and in each instance the untyped form of the value
+    // and the typed read of the result.
+    let target = ValueType::of::<T>();
+    let value = into_markup_value(value);
+    let converted = cast_conversion(&value, target);
+    match converted
+        .as_ref()
+        .and_then(|converted| converted.downcast_ref::<T>())
+    {
+        Some(value) => Ok(value.clone()),
+        None => Err(cast_error(&value, target, line, position)),
+    }
+}
+
+/// The conversion of [`cast`] and of [`cast_untyped`] to the value type `target`.
+#[inline(never)]
+fn cast_conversion(value: &MarkupValue, target: ValueType) -> Option<BoxedValue> {
+    match value {
+        Some(boxed) if boxed.value_type_id() == target.id() => Some(boxed.clone()),
+        Some(boxed) => ValueTypes::try_cast(boxed, target),
+        None => ValueTypes::try_convert(None, target).flatten(),
+    }
+}
+
+/// The error of [`cast`] for a value that does not convert to `target`.
+#[inline(never)]
+fn cast_error(value: &MarkupValue, target: ValueType, line: i32, position: i32) -> XamlLoadError {
+    match value
+        .as_ref()
+        .and_then(|boxed| ValueTypes::cast_error(boxed, target))
+    {
+        // A value whose cast refuses it (a negative time span for a `Duration`).
+        Some(error) => at(TARGET_INVOCATION_EXCEPTION, error, line, position),
+        None => at(
+            "InvalidCastException",
+            format!("Unable to cast the value to {}.", target.name()),
+            line,
+            position,
+        ),
+    }
+}
+
+/// A time span literal of markup as the `Duration` a member declares. The emitter writes
+/// it only for a literal it checked is not negative (a negative one is an error of the
+/// document, decision O2 of docs/idiomatic-rust-signatures.md), so the conversion does not
+/// fail.
+pub fn duration(literal: spark_ui_base::animation::SignedDuration) -> std::time::Duration {
+    std::time::Duration::try_from(literal).unwrap_or_default()
+}
+
+/// `value` cast to the type with the handle `target`, then held untyped as the run-time
+/// loader holds the value of a node ([`to_untyped`]): [`cast`] for a target that generated
+/// code names by its handle, not by a Rust type (the element type of a list of the runtime
+/// library, `List<T>`, which the adder of the list states). A value it does not convert is
+/// the `InvalidCastException` of the loader at `line`, `position`.
+pub fn cast_untyped<V: PartialEq + 'static>(
+    value: V,
+    target: ValueType,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    let converted = cast_conversion(&into_markup_value(value), target);
+    match converted {
+        Some(converted) => Ok(to_untyped(converted)),
+        None => Err(at(
+            "InvalidCastException",
+            format!("Unable to cast the value to {}.", target.name()),
+            line,
+            position,
+        )),
+    }
+}
+
+/// The list of the runtime library markup creates (`new List<T>()`, `new ArrayList()`), as
+/// generated code names it.
+pub use super::RuntimeList;
+
+/// A list created in markup as the value of a member that declares the Rust type `T` for
+/// a collection (the items source of an items control): the shared list of its items
+/// through the cast the crate of `T` registers for it, as the run-time loader passes the
+/// list (`RuntimeList::to_declared`). The emitter writes it only where
+/// [`ValueTypes::is_assignable`] holds for the list of the items and `T`, which is when
+/// the cast succeeds; a list it does not convert is the `InvalidCastException` of the
+/// loader at `line`, `position`.
+pub fn list_cast<T: Clone + 'static>(
+    list: &RuntimeList,
+    line: i32,
+    position: i32,
+) -> Result<T, XamlLoadError> {
+    let target = ValueType::of::<T>();
+    let converted = list.to_declared(target);
+    match converted
+        .as_ref()
+        .and_then(|converted| converted.downcast_ref::<T>())
+    {
+        Some(value) => Ok(value.clone()),
+        None => Err(at(
+            "InvalidCastException",
+            format!("Unable to cast the value to {}.", target.name()),
+            line,
+            position,
+        )),
+    }
+}
+
+/// The arguments a delegate of a method named in markup is called with, read in order as
+/// the Rust types the method declares ([`method_delegate`]).
+pub struct DelegateArguments<'a> {
+    arguments: &'a [MarkupValue],
+    next: usize,
+}
+
+impl DelegateArguments<'_> {
+    /// The next argument as a `T`, as the run-time loader hands it to the method: an
+    /// object passed to an untyped parameter in the untyped form of the framework
+    /// ([`untyped_object_form`]), then the conversion of the untyped member call
+    /// ([`from_markup_value`]). A value that is not a `T` is the argument error of the
+    /// member.
+    pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
+        let index = self.next;
+        self.next += 1;
+        let value = self.arguments.get(index).cloned().flatten();
+        let value = match (&value, ValueType::of::<T>().is_object()) {
+            (Some(boxed), true) => untyped_object_form(boxed).map(Some).unwrap_or(value),
+            _ => value,
+        };
+        from_markup_value::<T>(&value).ok_or_else(|| MarkupInvokeError::Argument {
+            // The instance is the first argument of the member.
+            index: index + 1,
+            expected: std::any::type_name::<T>(),
+            actual: match &value {
+                Some(value) => value.type_name().to_string(),
+                None => "null".to_string(),
+            },
+        })
+    }
+}
+
+/// The value a method named in markup returns to the caller of its delegate, as the
+/// run-time loader returns the result of a member it invokes: in its untyped form, an
+/// object in the handle of its run-time class.
+pub fn delegate_result<T: PartialEq + 'static>(value: T) -> MarkupValue {
+    into_markup_value(value).map(normalize_object)
+}
+
+/// The delegate of a method of the root object of `context` named in markup
+/// (`XamlLoadMethodDelegateNode`: `new TDelegate(root, &Method)`), as the run-time loader
+/// creates it: `method` calls the typed function of the declared method with the
+/// instance and the arguments, which it reads from [`DelegateArguments`] in the types the
+/// method declares; `parameters` is the number of them.
+///
+/// The delegate does not keep the root object alive: the root object owns the element the
+/// delegate is attached to, and a strong reference would close a cycle. A delegate whose
+/// root object is gone does nothing, as does one that is called with other arguments than
+/// the method takes or whose method fails: a handler has nowhere to report a failure to.
+pub fn method_delegate<This: Clone + 'static>(
+    context: &Rc<XamlIlContext>,
+    parameters: usize,
+    method: impl Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>
+        + 'static,
+) -> spark_ui_base::metadata::MarkupDelegate {
+    let instance = context
+        .root_object_field()
+        .as_ref()
+        .map(spark_ui_base::data::core::WeakValue::new);
+    spark_ui_base::metadata::MarkupDelegate::new(move |arguments| {
+        let instance = match &instance {
+            Some(instance) => Some(normalize_object(instance.upgrade()?)),
+            None => None,
+        };
+        if arguments.len() != parameters {
+            return None;
+        }
+        let this = from_markup_value::<This>(&instance)?;
+        method(&this, &mut DelegateArguments { arguments, next: 0 })
+            .ok()
+            .flatten()
+    })
+}
+
+/// [`method_delegate`] of a static method: the delegate has no instance.
+pub fn static_method_delegate(
+    parameters: usize,
+    method: impl Fn(&mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError> + 'static,
+) -> spark_ui_base::metadata::MarkupDelegate {
+    spark_ui_base::metadata::MarkupDelegate::new(move |arguments| {
+        if arguments.len() != parameters {
+            return None;
+        }
+        method(&mut DelegateArguments { arguments, next: 0 })
+            .ok()
+            .flatten()
+    })
+}
+
+/// A method of the owner of a command, as generated code writes it: the typed function of
+/// the declared method called with the owner and the arguments it reads from
+/// [`DelegateArguments`] in the types the method declares.
+type CommandMethod<This> =
+    dyn Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>;
+
+/// Calls a method of the owner of a command with the owner and `arguments`, as the
+/// run-time loader invokes the method: the owner as the Rust type instance members take
+/// (`This`), an owner that is not one is the argument error of the instance.
+fn invoke_command_method<This: Clone + 'static>(
+    method: &CommandMethod<This>,
+    owner: &BoxedValue,
+    arguments: &[MarkupValue],
+) -> Result<MarkupValue, MarkupInvokeError> {
+    let instance = Some(owner.clone());
+    let this = from_markup_value::<This>(&instance).ok_or_else(|| MarkupInvokeError::Argument {
+        index: 0,
+        expected: std::any::type_name::<This>(),
+        actual: owner.type_name().to_string(),
+    })?;
+    method(&this, &mut DelegateArguments { arguments, next: 0 })
+}
+
+/// Raises the failure of the execute trampoline of a method used as a command. The
+/// trampoline of the managed original unboxes (value types) or casts (reference types) the
+/// command parameter to the parameter type and calls the method; the exception of a failed
+/// cast, or the one the method throws, escapes `ICommand.Execute`. The counterpart of an
+/// escaping exception is a panic that names it, the panic of the run-time loader.
+fn raise_command_failure(
+    declaring: &'static MarkupType,
+    name: &str,
+    parameter_is_value_type: bool,
+    parameter: Option<&BoxedValue>,
+    error: MarkupInvokeError,
+) -> ! {
+    match error {
+        MarkupInvokeError::Argument {
+            expected, actual, ..
+        } => {
+            if parameter.is_none() && parameter_is_value_type {
+                // `unbox.any` of a null reference.
+                panic!(
+                    "NullReferenceException: Object reference not set to an instance of an object."
+                );
+            }
+            panic!("InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
+        }
+        MarkupInvokeError::ArgumentCount { .. } => {
+            panic!(
+                "TargetParameterCountException: {}.{name}: {error}",
+                declaring.full_name()
+            )
+        }
+        MarkupInvokeError::Failed(message) => panic!("{message}"),
+    }
+}
+
+fn command_element<This: Clone + 'static>(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    takes_parameter: bool,
+    parameter_is_value_type: bool,
+    execute: Rc<CommandMethod<This>>,
+    can_execute: Option<Rc<CommandMethod<This>>>,
+    depends_on_properties: &[&str],
+) -> CompiledBindingPathBuilder {
+    use spark_ui_base::data::core::plugins::{UntypedCanExecute, UntypedExecute};
+    let execute: UntypedExecute =
+        Rc::new(move |owner: &BoxedValue, parameter: Option<&BoxedValue>| {
+            let mut arguments = Vec::with_capacity(1);
+            if takes_parameter {
+                arguments.push(parameter.cloned());
+            }
+            if let Err(error) = invoke_command_method(&*execute, owner, &arguments) {
+                raise_command_failure(declaring, name, parameter_is_value_type, parameter, error);
+            }
+        });
+    let can_execute: Option<UntypedCanExecute> = can_execute.map(|can_execute| {
+        Rc::new(move |owner: &BoxedValue, parameter: Option<&BoxedValue>| {
+            let result = invoke_command_method(&*can_execute, owner, &[parameter.cloned()]);
+            result
+                .ok()
+                .and_then(|result| from_markup_value::<bool>(&result))
+                .unwrap_or(false)
+        }) as UntypedCanExecute
+    });
+    builder.command_untyped(
+        name,
+        execute,
+        can_execute,
+        depends_on_properties,
+        declaring.notify_property_changed,
+    )
+}
+
+/// The element of a compiled binding path for a method used as a command
+/// (`builder.Command(methodName, execute, canExecute, dependsOnProperties)`, the last
+/// element of a path bound to a command property), as the run-time loader builds it:
+/// `execute` calls the typed function of the method `name` the metadata `declaring`
+/// declares, with the owner and, when the method takes one (`takes_parameter`), the
+/// command parameter, which it reads from [`DelegateArguments`] in the type the method
+/// declares. A parameter that is not of that type, and a failure of the method, escape
+/// `ICommand.Execute` as a panic that names the exception of the managed original
+/// (`parameter_is_value_type`: the parameter type is a value type, whose null is another
+/// exception). The command re-queries its state when the owner, viewed as a notifier by
+/// the declaration of `declaring`, reports a change.
+pub fn path_command<This: Clone + 'static>(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    takes_parameter: bool,
+    parameter_is_value_type: bool,
+    execute: impl Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>
+        + 'static,
+) -> CompiledBindingPathBuilder {
+    command_element(
+        builder,
+        declaring,
+        name,
+        takes_parameter,
+        parameter_is_value_type,
+        Rc::new(execute),
+        None,
+        &[],
+    )
+}
+
+/// [`path_command`] of a method with a can-execute method (`bool Can<Name>(object)` of the
+/// declaring type): `can_execute` calls its typed function with the owner and the command
+/// parameter; a call that fails, or yields no `bool`, is `false`. `depends_on_properties`
+/// are the properties of the owner whose change re-queries the state of the command (the
+/// `DependsOn` attributes of the can-execute method).
+#[allow(clippy::too_many_arguments)]
+pub fn path_command_with_can_execute<This: Clone + 'static>(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    takes_parameter: bool,
+    parameter_is_value_type: bool,
+    execute: impl Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>
+        + 'static,
+    can_execute: impl Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>
+        + 'static,
+    depends_on_properties: &[&str],
+) -> CompiledBindingPathBuilder {
+    command_element(
+        builder,
+        declaring,
+        name,
+        takes_parameter,
+        parameter_is_value_type,
+        Rc::new(execute),
+        Some(Rc::new(can_execute)),
+        depends_on_properties,
+    )
+}
+
+/// The element of a compiled binding path for a function of `{x:Bind}` (docs/porting/x-bind.md,
+/// step X2): the instance method `name` that the metadata `declaring` declares, called on the
+/// owner the path before the element produces, as the run-time loader builds it. `method`
+/// calls the typed function of the method with the owner, as the Rust type instance members
+/// take (`This`), and the values of `arguments` (paths read from the root source, or
+/// constants), which it reads from [`DelegateArguments`] in the types the method declares.
+/// The function is called again when the owner, viewed as a notifier by the declaration of
+/// `declaring`, reports a change of the property named as the function. An owner or an
+/// argument that is not of the type the method declares, and a failure of the method, are
+/// errors of the binding.
+pub fn path_function<This: Clone + 'static>(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    arguments: Vec<PathFunctionArgument>,
+    method: impl Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>
+        + 'static,
+) -> CompiledBindingPathBuilder {
+    let owner = declaring.full_name();
+    let invoke: PathFunctionInvoke =
+        Rc::new(move |this: &BoxedValue, arguments: &[MarkupValue]| {
+            invoke_command_method::<This>(&method, this, arguments)
+                .map_err(|error| BindingError::message(format!("{owner}.{name}: {error}")))
+        });
+    builder.function(name, arguments, invoke, declaring.notify_property_changed)
+}
+
+/// [`path_function`] of a static method (`local:Helpers.Format(Name)`): `method` reads the
+/// arguments only; the function has no owner.
+pub fn path_static_function(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    arguments: Vec<PathFunctionArgument>,
+    method: impl Fn(&mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError> + 'static,
+) -> CompiledBindingPathBuilder {
+    let owner = declaring.full_name();
+    let invoke: PathFunctionInvoke =
+        Rc::new(move |_root: &BoxedValue, arguments: &[MarkupValue]| {
+            method(&mut DelegateArguments { arguments, next: 0 })
+                .map_err(|error| BindingError::message(format!("{owner}.{name}: {error}")))
+        });
+    builder.function(name, arguments, invoke, None)
+}
+
+/// The `BindBack` of the function a path ends with (`{x:Bind Format(Name), Mode=TwoWay,
+/// BindBack=ParseName}`): the instance method `name` of `declaring`, called on the owner
+/// `owner` reads from the root source (`None`: the root source itself) with the value of the
+/// target, converted to `value_type`, the type of its one parameter. `method` calls its typed
+/// function as [`path_function`] does.
+pub fn path_bind_back<This: Clone + 'static>(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    owner: Option<CompiledBindingPath>,
+    value_type: ValueType,
+    method: impl Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>
+        + 'static,
+) -> CompiledBindingPathBuilder {
+    let declaring_name = declaring.full_name();
+    let invoke: PathBindBackInvoke =
+        Rc::new(move |this: &BoxedValue, value: Option<&BoxedValue>| {
+            invoke_command_method::<This>(&method, this, &[value.cloned()])
+                .map(|_| ())
+                .map_err(|error| BindingError::message(format!("{declaring_name}.{name}: {error}")))
+        });
+    builder.bind_back(owner, value_type, invoke)
+}
+
+/// [`path_bind_back`] of a static method: `method` reads the value only.
+pub fn path_static_bind_back(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    value_type: ValueType,
+    method: impl Fn(&mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError> + 'static,
+) -> CompiledBindingPathBuilder {
+    let declaring_name = declaring.full_name();
+    let invoke: PathBindBackInvoke =
+        Rc::new(move |_root: &BoxedValue, value: Option<&BoxedValue>| {
+            method(&mut DelegateArguments {
+                arguments: &[value.cloned()],
+                next: 0,
+            })
+            .map(|_| ())
+            .map_err(|error| BindingError::message(format!("{declaring_name}.{name}: {error}")))
+        });
+    builder.bind_back(None, value_type, invoke)
+}
+
+/// The element of a compiled binding path for the method an event binding of `{x:Bind}` calls
+/// (docs/porting/x-bind.md, step X4): the instance method `name` that the metadata `declaring`
+/// declares, called on the owner the path before the element produces (read when the event is
+/// raised) with the arguments of the event, as the run-time loader builds it. `method` calls the
+/// typed function of the method with the owner, as the Rust type instance members take
+/// (`This`), and reads the arguments it declares from [`DelegateArguments`] (a method without
+/// parameters reads none). An owner or an argument that is not of the type the method declares,
+/// and a failure of the method, are the failure of the call.
+pub fn path_event_handler<This: Clone + 'static>(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    method: impl Fn(&This, &mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError>
+        + 'static,
+) -> CompiledBindingPathBuilder {
+    let owner = declaring.full_name();
+    let invoke: PathEventHandlerInvoke =
+        Rc::new(move |this: &BoxedValue, arguments: &[MarkupValue]| {
+            invoke_command_method::<This>(&method, this, arguments)
+                .map(|_| ())
+                .map_err(|error| BindingError::message(format!("{owner}.{name}: {error}")))
+        });
+    builder.event_handler(name, invoke)
+}
+
+/// [`path_event_handler`] of a static method (`Click="{x:Bind local:Handlers.OnClick}"`):
+/// `method` reads the arguments only; the method has no owner.
+pub fn path_static_event_handler(
+    builder: &CompiledBindingPathBuilder,
+    declaring: &'static MarkupType,
+    name: &'static str,
+    method: impl Fn(&mut DelegateArguments<'_>) -> Result<MarkupValue, MarkupInvokeError> + 'static,
+) -> CompiledBindingPathBuilder {
+    let owner = declaring.full_name();
+    let invoke: PathEventHandlerInvoke =
+        Rc::new(move |_root: &BoxedValue, arguments: &[MarkupValue]| {
+            method(&mut DelegateArguments { arguments, next: 0 })
+                .map(|_| ())
+                .map_err(|error| BindingError::message(format!("{owner}.{name}: {error}")))
+        });
+    builder.event_handler(name, invoke)
+}
+
+/// The event binding of `{x:Bind}` on a routed event (`Click="{x:Bind OnClick}"`, step X4):
+/// `binding` is the value the extension provided (`XBinding`), which subscribes its handler to
+/// `event` of `target` while the bindings of its root are initialized. What the run-time loader
+/// does for the setter of an x:Bind event; a failure is its load error at `line`, `position`.
+pub fn x_bind_routed_event<Target, EventArgs: ?Sized, V: PartialEq + 'static>(
+    target: &Ref<Target>,
+    event: &spark_ui_base::interactivity::RoutedEvent<EventArgs>,
+    binding: V,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError>
+where
+    Target: spark_ui_base::ObjectType
+        + spark_ui_base::Upcast<spark_ui_base::interactivity::Interactive>,
+{
+    let binding = x_bind_binding(binding, line, position)?;
+    let target = target.upcast_ref::<spark_ui_base::interactivity::Interactive>();
+    invoked(
+        binding.bind_routed_event(target, &event.as_routed_event()),
+        line,
+        position,
+    )
+}
+
+/// The event binding of `{x:Bind}` on an event that is not a routed event, which metadata
+/// declares with its subscription (`events:`): the event `event` the metadata `declaring`
+/// declares, on `target` (step X4). As [`x_bind_routed_event`].
+pub fn x_bind_event<V: PartialEq + 'static>(
+    declaring: &'static MarkupType,
+    event: &str,
+    target: MarkupValue,
+    binding: V,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    let binding = x_bind_binding(binding, line, position)?;
+    let declared = declaring.find_event(event).ok_or_else(|| {
+        at(
+            TARGET_INVOCATION_EXCEPTION,
+            format!(
+                "Method {}.add_{event} has no invoker",
+                declaring.full_name()
+            ),
+            line,
+            position,
+        )
+    })?;
+    invoked(binding.bind_markup_event(declared, target), line, position)
+}
+
+/// The `XBinding` an x:Bind extension provided, from the value generated code holds.
+fn x_bind_binding<V: PartialEq + 'static>(
+    binding: V,
+    line: i32,
+    position: i32,
+) -> Result<Rc<crate::markup_extensions::XBinding>, XamlLoadError> {
+    let value = to_value(binding);
+    from_markup_value::<Rc<crate::markup_extensions::XBinding>>(&value).ok_or_else(|| {
+        at(
+            "InvalidCastException",
+            "The value of an x:Bind event is not the binding of an x:Bind",
+            line,
+            position,
+        )
+    })
+}
+
+/// `target.AddHandler(event, handler, RoutingStrategies.Direct | RoutingStrategies.Bubble, false)`:
+/// what the compiler writes for a routed event assigned in markup
+/// (`XamlDirectCallAddHandler`). The handler is called with the element it is attached to
+/// and a shared handle to the arguments of the event, both untyped.
+pub fn add_handler<Target, EventArgs: ?Sized>(
+    target: &Ref<Target>,
+    event: &spark_ui_base::interactivity::RoutedEvent<EventArgs>,
+    handler: spark_ui_base::metadata::MarkupDelegate,
+) where
+    Target: spark_ui_base::ObjectType
+        + spark_ui_base::Upcast<spark_ui_base::interactivity::Interactive>,
+{
+    use spark_ui_base::interactivity::{Interactive, RoutingStrategies};
+    let routes = RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE;
+    let _ = target
+        .upcast_ref::<Interactive>()
+        .add_handler_untyped(event, handler, routes, false);
+}
+
+/// Context-aware XAML routed event subscription, preserving development ownership.
+pub fn add_handler_with_context<Target, EventArgs: ?Sized>(
+    context: &Rc<XamlIlContext>,
+    target: &Ref<Target>,
+    event: &spark_ui_base::interactivity::RoutedEvent<EventArgs>,
+    handler: spark_ui_base::metadata::MarkupDelegate,
+) where
+    Target: spark_ui_base::ObjectType
+        + spark_ui_base::Upcast<spark_ui_base::interactivity::Interactive>,
+{
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    {
+        use spark_ui_base::interactivity::{Interactive, RoutingStrategies};
+        crate::reload_events::add_handler(
+            context,
+            &target.clone().upcast::<Interactive>(),
+            &event.as_routed_event(),
+            handler,
+            RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
+            false,
+        );
+    }
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    {
+        let _ = context;
+        add_handler(target, event, handler);
+    }
+}
+
+/// `target.Event += handler` for an event that is not a routed event, which metadata
+/// declares with its subscription (`events:`): the subscription the run-time loader
+/// invokes, of the event `event` the metadata `declaring` declares. No typed function
+/// exists for a subscription (docs/porting/xaml.md, 9.5.3, form C). A failure is the load
+/// error the run-time loader reports for the member `<Type>.add_<Event>` at `line`,
+/// `position`.
+pub fn add_event_handler(
+    declaring: &'static MarkupType,
+    event: &str,
+    target: MarkupValue,
+    handler: spark_ui_base::metadata::MarkupDelegate,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    let member = format!("{}.add_{event}", declaring.full_name());
+    let Some(declared) = declaring.find_event(event) else {
+        return Err(at(
+            TARGET_INVOCATION_EXCEPTION,
+            format!("Method {member} has no invoker"),
+            line,
+            position,
+        ));
+    };
+    let handler: BoxedValue = Rc::new(handler);
+    match (declared.add)(&[target, Some(handler)]) {
+        Ok(_) => Ok(()),
+        Err(error @ MarkupInvokeError::Argument { .. }) => Err(at(
+            "InvalidCastException",
+            format!("{member}: {error}"),
+            line,
+            position,
+        )),
+        Err(error @ MarkupInvokeError::ArgumentCount { .. }) => Err(at(
+            "InvalidOperationException",
+            format!("{member}: {error}"),
+            line,
+            position,
+        )),
+        Err(MarkupInvokeError::Failed(message)) => {
+            Err(at(TARGET_INVOCATION_EXCEPTION, message, line, position))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::uri_equals;
+
+    /// Not from upstream (#603): the description of a declared property at its position is the one
+    /// found by name (one per property and thread), and a position that names another property, or
+    /// none, falls back to the name.
+    #[test]
+    fn a_declared_property_at_its_position_is_the_one_found_by_name() {
+        use super::{clr_property_info, declared_clr_property_info};
+        use spark_ui_base::data::core::ValueType;
+        use spark_ui_base::metadata::MarkupTyped;
+        use spark_ui_base::styling::Setter;
+        let markup = <Setter as MarkupTyped>::MARKUP;
+        let index = markup
+            .properties
+            .iter()
+            .position(|property| property.name == "Value")
+            .expect("Setter.Value");
+        let by_name = clr_property_info(markup, "Value", false, ValueType::object(), false);
+        let at_index =
+            declared_clr_property_info(markup, index, "Value", false, ValueType::object(), false);
+        assert!(std::rc::Rc::ptr_eq(&by_name, &at_index));
+        let elsewhere = declared_clr_property_info(
+            markup,
+            index + 1000,
+            "Value",
+            false,
+            ValueType::object(),
+            false,
+        );
+        assert!(std::rc::Rc::ptr_eq(&by_name, &elsewhere));
+        assert_eq!(at_index.name(), "Value");
+    }
+
+    /// Not from upstream (#612): the target property a setter's markup extension sees is made
+    /// from the declared member alone and behaves as the description of `Setter.Value` found
+    /// in the declaration: the same name, type and accessors, the value read back as written.
+    #[test]
+    fn the_setter_value_target_property_is_the_declared_member() {
+        use super::{clr_property_info, setter_value_property};
+        use spark_ui_base::data::core::{IPropertyInfo, ValueType};
+        use spark_ui_base::metadata::MarkupTyped;
+        use spark_ui_base::styling::Setter;
+        use std::rc::Rc;
+
+        let declared = <Setter as MarkupTyped>::MARKUP
+            .find_property("Value")
+            .expect("Setter.Value");
+        let alone = Setter::__value_markup_property();
+        assert_eq!(alone.name, declared.name);
+        assert_eq!((alone.type_)(), (declared.type_)());
+        assert_eq!(alone.get.is_some(), declared.get.is_some());
+        assert_eq!(alone.set.is_some(), declared.set.is_some());
+        assert_eq!(
+            alone
+                .attributes
+                .iter()
+                .map(|attribute| attribute.name)
+                .collect::<Vec<_>>(),
+            declared
+                .attributes
+                .iter()
+                .map(|attribute| attribute.name)
+                .collect::<Vec<_>>()
+        );
+
+        let value = setter_value_property().expect("a property description");
+        let info = value
+            .downcast_ref::<Rc<dyn IPropertyInfo>>()
+            .expect("an IPropertyInfo")
+            .clone();
+        let by_name = clr_property_info(
+            <Setter as MarkupTyped>::MARKUP,
+            "Value",
+            false,
+            ValueType::object(),
+            false,
+        );
+        assert_eq!(info.name(), by_name.name());
+        assert_eq!(info.property_type(), by_name.property_type());
+        assert_eq!(
+            (info.can_get(), info.can_set()),
+            (by_name.can_get(), by_name.can_set())
+        );
+        // One description per thread.
+        let again = setter_value_property().expect("a property description");
+        assert!(Rc::ptr_eq(
+            &info,
+            again.downcast_ref::<Rc<dyn IPropertyInfo>>().unwrap()
+        ));
+
+        let setter: spark_ui_base::BoxedValue = Rc::new(Setter::empty());
+        let written: spark_ui_base::BoxedValue = Rc::new(2.5f64);
+        info.set_boxed(&setter, Some(&written)).unwrap();
+        let read = info.get_boxed(&setter).expect("the value");
+        assert_eq!(read.downcast_ref::<f64>(), Some(&2.5));
+        let read = by_name.get_boxed(&setter).expect("the value");
+        assert_eq!(read.downcast_ref::<f64>(), Some(&2.5));
+    }
+
+    /// Not from upstream: the comparison of `string.Equals(.., StringComparison.OrdinalIgnoreCase)`.
+    #[test]
+    fn uris_are_compared_as_ordinal_ignore_case() {
+        let root = "sparkres://App/";
+        assert!(uri_equals(
+            "sparkres://App/Views/Main.xaml",
+            root,
+            "Views/Main.xaml"
+        ));
+        assert!(uri_equals(
+            "SPARKRES://APP/VIEWS/MAIN.XAML",
+            root,
+            "Views/Main.xaml"
+        ));
+        // Not only ASCII: every character by its simple upper-case mapping.
+        assert!(uri_equals(
+            "sparkres://App/Caf\u{c9}.xaml",
+            root,
+            "Caf\u{e9}.xaml"
+        ));
+        assert!(uri_equals(
+            "sparkres://App/\u{3a3}.xaml",
+            root,
+            "\u{3c3}.xaml"
+        ));
+        // A mapping to several characters is not a simple mapping.
+        assert!(!uri_equals("sparkres://App/SS.xaml", root, "\u{df}.xaml"));
+        assert!(!uri_equals(
+            "sparkres://App/Views/Main.xaml",
+            root,
+            "Views/Main.xam"
+        ));
+        assert!(!uri_equals(
+            "sparkres://App/Views/Main.xam",
+            root,
+            "Views/Main.xaml"
+        ));
+        assert!(!uri_equals(
+            "sparkres://Other/Views/Main.xaml",
+            root,
+            "Views/Main.xaml"
+        ));
+    }
+}
+
+/// Generated code retains development keys only in an enabled debug runtime.
+#[inline]
+pub const fn development_keys_enabled() -> bool {
+    cfg!(all(feature = "hot-reload", debug_assertions))
+}
+#[inline]
+pub fn set_development_key(value: &MarkupValue, key: &str) {
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    crate::reload_identity::record(value, key);
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    let _ = (value, key);
+}

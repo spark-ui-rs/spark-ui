@@ -1,0 +1,29 @@
+[package]
+publish = false
+name = "spark-ui-designer-language"
+description = "XAML language services and stdio language server for spark-ui visual designers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "spark-ui-xaml-lsp"
+path = "main.rs"
+
+[dependencies]
+spark-ui-designer-core = { workspace = true }
+spark-ui-designer-project = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[package.metadata.release]
+group = "tools"

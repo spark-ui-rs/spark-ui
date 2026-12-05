@@ -1,0 +1,31 @@
+[package]
+publish = false
+name = "spark-ui-hot-reload"
+description = "Development-only spark-ui hot-reload support"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+[lib]
+path = "lib.rs"
+[package.metadata.release]
+group = "tools"
+
+[dependencies]
+serde_json = "1"
+spark-ui-base = { workspace = true, features = ["full-themes", "hot-reload"] }
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml = { workspace = true, features = ["hot-reload"] }
+spark-ui-markup-xaml-loader = { workspace = true, features = ["hot-reload"] }
+roxmltree.workspace = true
+# `url::Url`, the URL of a document: the base URI of the loaders and the key of the maps (C5 of #423).
+url.workspace = true
+
+[dev-dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }

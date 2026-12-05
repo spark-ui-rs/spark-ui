@@ -1,0 +1,27 @@
+[package]
+publish = false
+name = "spark-ui-designer-tools"
+description = "Portable panel layout adapters, property metadata, selection geometry and manipulation plans for spark-ui designers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[[bench]]
+name = "snapping"
+harness = false
+
+[dependencies]
+spark-ui-designer-core = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+
+[package.metadata.release]
+group = "tools"

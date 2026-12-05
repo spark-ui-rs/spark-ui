@@ -1,0 +1,57 @@
+[package]
+name = "sparkdock-markup-tests"
+description = "Downstream compiled markup integration tests for SparkDock libraries"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkdock-controls-recycling-model-ui.workspace = true
+sparkdock-model-ui.workspace = true
+sparkdock-model-reactiveui-ui = { path = "../../../src/Dock/SparkDock.Model.ReactiveUI.UI" }
+sparkdock-markup-extension = { path = "../../../src/Dock/SparkDock.MarkupExtension" }
+sparkdock-ui-diagnostics = { path = "../../../src/Dock/SparkDock.UI.Diagnostics" }
+sparkdock-ui-themes-browser = { path = "../../../src/Dock/SparkDock.UI.Themes.Browser" }
+sparkdock-ui-themes-simple = { path = "../../../src/Dock/SparkDock.UI.Themes.Simple" }
+sparkdock-settings.workspace = true
+sparkdock-controls-deferred-content-control = { path = "../../../src/Dock/SparkDock.Controls.DeferredContentControl" }
+sparkdock-ui-themes-fluent = { path = "../../../src/Dock/SparkDock.UI.Themes.Fluent" }
+sparkdock-ui = { path = "../../../src/Dock/SparkDock.UI" }
+sparkdock-controls-recycling = { path = "../../../src/Dock/SparkDock.Controls.Recycling" }
+sparkdock-controls-proportional-stack-panel = { path = "../../../src/Dock/SparkDock.Controls.ProportionalStackPanel" }
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+sparkdock-model-reactiveui = { path = "../../../src/Dock/SparkDock.Model.ReactiveUI" }
+sparkdock-model.workspace = true
+spark-ui-system.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true
+sparkdock-serializer-system-text-json-generators = { path = "../../../src/Dock/SparkDock.Serializer.SystemTextJson.Generators" }
+sparkdock-serializer-system-text-json-generators-rust = { path = "../../../src/Dock/SparkDock.Serializer.SystemTextJson.Generators.Rust" }
+spark-ui-build-scan.workspace = true
+spark-ui-build.workspace = true
+
+[dev-dependencies]
+sparkdock-serializer-system-text-json-reactiveui = { path = "../../../src/Dock/SparkDock.Serializer.SystemTextJson.ReactiveUI" }
+sparkdock-serializer-system-text-json = { path = "../../../src/Dock/SparkDock.Serializer.SystemTextJson" }
+spark-ui-markup-xaml-loader = { workspace = true, features = ["emitter"] }
+spark-ui-themes-simple.workspace = true
+spark-ui-themes-fluent.workspace = true
+sparkdock-model-reactiveui-services = { path = "../../../src/Dock/SparkDock.Model.ReactiveUI.Services" }
+spark-ui-reactive.workspace = true
+spark-ui-reactiveui.workspace = true
+spark-ui-headless = { workspace = true, features = ["testing"] }
+# The URI context of the markup extension tests holds the URL of a document (C5 of #423).
+url.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

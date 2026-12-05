@@ -1,0 +1,38 @@
+[package]
+publish = false
+name = "spark-ui-markup"
+description = "The markup support of spark-ui: binding path parsing and reflection-style bindings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live in `tests/` as a module tree of the library (`mod tests;`),
+# not as integration test targets.
+autotests = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+hot-reload = ["spark-ui-base/hot-reload"]
+
+[dependencies]
+spark-ui-base.workspace = true
+
+[dev-dependencies]
+# The tests of the upstream suites that need controls: the templates with a tooltip, a popup or a flyout
+# of the template binding tests, and the test of a content control with delayed bindings. The controls
+# are not built on this crate.
+spark-ui-controls = { workspace = true, features = ["testing"] }
+# The binding tests of the Rust forms of `System.Uri` (C5 of #423) name `url::Url`.
+url = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "markup"

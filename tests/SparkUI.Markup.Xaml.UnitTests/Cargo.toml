@@ -1,0 +1,35 @@
+[package]
+name = "spark-ui-markup-xaml-tests"
+description = "The unit tests of the spark-ui XAML stack: documents loaded at run time through the run-time XAML loader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+spark-ui-markup = { workspace = true }
+spark-ui-markup-xaml = { workspace = true }
+spark-ui-markup-xaml-loader = { workspace = true, features = ["runtime", "emitter", "testing"] }
+xamlx = { workspace = true }
+# The test classes with properties of the Rust forms of `System.Uri` (C5 of #423) name `url::Url`.
+url = { workspace = true }
+
+[dev-dependencies]
+# The measurement of the theme documents (`emitter::repository_documents`, an ignored test)
+# compiles each theme's documents as a group, which names the types of the theme crates.
+spark-ui-themes-simple = { workspace = true }
+spark-ui-themes-fluent = { workspace = true }
+# The drift test of the build-time type system (`type_system_drift`) scans the sources of the base and the
+# controls crates and compares the type system over the scanned models with the run-time one. The build
+# crate links the compiler and the base crate, which this crate links already, and not the controls.
+spark-ui-build = { workspace = true }

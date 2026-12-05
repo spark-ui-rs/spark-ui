@@ -1,0 +1,5 @@
+# Control theme documents that are embedded but not merged by SimpleControls.xaml yet:
+# `<file> | <what is missing>`. The conversion script drops their includes from
+# SimpleControls.xaml; remove a line here and run the script again to include a document.
+#
+# Controls (or types the theme names) that are not ported:

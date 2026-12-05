@@ -1,0 +1,914 @@
+//! spark-ui controls library: the control base classes, panels, templating
+//! and the windowing platform contracts.
+
+pub mod animation;
+pub mod application_lifetimes;
+pub mod automation;
+pub mod chrome;
+pub mod converters;
+pub mod diagnostics;
+pub mod embedding;
+pub mod hosting;
+pub mod media;
+pub mod metadata;
+pub mod notifications;
+pub mod platform;
+pub mod presentation_source;
+pub mod presenters;
+pub mod primitives;
+pub mod remote;
+pub mod shapes;
+mod swipe_control;
+pub mod templates;
+pub mod utils;
+
+mod acrylic_platform_compensation_levels;
+mod border;
+mod canvas;
+mod column_definition;
+mod column_definitions;
+mod content_control;
+mod control;
+mod control_extensions;
+mod controls;
+mod decorator;
+mod definition_base;
+mod definition_list;
+mod dock_panel;
+mod grid;
+mod grid_length;
+mod i_global_data_templates;
+mod i_key_index_mapping;
+mod layout_transform_control;
+mod markup_types;
+mod panel;
+mod pixel_point_event_args;
+mod placement_mode;
+mod platform_inhibition_type;
+mod register_types;
+#[doc(hidden)]
+pub use markup_types::{AddChildOf, SparkListOf};
+mod relative_panel;
+mod request_bring_into_view_event_args;
+mod row_definition;
+mod row_definitions;
+mod rust_paths;
+mod screens;
+mod size_changed_event_args;
+mod size_to_content;
+mod stack_panel;
+mod top_level;
+mod top_level_host;
+mod top_level_host_decorations;
+mod top_level_host_peers;
+mod viewbox;
+mod window_base;
+mod window_closing_event_args;
+mod window_decorations;
+mod window_edge;
+mod window_resized_event_args;
+mod window_startup_location;
+mod window_state;
+mod window_transparency_level;
+mod wrap_panel;
+
+pub use acrylic_platform_compensation_levels::AcrylicPlatformCompensationLevels;
+pub use border::Border;
+pub use canvas::{Canvas, CanvasImpl, CanvasImplExt, CanvasVTable};
+pub use column_definition::ColumnDefinition;
+pub use column_definitions::ColumnDefinitions;
+pub use content_control::{
+    ContentControl, ContentControlImpl, ContentControlImplExt, ContentControlVTable,
+};
+pub use control::{Control, ControlImpl, ControlImplExt, ControlVTable};
+pub use controls::Controls;
+pub use decorator::Decorator;
+pub use definition_base::{
+    DefinitionBase, DefinitionBaseImpl, DefinitionBaseImplExt, DefinitionBaseVTable,
+};
+pub use definition_list::DefinitionList;
+pub use dock_panel::{Dock, DockPanel};
+pub use grid::Grid;
+pub use grid_length::{GridLength, GridUnitType};
+pub use i_global_data_templates::IGlobalDataTemplates;
+pub use i_key_index_mapping::IKeyIndexMapping;
+pub use layout_transform_control::LayoutTransformControl;
+pub use notifications::ReversibleStackPanel;
+pub use panel::{Panel, PanelImpl, PanelImplExt, PanelVTable};
+pub use pixel_point_event_args::PixelPointEventArgs;
+pub use placement_mode::PlacementMode;
+pub use platform::{
+    FeedbackAction, FeedbackType, IPlatformFeedback, PlatformFeedback, PlatformFeedbackExtensions,
+};
+pub use platform_inhibition_type::PlatformInhibitionType;
+pub use relative_panel::RelativePanel;
+pub use request_bring_into_view_event_args::RequestBringIntoViewEventArgs;
+pub use row_definition::RowDefinition;
+pub use row_definitions::RowDefinitions;
+pub use screens::Screens;
+pub use size_changed_event_args::SizeChangedEventArgs;
+pub use size_to_content::SizeToContent;
+pub use stack_panel::{StackPanel, StackPanelImpl, StackPanelImplExt, StackPanelVTable};
+pub use templates::ITemplateOf;
+pub use top_level::{TopLevel, TopLevelImpl, TopLevelImplExt, TopLevelVTable};
+pub use viewbox::Viewbox;
+pub use window_base::{
+    IgnoreVisibilityChangesGuard, WindowBase, WindowBaseImpl, WindowBaseImplExt, WindowBaseVTable,
+};
+pub use window_closing_event_args::{WindowCloseReason, WindowClosingEventArgs};
+pub use window_decorations::WindowDecorations;
+pub use window_edge::WindowEdge;
+pub use window_resized_event_args::{WindowResizeReason, WindowResizedEventArgs};
+pub use window_startup_location::WindowStartupLocation;
+pub use window_state::WindowState;
+pub use window_transparency_level::{WindowTransparencyLevel, WindowTransparencyLevelCollection};
+pub use wrap_panel::{WrapPanel, WrapPanelItemsAlignment};
+
+mod button;
+mod button_spinner;
+mod check_box;
+mod context_menu;
+mod drop_down_button;
+mod hotkey_manager;
+mod hyperlink_button;
+mod i_clickable_control;
+mod i_command_source;
+mod i_menu;
+mod i_menu_element;
+mod i_menu_item;
+mod i_native_menu_exporter_events_impl_bridge;
+mod i_native_menu_item_exporter_events_impl_bridge;
+mod menu;
+mod menu_base;
+mod menu_item;
+mod menu_item_access_key_handler;
+mod menu_item_toggle_type;
+pub mod mixins;
+mod native_dock;
+mod native_menu;
+mod native_menu_bar;
+mod native_menu_bar_presenter;
+mod native_menu_export;
+mod native_menu_item;
+mod native_menu_item_base;
+mod native_menu_item_separator;
+#[cfg(test)]
+mod native_menu_item_tests;
+#[cfg(test)]
+mod native_menu_tests;
+mod radio_button;
+mod radio_button_group_manager;
+mod repeat_button;
+mod spinner;
+mod split_button;
+mod tray_icon;
+#[cfg(test)]
+mod tray_icon_tests;
+pub use button::{Button, ButtonImpl, ButtonImplExt, ButtonVTable, ClickMode};
+pub use button_spinner::{
+    ButtonSpinner, ButtonSpinnerImpl, ButtonSpinnerImplExt, ButtonSpinnerVTable, Location,
+};
+pub use check_box::CheckBox;
+pub use context_menu::ContextMenu;
+pub use drop_down_button::DropDownButton;
+pub use hotkey_manager::HotKeyManager;
+pub use hyperlink_button::HyperlinkButton;
+pub use i_clickable_control::{as_clickable_control, register_clickable_control};
+pub use i_command_source::{as_command_source, register_command_source};
+pub use i_native_menu_exporter_events_impl_bridge::INativeMenuExporterEventsImplBridge;
+pub use i_native_menu_item_exporter_events_impl_bridge::INativeMenuItemExporterEventsImplBridge;
+pub use menu::Menu;
+pub use menu_base::{MenuBase, MenuBaseImpl, MenuBaseImplExt, MenuBaseVTable};
+pub use menu_item::{MenuItem, MenuItemImpl, MenuItemImplExt, MenuItemVTable};
+pub use menu_item_toggle_type::MenuItemToggleType;
+pub use native_dock::NativeDock;
+pub use native_menu::NativeMenu;
+pub use native_menu_bar::NativeMenuBar;
+#[doc(hidden)]
+pub use native_menu_bar_presenter::create_container_for_native_item;
+pub use native_menu_item::NativeMenuItem;
+pub use native_menu_item_base::NativeMenuItemBase;
+pub use native_menu_item_separator::NativeMenuItemSeparator;
+pub use platform::MacOSProperties;
+pub use radio_button::RadioButton;
+pub use repeat_button::RepeatButton;
+pub use spinner::{
+    SpinDirection, SpinEventArgs, Spinner, SpinnerImpl, SpinnerImplExt, SpinnerVTable,
+    ValidSpinDirections,
+};
+pub use split_button::{
+    SplitButton, SplitButtonImpl, SplitButtonImplExt, SplitButtonVTable, ToggleSplitButton,
+    ToggleSplitButtonImpl, ToggleSplitButtonImplExt, ToggleSplitButtonVTable,
+};
+pub use swipe_control::{
+    ExecuteItemsHaveOneItem, SwipeBehaviorOnInvoked, SwipeControl, SwipeItem,
+    SwipeItemInvokedEventArgs, SwipeItems, SwipeMode,
+};
+pub use tray_icon::{TrayIcon, TrayIcons};
+#[cfg(test)]
+mod button_tests;
+#[cfg(test)]
+mod control_focus_adorner_tests;
+#[cfg(test)]
+mod hotkey_manager_tests;
+#[cfg(test)]
+pub(crate) mod mouse_test_helper;
+#[cfg(test)]
+mod property_change_handler_tests;
+#[cfg(test)]
+mod property_defaults_tests;
+#[cfg(test)]
+mod radio_button_tests;
+#[cfg(test)]
+pub(crate) mod test_command;
+#[cfg(test)]
+pub(crate) mod test_support_buttons;
+#[cfg(test)]
+mod timer_interval_tests;
+
+mod expander;
+mod grid_splitter;
+mod group_box;
+mod progress_bar;
+mod separator;
+mod slider;
+pub use expander::{ExpandDirection, Expander, ExpanderImpl, ExpanderImplExt, ExpanderVTable};
+pub use grid_splitter::{
+    GridResizeBehavior, GridResizeDirection, GridSplitter, GridSplitterImpl, GridSplitterImplExt,
+    GridSplitterVTable,
+};
+pub use group_box::GroupBox;
+mod user_control;
+pub use progress_bar::{ProgressBar, ProgressBarTemplateSettings};
+pub use separator::Separator;
+pub use slider::{Slider, SliderImpl, SliderImplExt, SliderVTable, TickPlacement};
+pub use user_control::UserControl;
+mod tick_bar;
+pub use tick_bar::{TickBar, TickBarPlacement, TickList};
+#[cfg(test)]
+mod expander_tests;
+#[cfg(test)]
+mod grid_splitter_tests;
+#[cfg(test)]
+mod progress_bar_tests;
+#[cfg(test)]
+mod slider_tests;
+#[cfg(test)]
+mod tick_bar_tests;
+
+mod i_scroll_anchor_provider;
+mod scroll_changed_event_args;
+mod scroll_viewer;
+mod zoom_mode;
+pub use i_scroll_anchor_provider::{
+    as_scroll_anchor_provider, register_scroll_anchor_provider, IScrollAnchorProvider,
+};
+pub use scroll_changed_event_args::ScrollChangedEventArgs;
+pub use scroll_viewer::{ScrollViewer, ScrollViewerImpl, ScrollViewerImplExt, ScrollViewerVTable};
+pub use zoom_mode::ZoomMode;
+#[cfg(test)]
+mod bring_into_view_tests;
+#[cfg(test)]
+mod scroll_viewer_tests;
+#[cfg(test)]
+mod scroll_viewer_tests_i_logical_scrollable;
+#[cfg(test)]
+mod scroll_viewer_zoom_tests;
+#[cfg(test)]
+pub(crate) mod test_support_scrolling;
+
+mod experimental_acrylic_border;
+#[cfg(test)]
+mod experimental_acrylic_border_tests;
+mod i_tool_tip_service;
+mod icon_element;
+mod image;
+mod label;
+mod tool_tip;
+mod tool_tip_service;
+pub use i_tool_tip_service::IToolTipService;
+pub use tool_tip::ToolTip;
+pub use tool_tip_service::ToolTipService;
+#[cfg(test)]
+mod context_menu_tests;
+#[cfg(test)]
+mod menu_item_tests;
+mod path_icon;
+#[cfg(test)]
+mod tool_tip_tests;
+pub use experimental_acrylic_border::ExperimentalAcrylicBorder;
+pub use icon_element::IconElement;
+pub use image::Image;
+pub use label::Label;
+pub use path_icon::PathIcon;
+// WinUI's icons (docs/porting/winui-controls.md).
+mod font_icon;
+mod icon_source;
+mod symbol_icon;
+pub use font_icon::FontIcon;
+pub use icon_source::{
+    FontIconSource, IconSource, IconSourceImpl, IconSourceImplExt, IconSourceVTable,
+    PathIconSource, SymbolIconSource,
+};
+pub use symbol_icon::{Symbol, SymbolIcon};
+#[cfg(test)]
+mod font_icon_tests;
+#[cfg(test)]
+mod icon_source_tests;
+#[cfg(test)]
+mod icon_test_support;
+#[cfg(test)]
+mod symbol_icon_tests;
+// WinUI's status controls (docs/porting/winui-controls.md).
+mod info_badge;
+mod info_bar;
+mod progress_ring;
+pub use info_badge::InfoBadge;
+pub use info_bar::{
+    InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs,
+    InfoBarOpenedEventArgs, InfoBarSeverity,
+};
+pub use progress_ring::ProgressRing;
+#[cfg(test)]
+mod info_badge_tests;
+#[cfg(test)]
+mod info_bar_tests;
+#[cfg(test)]
+mod progress_ring_tests;
+// WinUI's ListView (docs/porting/winui-calculator-gaps.md, section 6).
+mod list_view;
+pub use list_view::{
+    ChoosingItemContainerEventArgs, ContainerContentChangingEventArgs, GridView, GridViewItem,
+    GridViewItemTemplateSettings, GroupHeaderPlacement, IncrementalLoadingTrigger,
+    ItemClickEventArgs, ItemIndexRange, ItemsStackPanel, ItemsUpdatingScrollMode, ItemsWrapGrid,
+    ListView, ListViewBase, ListViewBaseItem, ListViewItem, ListViewItemTemplateSettings,
+    ListViewReorderMode, ListViewSelectionMode, ScrollIntoViewAlignment,
+};
+// WinUI's Pivot (docs/porting/winui-calculator-gaps.md, section 7.1).
+mod pivot;
+pub use pivot::{
+    Pivot, PivotHeaderFocusVisualPlacement, PivotHeaderItem, PivotHeaderPanel, PivotItem,
+    PivotItemEventArgs, PivotPanel, PivotSlideInAnimationGroup,
+};
+// WinUI's title bar (docs/porting/winui-controls.md).
+mod title_bar;
+pub use title_bar::TitleBar;
+#[cfg(test)]
+mod title_bar_tests;
+// WinUI's input controls (docs/porting/winui-controls.md).
+mod auto_suggest_box;
+mod number_box;
+mod radio_buttons;
+mod rating_control;
+mod rating_item_info;
+pub use auto_suggest_box::{
+    AutoSuggestBox, AutoSuggestBoxQuerySubmittedEventArgs, AutoSuggestBoxSuggestionChosenEventArgs,
+    AutoSuggestBoxTextChangedEventArgs, AutoSuggestionBoxTextChangeReason,
+};
+pub use number_box::{
+    INumberBoxNumberFormatter, InvariantNumberBoxNumberFormatter, NumberBox,
+    NumberBoxSpinButtonPlacementMode, NumberBoxValidationMode, NumberBoxValueChangedEventArgs,
+};
+pub use radio_buttons::RadioButtons;
+pub use rating_control::RatingControl;
+pub use rating_item_info::{RatingItemFontInfo, RatingItemImageInfo, RatingItemInfo};
+#[cfg(test)]
+mod auto_suggest_box_tests;
+#[cfg(test)]
+mod input_test_support;
+#[cfg(test)]
+mod number_box_tests;
+#[cfg(test)]
+mod radio_buttons_tests;
+#[cfg(test)]
+mod rating_control_tests;
+// WinUI's PersonPicture and the contact it shows (docs/porting/winui-controls.md, G2 of #418).
+mod contact;
+mod person_picture;
+pub use contact::Contact;
+pub use person_picture::PersonPicture;
+#[cfg(test)]
+mod person_picture_tests;
+// WinUI's PagerControl (docs/porting/winui-controls.md, G2 of #418).
+mod pager_control;
+pub use pager_control::{
+    PagerControl, PagerControlButtonVisibility, PagerControlDisplayMode,
+    PagerControlSelectedIndexChangedEventArgs,
+};
+#[cfg(test)]
+mod pager_control_tests;
+// WinUI's navigation: Frame, its pages and the navigation model in the namespace
+// SparkUI.Navigation (docs/porting/winui-controls.md, section 7).
+mod frame;
+mod frame_page;
+pub mod navigation;
+mod page_type;
+pub use frame::{Frame, PageFactory};
+pub use frame_page::{FramePage, FramePageImpl, FramePageImplExt, FramePageVTable};
+pub use page_type::PageType;
+// WinUI's NavigationView and its items (docs/porting/winui-controls.md, section 10.4).
+mod navigation_view;
+mod navigation_view_events;
+mod navigation_view_item;
+pub use navigation_view::NavigationView;
+pub use navigation_view_events::{
+    NavigationViewBackButtonVisible, NavigationViewBackRequestedEventArgs,
+    NavigationViewDisplayMode, NavigationViewDisplayModeChangedEventArgs,
+    NavigationViewItemCollapsedEventArgs, NavigationViewItemExpandingEventArgs,
+    NavigationViewItemInvokedEventArgs, NavigationViewPaneClosingEventArgs,
+    NavigationViewPaneDisplayMode, NavigationViewSelectionChangedEventArgs,
+    NavigationViewSelectionFollowsFocus,
+};
+pub use navigation_view_item::{
+    NavigationViewItem, NavigationViewItemBase, NavigationViewItemHeader,
+    NavigationViewItemSeparator,
+};
+#[cfg(test)]
+mod arrange_tests;
+#[cfg(test)]
+mod drawing_image_propagation_tests;
+#[cfg(test)]
+mod frame_tests;
+#[cfg(test)]
+mod gestures_tests;
+#[cfg(test)]
+mod image_tests;
+#[cfg(test)]
+mod input_element_focus_tests;
+#[cfg(test)]
+mod input_element_gesture_tests;
+#[cfg(test)]
+mod keyboard_navigation_tests_tab;
+#[cfg(test)]
+mod keyboard_navigation_tests_xy;
+#[cfg(test)]
+mod label_tests;
+#[cfg(test)]
+mod layout_manager_tests;
+#[cfg(test)]
+pub(crate) mod layout_test_control;
+#[cfg(test)]
+mod layoutable_tests;
+#[cfg(test)]
+mod layoutable_tests_effective_viewport_changed;
+#[cfg(test)]
+mod layoutable_tests_layout_rounding;
+#[cfg(test)]
+mod logging_tests;
+#[cfg(test)]
+mod measure_tests;
+#[cfg(test)]
+mod mouse_device_tests;
+#[cfg(test)]
+mod navigation_test_support;
+#[cfg(test)]
+mod navigation_view_item_tests;
+#[cfg(test)]
+mod navigation_view_tests;
+#[cfg(test)]
+mod pointer_over_tests;
+#[cfg(test)]
+mod pointer_tests_base;
+#[cfg(test)]
+mod render_tests_culling;
+#[cfg(test)]
+mod routed_event_registry_tests;
+#[cfg(test)]
+mod setter_tests;
+#[cfg(test)]
+mod styled_element_tests;
+#[cfg(test)]
+mod styled_element_tests_resources;
+#[cfg(test)]
+mod styled_element_tests_theming;
+#[cfg(test)]
+pub(crate) mod test_support_shapes;
+#[cfg(test)]
+mod visual_extensions_get_transformed_bounds_tests;
+#[cfg(test)]
+mod visual_extensions_get_visuals_at_tests;
+#[cfg(test)]
+mod visual_extensions_tests;
+#[cfg(test)]
+mod visual_tests;
+
+#[cfg(test)]
+pub(crate) mod test_support;
+
+#[cfg(test)]
+mod border_tests;
+#[cfg(test)]
+mod canvas_tests;
+#[cfg(test)]
+mod classes_tests;
+#[cfg(test)]
+mod content_control_tests;
+#[cfg(test)]
+mod decorator_tests;
+#[cfg(test)]
+mod dock_panel_tests;
+#[cfg(test)]
+mod element_size_tests;
+#[cfg(test)]
+mod grid_length_tests;
+#[cfg(test)]
+pub(crate) mod grid_mocks;
+#[cfg(test)]
+mod grid_tests;
+#[cfg(test)]
+mod kept_value_tests;
+#[cfg(test)]
+mod layout_transform_control_tests;
+#[cfg(test)]
+mod loaded_tests;
+#[cfg(test)]
+mod name_scope_tests;
+#[cfg(test)]
+mod navigation_tests;
+#[cfg(test)]
+mod panel_tests;
+#[cfg(test)]
+mod relative_panel_tests;
+#[cfg(test)]
+mod stack_panel_tests;
+#[cfg(test)]
+mod user_control_tests;
+#[cfg(test)]
+mod viewbox_tests;
+#[cfg(test)]
+mod wrap_panel_tests;
+
+mod app_builder;
+mod application;
+mod design;
+mod desktop_application_extensions;
+mod logging_extensions;
+mod shutdown_mode;
+pub use app_builder::AppBuilder;
+pub use application::{
+    Application, ApplicationImpl, ApplicationImplExt, ApplicationVTable, NewApplication,
+};
+pub use design::PreviewTarget;
+pub use design::{Design, DesignStyleValue, PreviewTemplate};
+pub use shutdown_mode::ShutdownMode;
+#[cfg(test)]
+mod app_builder_tests;
+#[cfg(test)]
+mod application_tests;
+#[cfg(test)]
+pub(crate) mod compositor_hit_testing_tests;
+#[cfg(test)]
+mod design_tests;
+#[cfg(test)]
+mod element_ref_tests;
+#[cfg(test)]
+mod platform_feedback_items_tests;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
+#[cfg(test)]
+mod top_level_tests;
+#[cfg(test)]
+mod top_level_tests_platform_features;
+
+mod window;
+mod window_icon;
+pub use window::{Window, WindowClosingBehavior, WindowImpl, WindowImplExt, WindowVTable};
+pub use window_icon::WindowIcon;
+#[cfg(test)]
+mod window_base_tests;
+#[cfg(test)]
+mod window_decorations_tests;
+#[cfg(test)]
+mod window_tests;
+
+// --- text controls ---
+pub mod documents;
+
+mod context_menu_event_args;
+mod pasting_from_clipboard_event_args;
+mod rich_edit_box;
+mod rich_edit_box_text_input_method_client;
+mod rich_edit_box_text_presenter;
+pub mod rich_text;
+mod rich_text_block;
+mod rich_text_block_overflow;
+mod rich_text_layout;
+mod selectable_text_block;
+mod text_block;
+pub use rich_edit_box::{
+    DisabledFormattingAccelerators, RichEditBox, RichEditBoxSelectionChangingEventArgs,
+    RichEditBoxSelectionChangingRoutedEvent, RichEditBoxTextChangingEventArgs,
+    RichEditBoxTextChangingRoutedEvent, RichEditCharacterCasing, RichEditCompositionEventArgs,
+    RichEditCompositionRoutedEvent,
+};
+pub use rich_edit_box_text_presenter::RichEditBoxTextPresenter;
+#[cfg(test)]
+mod rich_edit_box_tests;
+#[cfg(test)]
+mod rich_edit_context_menu_tests;
+pub use context_menu_event_args::{ContextMenuEventArgs, ContextMenuOpeningRoutedEvent};
+pub use rich_text_block::{
+    RichTextBlock, RichTextBlockImpl, RichTextBlockImplExt, RichTextBlockVTable,
+    RichTextSelectionChangedEventArgs,
+};
+pub use rich_text_block_overflow::RichTextBlockOverflow;
+pub use rich_text_layout::RichTextLineMetrics;
+#[cfg(test)]
+mod rich_text_block_tests;
+#[cfg(test)]
+mod rich_text_selection_overlay_tests;
+mod text_changed_event_args;
+mod text_changing_event_args;
+mod text_layout_rounding_placement;
+
+pub use pasting_from_clipboard_event_args::PastingFromClipboardEventArgs;
+pub use selectable_text_block::SelectableTextBlock;
+pub use text_block::{
+    InlinesTextSource, SimpleTextSource, TextBlock, TextBlockImpl, TextBlockImplExt,
+    TextBlockVTable,
+};
+pub use text_changed_event_args::TextChangedEventArgs;
+pub use text_changing_event_args::{TextBoxTextChange, TextChangingEventArgs};
+pub use text_layout_rounding_placement::TextLayoutRoundingPlacement;
+
+#[cfg(test)]
+mod button_text_tests;
+#[cfg(test)]
+mod label_text_tests;
+#[cfg(test)]
+mod measure_hold_tests;
+#[cfg(test)]
+mod selectable_text_block_tests;
+#[cfg(test)]
+mod text_block_tests;
+#[cfg(test)]
+mod text_layout_rounding_placement_tests;
+#[cfg(test)]
+mod text_line_bounds_tests;
+
+// --- flyouts ---
+mod flyouts;
+pub use flyouts::{Flyout, FlyoutPresenter, FlyoutShowMode, MenuFlyout, MenuFlyoutPresenter};
+#[cfg(test)]
+mod button_flyout_tests;
+
+mod text_box;
+mod text_box_text_input_method_client;
+pub use text_box::*;
+pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
+#[cfg(test)]
+mod text_box_tests;
+
+mod masked_text_box;
+pub use masked_text_box::MaskedTextBox;
+mod data_validation_errors;
+#[cfg(test)]
+mod masked_text_box_tests;
+#[cfg(test)]
+mod text_box_selection_notification_tests;
+#[cfg(test)]
+mod text_box_tests_input;
+pub use data_validation_errors::{DataValidationErrors, ErrorConverter};
+#[cfg(test)]
+mod text_box_tests_data_validation;
+
+pub mod generators;
+pub mod selection;
+
+mod assigned_binding;
+mod combo_box;
+mod combo_box_item;
+mod container_clearing_event_args;
+mod container_index_changed_event_args;
+mod container_prepared_event_args;
+mod i_selectable;
+mod item_collection;
+mod items_control;
+mod items_source;
+mod items_source_view;
+mod list_box;
+mod list_box_item;
+mod navigable_containers;
+mod selection_changed_event_args;
+mod selection_indicator;
+mod selection_indicator_animation;
+mod selection_mode;
+pub use selection_indicator::SelectionIndicator;
+mod tab_control;
+mod tab_item;
+mod tree_view;
+mod tree_view_item;
+mod virtualizing_panel;
+mod virtualizing_stack_panel;
+
+pub use assigned_binding::AssignedBinding;
+pub use combo_box::ComboBox;
+pub use combo_box_item::ComboBoxItem;
+pub use container_clearing_event_args::ContainerClearingEventArgs;
+pub use container_index_changed_event_args::ContainerIndexChangedEventArgs;
+pub use container_prepared_event_args::ContainerPreparedEventArgs;
+pub use i_selectable::{as_selectable, register_selectable, ISelectable};
+pub use item_collection::ItemCollection;
+pub use items_control::{ItemsControl, ItemsControlImpl, ItemsControlImplExt, ItemsControlVTable};
+pub use items_source::{
+    box_item, boxed_reference_equals, items_equal, reference_equals, unbox_item, IItemsList,
+    ItemsChangedEventArgs, ItemsChangedHandler, ItemsSource,
+};
+pub use items_source_view::{ItemsSourceView, ItemsSourceViewOf};
+pub use list_box::ListBox;
+pub use list_box_item::ListBoxItem;
+pub use navigable_containers::{as_navigable_container, register_navigable_container};
+pub use selection_changed_event_args::SelectionChangedEventArgs;
+pub use selection_mode::SelectionMode;
+pub use tab_control::{TabControl, TabControlImpl, TabControlImplExt, TabControlVTable};
+pub use tab_item::TabItem;
+pub use tree_view::{TreeView, TreeViewImpl, TreeViewImplExt, TreeViewVTable};
+pub use tree_view_item::{TreeViewItem, TreeViewItemImpl, TreeViewItemImplExt, TreeViewItemVTable};
+pub use virtualizing_panel::{
+    VirtualizingPanel, VirtualizingPanelImpl, VirtualizingPanelImplExt, VirtualizingPanelVTable,
+};
+pub use virtualizing_stack_panel::VirtualizingStackPanel;
+
+#[cfg(test)]
+mod combo_box_tests;
+#[cfg(test)]
+mod items_control_tests;
+#[cfg(test)]
+mod items_source_view_tests;
+#[cfg(test)]
+mod tab_control_tests;
+#[cfg(test)]
+mod tree_view_tests;
+#[cfg(test)]
+mod virtualizing_stack_panel_tests;
+
+mod carousel;
+mod virtualizing_carousel_panel;
+
+pub use carousel::Carousel;
+pub use virtualizing_carousel_panel::VirtualizingCarouselPanel;
+#[cfg(test)]
+mod tree_view_bring_into_view_tests;
+
+#[cfg(test)]
+mod carousel_tests;
+#[cfg(test)]
+mod list_box_tests;
+#[cfg(test)]
+mod list_box_tests_multiple;
+#[cfg(test)]
+mod list_box_tests_single;
+#[cfg(test)]
+mod list_box_virtualization_issue_tests;
+#[cfg(test)]
+mod virtualizing_carousel_panel_tests;
+pub use items_source::{ItemsView, ItemsViewIter, TypedItems};
+#[cfg(test)]
+mod data_validation_errors_tests;
+#[cfg(test)]
+mod reference_semantics_tests;
+
+pub use register_types::register_types;
+
+// --- numeric ---
+pub mod numeric_up_down;
+pub use numeric_up_down::{
+    NumericUpDown, NumericUpDownImpl, NumericUpDownImplExt, NumericUpDownVTable,
+    NumericUpDownValueChangedEventArgs,
+};
+
+// --- splitview ---
+mod split_view;
+pub use split_view::{
+    SplitView, SplitViewDisplayMode, SplitViewImpl, SplitViewImplExt, SplitViewPanePlacement,
+    SplitViewVTable,
+};
+
+// --- misc-controls ---
+mod input_pane_aware_behavior;
+mod input_pane_aware_decorator;
+mod theme_variant_scope;
+mod toggle_switch;
+mod transition_completed_event_args;
+mod transitioning_content_control;
+pub use input_pane_aware_behavior::InputPaneAwareBehavior;
+pub use input_pane_aware_decorator::InputPaneAwareDecorator;
+pub use theme_variant_scope::ThemeVariantScope;
+pub use toggle_switch::ToggleSwitch;
+pub use transition_completed_event_args::TransitionCompletedEventArgs;
+pub use transitioning_content_control::TransitioningContentControl;
+#[cfg(test)]
+mod theme_variant_tests;
+#[cfg(test)]
+mod toggle_switch_tests;
+#[cfg(test)]
+mod transitioning_content_control_tests;
+
+// --- commandbar ---
+pub mod command_bar;
+pub use command_bar::{
+    CommandBar, CommandBarButton, CommandBarDefaultLabelPosition, CommandBarElementCollection,
+    CommandBarElementList, CommandBarOverflowButtonVisibility, CommandBarSeparator,
+    CommandBarToggleButton, ICommandBarElement,
+};
+
+// --- storage-misc ---
+mod border_visual;
+mod i_content_control;
+mod i_headered;
+mod native_control_host;
+mod system_font_app_builder_extension;
+mod url_opened_event_args;
+pub use i_content_control::{as_content_control, register_content_control, IContentControl};
+pub use i_headered::{as_headered, register_headered, IHeadered};
+pub use native_control_host::{
+    NativeControlHost, NativeControlHostImpl, NativeControlHostImplExt, NativeControlHostVTable,
+};
+pub use platform::WaylandProperties;
+pub use platform::Win32Properties;
+pub use platform::X11Properties;
+pub use url_opened_event_args::UrlOpenedEventArgs;
+#[cfg(test)]
+mod native_control_host_tests;
+#[cfg(test)]
+mod popup_moving_target_tests;
+#[cfg(test)]
+pub(crate) mod storage_misc_tests;
+
+// --- flexpanel ---
+pub mod flex_panel;
+pub use flex_panel::{
+    Flex, FlexAlignContent, FlexAlignItems, FlexBasis, FlexBasisKind, FlexDirection,
+    FlexJustifyContent, FlexPanel, FlexWrap,
+};
+
+// --- notifications ---
+pub use notifications::{
+    IManagedNotificationManager, INotification, INotificationManager, Notification,
+    NotificationCard, NotificationOverrides, NotificationPosition, NotificationType,
+    WindowNotificationManager,
+};
+
+// --- pulltorefresh ---
+pub mod pull_to_refresh;
+pub use pull_to_refresh::{
+    RefreshCompletionDeferral, RefreshContainer, RefreshRequestedEventArgs, RefreshVisualizer,
+    RefreshVisualizerOrientation, RefreshVisualizerState,
+};
+
+// --- page-core ---
+pub mod page;
+pub use page::{
+    BarLayoutBehavior, ContentPage, INavigation, ModalPoppedEventArgs, ModalPushedEventArgs,
+    NavigatedFromEventArgs, NavigatedToEventArgs, NavigatingFromEventArgs, NavigatingTask,
+    NavigationEventArgs, NavigationPage, NavigationType, Page, PageImpl, PageImplExt,
+    PageInsertedEventArgs, PageNavigationExtensions, PageNavigationHost, PageRemovedEventArgs,
+    PageVTable,
+};
+
+// --- page-multi ---
+pub use page::{
+    CarouselPage, MultiPage, MultiPageImpl, MultiPageImplExt, MultiPageVTable, PageList,
+    PageSelectionChangedEventArgs, PagesChangedHandler, SelectingMultiPage, SelectingMultiPageImpl,
+    SelectingMultiPageImplExt, SelectingMultiPageVTable, TabPlacement, TabbedPage,
+};
+
+// --- page-drawer ---
+pub use page::{
+    DrawerBehavior, DrawerClosingEventArgs, DrawerLayoutBehavior, DrawerPage, DrawerPlacement,
+};
+
+// --- pipspager ---
+mod pips_pager;
+pub use pips_pager::{
+    PipsPager, PipsPagerSelectedIndexChangedEventArgs, PipsPagerTemplateSettings,
+};
+
+// --- connected-animation ---
+
+// --- tableview ---
+mod table_view;
+mod table_view_cell;
+mod table_view_column;
+mod table_view_column_header;
+mod table_view_row;
+pub use table_view::TableView;
+pub use table_view_cell::TableViewCell;
+pub use table_view_column::TableViewColumn;
+pub use table_view_column_header::TableViewColumnHeader;
+pub use table_view_row::TableViewRow;
+// WinUI's visual state manager (docs/porting/winui-calculator-gaps.md).
+pub mod visual_state;
+pub use visual_state::{
+    AdaptiveTrigger, StateTrigger, StateTriggerBase, VisualState, VisualStateChangedEventArgs,
+    VisualStateGroup, VisualStateGroupCollection, VisualStateManager, VisualStateManagerImpl,
+    VisualStateManagerImplExt, VisualStateManagerVTable, VisualTransition,
+};
+#[cfg(test)]
+mod table_view_column_header_tests;
+#[cfg(test)]
+mod table_view_tests;
+
+// --- textselection ---
+
+// --- leftovers ---

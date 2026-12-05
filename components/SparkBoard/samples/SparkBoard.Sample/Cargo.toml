@@ -1,0 +1,64 @@
+[package]
+name = "sparkboard-sample"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkboard_sample_xaml"
+[features]
+default = ["desktop"]
+desktop = ["dep:spark-ui-desktop"]
+[lib]
+path = "lib.rs"
+[[bin]]
+name = "sparkboard-sample"
+path = "program.rs"
+required-features = ["desktop"]
+[dependencies]
+sparkboard-core = { path = "../../src/SparkBoard.Core" }
+sparkboard-core-ui = { path = "../../src/SparkBoard.Core.UI" }
+sparkboard-controls = { path = "../../src/SparkBoard.Controls" }
+spark-ui-base = { workspace = true, features = ["markup-functions"] }
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+spark-ui-system.workspace = true
+spark-ui-themes-winui.workspace = true
+spark-ui-reactiveui.workspace = true
+spark-ui-reactive.workspace = true
+spark-ui-desktop = { workspace = true, optional = true }
+[build-dependencies]
+spark-ui-build.workspace = true
+[dev-dependencies]
+spark-ui-headless.workspace = true
+serde_json = "1.0"
+
+[[example]]
+name = "render_themes"
+path = "examples/render_themes.rs"
+required-features = ["desktop"]
+
+[[example]]
+name = "wheel_routing_probe"
+path = "examples/wheel_routing_probe.rs"
+required-features = ["desktop"]
+
+[[example]]
+name = "window_focus_probe"
+path = "examples/window_focus_probe.rs"
+required-features = ["desktop"]
+
+[[example]]
+name = "selection_write_probe"
+path = "examples/selection_write_probe.rs"
+required-features = ["desktop"]
+
+[[example]]
+name = "shared_engine_probe"
+path = "examples/shared_engine_probe.rs"
+required-features = ["desktop"]
+
+[[example]]
+name = "memory_sample"
+path = "examples/memory_sample.rs"
+required-features = ["desktop"]

@@ -1,0 +1,568 @@
+//This file will contain actual IID structures
+#define COM_GUIDS_MATERIALIZE
+#include "common.h"
+#include "menu.h"
+
+static NSString* s_appTitle = @"Spark";
+static int disableSetProcessName = 0;
+static bool disableAppDelegate = false;
+
+// Copyright (c) 2011 The Chromium Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+void SetProcessName(NSString* appTitle) {
+    s_appTitle = appTitle;
+    
+    CFStringRef process_name = (__bridge CFStringRef)appTitle;
+    
+    if (!process_name || CFStringGetLength(process_name) == 0) {
+        //NOTREACHED() << "SetProcessName given bad name.";
+        return;
+    }
+    
+    if (![NSThread isMainThread]) {
+        //NOTREACHED() << "Should only set process name from main thread.";
+        return;
+    }
+    
+    // Warning: here be dragons! This is SPI reverse-engineered from WebKit's
+    // plugin host, and could break at any time (although realistically it's only
+    // likely to break in a new major release).
+    // When 10.7 is available, check that this still works, and update this
+    // comment for 10.8.
+    
+    // Private CFType used in these LaunchServices calls.
+    typedef CFTypeRef PrivateLSASN;
+    typedef PrivateLSASN (*LSGetCurrentApplicationASNType)();
+    typedef OSStatus (*LSSetApplicationInformationItemType)(int, PrivateLSASN,
+                                                            CFStringRef,
+                                                            CFStringRef,
+                                                            CFDictionaryRef*);
+    
+    static LSGetCurrentApplicationASNType ls_get_current_application_asn_func =
+    NULL;
+    static LSSetApplicationInformationItemType
+    ls_set_application_information_item_func = NULL;
+    static CFStringRef ls_display_name_key = NULL;
+    
+    static bool did_symbol_lookup = false;
+    if (!did_symbol_lookup) {
+        did_symbol_lookup = true;
+        CFBundleRef launch_services_bundle =
+        CFBundleGetBundleWithIdentifier(CFSTR("com.apple.LaunchServices"));
+        if (!launch_services_bundle) {
+            //LOG(ERROR) << "Failed to look up LaunchServices bundle";
+            return;
+        }
+        
+        ls_get_current_application_asn_func =
+        reinterpret_cast<LSGetCurrentApplicationASNType>(
+                                                         CFBundleGetFunctionPointerForName(
+                                                                                           launch_services_bundle, CFSTR("_LSGetCurrentApplicationASN")));
+        if (!ls_get_current_application_asn_func){}
+        //LOG(ERROR) << "Could not find _LSGetCurrentApplicationASN";
+        
+        ls_set_application_information_item_func =
+        reinterpret_cast<LSSetApplicationInformationItemType>(
+                                                              CFBundleGetFunctionPointerForName(
+                                                                                                launch_services_bundle,
+                                                                                                CFSTR("_LSSetApplicationInformationItem")));
+        if (!ls_set_application_information_item_func){}
+        //LOG(ERROR) << "Could not find _LSSetApplicationInformationItem";
+        
+        CFStringRef* key_pointer = reinterpret_cast<CFStringRef*>(
+                                                                  CFBundleGetDataPointerForName(launch_services_bundle,
+                                                                                                CFSTR("_kLSDisplayNameKey")));
+        ls_display_name_key = key_pointer ? *key_pointer : NULL;
+        if (!ls_display_name_key){}
+        //LOG(ERROR) << "Could not find _kLSDisplayNameKey";
+        
+        // Internally, this call relies on the Mach ports that are started up by the
+        // Carbon Process Manager.  In debug builds this usually happens due to how
+        // the logging layers are started up; but in release, it isn't started in as
+        // much of a defined order.  So if the symbols had to be loaded, go ahead
+        // and force a call to make sure the manager has been initialized and hence
+        // the ports are opened.
+        ProcessSerialNumber psn;
+        GetCurrentProcess(&psn);
+    }
+    if (!ls_get_current_application_asn_func ||
+        !ls_set_application_information_item_func ||
+        !ls_display_name_key) {
+        return;
+    }
+    
+    PrivateLSASN asn = ls_get_current_application_asn_func();
+    // Constant used by WebKit; what exactly it means is unknown.
+    const int magic_session_constant = -2;
+    
+    ls_set_application_information_item_func(magic_session_constant, asn,
+                                             ls_display_name_key,
+                                             process_name,
+                                             NULL /* optional out param */);
+}
+
+class MacOptions : public ComSingleObject<ISpkMacOptions, &IID_ISpkMacOptions>
+{
+public:
+    FORWARD_IUNKNOWN()
+    
+    virtual HRESULT SetApplicationTitle(char* utf8String) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            auto appTitle = [NSString stringWithUTF8String: utf8String];
+            if (disableSetProcessName == 0)
+            {
+                [[NSProcessInfo processInfo] setProcessName:appTitle];
+                
+                SetProcessName(appTitle);
+            }
+            if (disableSetProcessName == 1)
+            {
+                auto rootMenu = [NSApp mainMenu];
+                [rootMenu setTitle:appTitle];
+            }
+            
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT SetShowInDock(int show) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            NSApplication* app = [NSApplication sharedApplication];
+            NSApplicationActivationPolicy requestedPolicy = show
+                ? NSApplicationActivationPolicyRegular
+                : NSApplicationActivationPolicyAccessory;
+            
+            if ([app activationPolicy] != requestedPolicy)
+            {
+                [app setActivationPolicy:requestedPolicy];
+            }
+            
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT SetDisableSetProcessName(int disable)  override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            disableSetProcessName = disable;
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT SetDisableAppDelegate(int disable) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool {
+            disableAppDelegate = disable;
+            return S_OK;
+        }
+    }
+    
+};
+
+/// See "Using POSIX Threads in a Cocoa Application" section here:
+/// https://developer.apple.com/library/content/documentation/Cocoa/Conceptual/Multithreading/CreatingThreads/CreatingThreads.html#//apple_ref/doc/uid/20000738-125024
+@interface ThreadingInitializer : NSObject
+- (void) do;
+@end
+@implementation ThreadingInitializer
+{
+    int _fds[2];
+}
+- (void) runOnce
+{
+    char buf[]={0};
+    write(_fds[1], buf, 1);
+}
+
+- (void) do
+{
+    pipe(_fds);
+    [[[NSThread alloc] initWithTarget:self selector:@selector(runOnce) object:nil] start];
+    char buf[1];
+    read(_fds[0], buf, 1);
+    close(_fds[0]);
+    close(_fds[1]);
+}
+@end
+
+static ComPtr<ISpkGCHandleDeallocatorCallback> _deallocator;
+static ComPtr<ISpkDispatcher> _dispatcher;
+class SparkNative : public ComSingleObject<ISparkNativeFactory, &IID_ISparkNativeFactory>
+{
+    
+public:
+    FORWARD_IUNKNOWN()
+    
+    virtual ~SparkNative() override
+    {
+        ReleaseSpkAppEvents();
+        _deallocator = nullptr;
+        _dispatcher = nullptr;
+    }
+    
+    virtual HRESULT Initialize(ISpkGCHandleDeallocatorCallback* deallocator,
+            ISpkApplicationEvents* events,
+            ISpkDispatcher* dispatcher) override
+    {
+        START_COM_CALL;
+        
+        _deallocator = deallocator;
+        _dispatcher = dispatcher;
+        @autoreleasepool{
+            [[ThreadingInitializer new] do];
+        }
+        InitializeSpkApp(events, disableAppDelegate);
+        return S_OK;
+    };
+    
+    virtual ISpkMacOptions* GetMacOptions()  override
+    {
+        return (ISpkMacOptions*)new MacOptions();
+    }
+    
+    virtual HRESULT CreateTopLevel(ISpkTopLevelEvents* cb,
+                                           ISpkTopLevel** ppv) override {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            if(cb == nullptr || ppv == nullptr)
+                return E_POINTER;
+            *ppv = CreateSpkTopLevel(cb);
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreateWindow(ISpkWindowEvents* cb, ISpkWindow** ppv)  override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            if(cb == nullptr || ppv == nullptr)
+                return E_POINTER;
+            *ppv = CreateSpkWindow(cb);
+            return S_OK;
+        }
+    };
+    
+    virtual HRESULT CreatePopup(ISpkWindowEvents* cb, ISpkPopup** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            if(cb == nullptr || ppv == nullptr)
+                return E_POINTER;
+            
+            *ppv = CreateSpkPopup(cb);
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreatePlatformThreadingInterface(ISpkPlatformThreadingInterface** ppv)  override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = CreatePlatformThreading();
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreateStorageProvider(ISpkStorageProvider** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateStorageProvider();
+            return  S_OK;
+        }
+    }
+    
+    virtual HRESULT CreateScreens (ISpkScreenEvents* cb, ISpkScreens** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateScreens (cb);
+            return S_OK;
+        }
+    }
+
+    virtual HRESULT CreateClipboard(ISpkClipboard** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateClipboard(nil);
+            return S_OK;
+        }
+    }
+
+    virtual HRESULT CreateCursorFactory(ISpkCursorFactory** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateCursorFactory();
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT ObtainGlDisplay(ISpkGlDisplay** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            auto rv = ::GetGlDisplay();
+            if(rv == NULL)
+                return E_FAIL;
+            rv->AddRef();
+            *ppv = rv;
+            return S_OK;
+        }
+    }
+
+    virtual HRESULT ObtainMetalDisplay(ISpkMetalDisplay** ppv) override
+    {
+        START_COM_CALL;
+        @autoreleasepool
+        {
+            auto rv = ::GetMetalDisplay();
+            if(rv == NULL)
+                return E_FAIL;
+            rv->AddRef();
+            *ppv = rv;
+            return S_OK;
+        }
+    }
+
+
+    virtual HRESULT CreateTrayIcon (ISpkTrayIcon** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateTrayIcon();
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreateMenu (ISpkMenuEvents* cb, ISpkMenu** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateAppMenu(cb);
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreateMenuItem (ISpkMenuItem** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateAppMenuItem();
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreateMenuItemSeparator (ISpkMenuItem** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateAppMenuItemSeparator();
+            return S_OK;
+        }
+    }
+        
+    virtual HRESULT SetAppMenu (ISpkMenu* appMenu) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            ::SetAppMenu(appMenu);
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT SetServicesMenu (ISpkMenu* servicesMenu) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            ::SetServicesMenu(servicesMenu);
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreateApplicationCommands (ISpkApplicationCommands** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreateApplicationCommands();
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreatePlatformSettings (ISpkPlatformSettings** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreatePlatformSettings();
+            return S_OK;
+        }
+    }
+
+    virtual HRESULT CreatePlatformBehaviorInhibition(ISpkPlatformBehaviorInhibition** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreatePlatformBehaviorInhibition();
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT CreatePlatformRenderTimer(ISpkPlatformRenderTimer** ppv) override
+    {
+        START_COM_CALL;
+        
+        @autoreleasepool
+        {
+            *ppv = ::CreatePlatformRenderTimer();
+            return S_OK;
+        }
+    }
+    
+    virtual HRESULT ImportMTLSharedEvent(void* event, ISpkMTLSharedEvent** ppv) override
+    {
+        START_COM_CALL;
+        *ppv = ::ImportMTLSharedEvent(event);
+        return *ppv != nullptr ? S_OK : E_FAIL;
+    }
+    
+    HRESULT CreateMemoryManagementHelper(ISpkNativeObjectsMemoryManagement **ppv) override {
+        START_COM_CALL;
+        *ppv = ::CreateMemoryManagementHelper();
+        return S_OK;
+    }
+
+    virtual HRESULT SetDockMenu(ISpkMenu* dockMenu) override
+    {
+        START_COM_CALL;
+
+        @autoreleasepool
+        {
+            auto nativeMenu = dynamic_cast<SpkAppMenu*>(dockMenu);
+            ::SetDockMenu(nativeMenu != nullptr ? nativeMenu->GetNative() : nil);
+            return S_OK;
+        }
+    }
+
+};
+
+extern "C" ISparkNativeFactory* CreateSparkNative()
+{
+    return new SparkNative();
+};
+
+extern void FreeSpkGCHandle(void* handle)
+{
+    if(_deallocator != nil)
+        _deallocator->FreeGCHandle(handle);
+}
+
+extern void PostDispatcherCallback(ISpkActionCallback* cb)
+{
+    _dispatcher->Post(cb);
+}
+
+NSSize ToNSSize (SpkSize s)
+{
+    NSSize result;
+    result.width = s.Width;
+    result.height = s.Height;
+    
+    return result;
+}
+
+SpkSize FromNSSize (NSSize s)
+{
+    SpkSize result;
+    result.Width = s.width;
+    result.Height = s.height;
+    
+    return result;
+}
+
+NSPoint ToNSPoint (SpkPoint p)
+{
+    NSPoint result;
+    result.x = p.X;
+    result.y = p.Y;
+    
+    return result;
+}
+
+NSRect ToNSRect (SpkRect r)
+{
+    return NSRect
+    {
+        NSPoint { r.X, r.Y },
+        NSSize { r.Width, r.Height }
+    };
+}
+
+SpkPoint ToSpkPoint (NSPoint p)
+{
+    SpkPoint result;
+    result.X = p.x;
+    result.Y = p.y;
+    
+    return result;
+}
+
+SpkPoint ConvertPointY (SpkPoint p)
+{
+    auto primaryDisplayHeight = NSMaxY([[[NSScreen screens] firstObject] frame]);
+    
+    p.Y = primaryDisplayHeight - p.Y;
+    
+    return p;
+}
+

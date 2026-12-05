@@ -1,0 +1,38 @@
+[package]
+name = "spark-ui-benchmarks"
+description = "The benchmarks of spark-ui: layout, styling, bindings, text, rendering and collections, measured with the clock of the standard library"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+# Makes the global allocator of the crate one that counts the blocks and bytes each thread allocates,
+# so that the table of a run has what an operation allocated (harness.rs). Off by default: counting
+# costs time.
+count-allocations = []
+
+[dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+spark-ui-markup = { workspace = true }
+# `{DynamicResource}` as markup makes it (`styling_subsystem::DynamicResources`).
+spark-ui-markup-xaml = { workspace = true }
+# The benchmarks of the declarative API (`declarative/`), an addition.
+spark-ui-view = { workspace = true }
+spark-ui-themes-fluent = { workspace = true }
+spark-ui-themes-simple = { workspace = true }
+spark-ui-harfbuzz = { workspace = true }
+# The render interface of the headless platform and its drawing context stub (the shape rendering benchmark).
+spark-ui-headless = { workspace = true, features = ["testing"] }
+spark-ui-skia = { workspace = true }
+# The font of Skia that the glyph bounds benchmark compares with the font tables.
+skia-safe = { workspace = true }

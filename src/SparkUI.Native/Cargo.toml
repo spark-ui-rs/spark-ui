@@ -1,0 +1,82 @@
+[package]
+publish = false
+name = "spark-ui-native"
+description = "The macOS platform of spark-ui: windows, input, clipboard, drag and drop, menus and Metal and OpenGL graphics over a native library"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+# The tests that draw with Skia run in the skia job, which fetches the pinned archive first (scripts/ci/skia_pin.py).
+skia-tests = ["dep:spark-ui-skia"]
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-microcom.workspace = true
+# The Metal contracts the platform implements; which backend draws with them is the application's
+# choice.
+spark-ui-metal.workspace = true
+# The OpenGL contracts the platform implements (the rendering mode OpenGL, over CGL).
+spark-ui-opengl.workspace = true
+# The URLs of the storage and the activation (C5 of #423).
+url.workspace = true
+# The example of a window and the paint count draw with the Skia backend (feature `skia-tests`).
+spark-ui-skia = { workspace = true, optional = true }
+
+[dev-dependencies]
+spark-ui-harfbuzz.workspace = true
+# A path alone: Cargo drops it when it packages the crate, so the cycle through spark-ui-vello does not block publishing.
+spark-ui-vello = { path = "../Vello/SparkUI.Vello" }
+
+[build-dependencies]
+cc.workspace = true
+microcom-codegen.workspace = true
+
+[[example]]
+name = "raw_window"
+path = "examples/raw_window.rs"
+
+[[example]]
+name = "platform_window"
+path = "examples/platform_window.rs"
+required-features = ["skia-tests"]
+
+# Creates a window, which AppKit only allows on the main thread.
+[[test]]
+name = "accessibility_tree"
+path = "tests/accessibility_tree.rs"
+harness = false
+
+# The content hints of a client of the exact-edit connection on the real AppKit view
+# (R12 of docs/porting/winui-rich-text.md).
+[[test]]
+name = "text_input_options"
+path = "tests/text_input_options.rs"
+harness = false
+
+# The paints of a window that is shown and resized, counted on the real AppKit view
+# (section 9.23 of docs/porting/desktop-performance.md).
+[[test]]
+name = "first_paint"
+path = "tests/first_paint.rs"
+harness = false
+required-features = ["skia-tests"]
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "platforms"
+
+# The crate is empty on every target but macOS, so its documentation is the one of that target.
+[package.metadata.docs.rs]
+default-target = "aarch64-apple-darwin"
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin"]

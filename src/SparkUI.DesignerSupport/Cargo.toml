@@ -1,0 +1,55 @@
+[package]
+publish = false
+name = "spark-ui-designer-support"
+description = "Designer support of spark-ui: the loader of the previewed window and the previewer that talks to an IDE over the remote protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code (`mod tests`), not as integration test
+# targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+# The tests that draw with Skia run in the skia job, which fetches the pinned archive first (scripts/ci/skia_pin.py).
+skia-tests = ["dep:spark-ui-skia"]
+
+[dependencies]
+spark-ui-base = { workspace = true, features = ["full-themes"] }
+spark-ui-controls.workspace = true
+# The contract of the run-time XAML loader, which the host registers.
+spark-ui-markup-xaml.workspace = true
+spark-ui-remote-protocol.workspace = true
+# The random identifier of the default session (`Guid.NewGuid`).
+uuid = { workspace = true, features = ["v4"] }
+# The backend that renders the scene of the remote rendering test (feature `skia-tests`).
+spark-ui-skia = { workspace = true, optional = true }
+# The errors of a document, for their class names, lines and positions.
+xamlx.workspace = true
+# The URLs of the transports (C5 of #423).
+url.workspace = true
+
+# The windowing platform of the `win32` method of the previewer.
+[target.'cfg(windows)'.dependencies]
+spark-ui-win32.workspace = true
+
+[dev-dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+# The run-time XAML loader the tests load their documents with.
+spark-ui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "tools"

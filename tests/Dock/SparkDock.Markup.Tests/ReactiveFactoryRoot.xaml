@@ -1,0 +1,2 @@
+<m:Factory xmlns="https://github.com/spark-ui-rs" xmlns:m="clr-namespace:SparkDock.Model.ReactiveUI;assembly=SparkDock.Model.ReactiveUI"
+ HideToolsOnClose="True" HideDocumentsOnClose="False" />

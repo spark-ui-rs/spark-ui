@@ -1,0 +1,87 @@
+//! XAML in a component ([`load_xaml`], [`xaml`], [`use_xaml`]; feature
+//! `xaml`). The types of this crate for markup are registered by
+//! [`register_types`](crate::register_types).
+//!
+//! ```xml
+//! <UserControl xmlns="https://github.com/spark-ui-rs"
+//!              xmlns:view="using:SparkUI.View">
+//!   <view:ComponentHost Component="Counter" />
+//! </UserControl>
+//! ```
+
+#[cfg(feature = "xaml")]
+mod loading {
+    use crate::element::Element;
+    use crate::hooks::use_hook;
+    use spark_ui_base::utilities::UriRef;
+    use spark_ui_base::Ref;
+    use spark_ui_controls::Control;
+    use spark_ui_markup_xaml::{SparkXamlLoader, XamlLoadError};
+    use spark_ui_markup_xaml_loader::SparkRuntimeXamlLoader;
+
+    fn prepare() {
+        spark_ui_markup_xaml::register_types();
+        crate::register_types();
+        SparkRuntimeXamlLoader::register();
+    }
+
+    fn control(loaded: spark_ui_base::BoxedValue) -> Result<Ref<Control>, XamlLoadError> {
+        let type_name = loaded.type_name();
+        Control::from_boxed(&loaded).ok_or_else(|| {
+            XamlLoadError::with_message(format!(
+                "the root of the XAML is a {type_name}, not a control"
+            ))
+        })
+    }
+
+    /// Loads XAML text whose root is a control, with the run-time loader.
+    /// Its named controls are found with `find_control` / `get_control` of
+    /// the root.
+    pub fn load_xaml(text: &str) -> Result<Ref<Control>, XamlLoadError> {
+        prepare();
+        control(SparkRuntimeXamlLoader::parse(text, None)?)
+    }
+
+    /// Loads the XAML document at `uri` (`sparkres://<assembly>/<path>`): its
+    /// compiled markup when the assembly has it, the run-time loader
+    /// otherwise.
+    pub fn load_xaml_uri(uri: &str) -> Result<Ref<Control>, XamlLoadError> {
+        prepare();
+        let uri = UriRef::parse(uri)
+            .map_err(|error| XamlLoadError::with_message(format!("{uri}: {error:?}")))?;
+        control(SparkXamlLoader::try_load_with_service_provider(
+            None, &uri, None,
+        )?)
+    }
+
+    /// An element of XAML text: the control it loads (see [`load_xaml`]).
+    /// In a component that runs again, use [`use_xaml`], which loads once.
+    ///
+    /// # Panics
+    /// Panics with the message of the loader when the XAML does not load.
+    pub fn xaml(text: &str) -> Element {
+        Element::Existing(
+            load_xaml(text).unwrap_or_else(|error| panic!("XAML did not load: {error}")),
+        )
+    }
+
+    /// The control of XAML text, loaded on the first run of the component
+    /// and kept: `Element::Existing(use_xaml(..))` keeps its control on
+    /// every run. A text that starts with `sparkres://` is a URI.
+    ///
+    /// # Panics
+    /// Panics with the message of the loader when the XAML does not load.
+    pub fn use_xaml(text: &str) -> Ref<Control> {
+        use_hook(|| {
+            let loaded = if text.starts_with("sparkres://") {
+                load_xaml_uri(text)
+            } else {
+                load_xaml(text)
+            };
+            loaded.unwrap_or_else(|error| panic!("XAML did not load: {error}"))
+        })
+    }
+}
+
+#[cfg(feature = "xaml")]
+pub use loading::{load_xaml, load_xaml_uri, use_xaml, xaml};

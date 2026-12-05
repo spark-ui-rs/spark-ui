@@ -1,0 +1,3 @@
+<StackPanel xmlns="https://github.com/spark-ui-rs" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:m="clr-namespace:SparkDock.Model.Controls;assembly=SparkDock.Model" x:DataType="m:IGridDock">
+<TextBox Text="{Binding ColumnDefinitions, Mode=TwoWay}"/><TextBox Text="{Binding RowDefinitions, Mode=TwoWay}"/>
+</StackPanel>

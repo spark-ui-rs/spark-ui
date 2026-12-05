@@ -1,0 +1,67 @@
+[package]
+publish = false
+name = "spark-ui-themes-simple"
+description = "The spark-ui Simple theme: control themes and resources for the control set, in light and dark variants"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+# The build script hands the path of `compiled_xaml.xamlmeta` to the build scripts of the crates that
+# depend on this one (`DEP_SPARK_UI_THEMES_SIMPLE_XAML_XAMLMETA`; docs/porting/xaml.md, 9.6.3).
+links = "spark_ui_themes_simple_xaml"
+
+# Unit tests live next to the code (`tests/` modules of the library), not as
+# integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+# The compiled markup of the theme (`compiled_xaml.rs`) calls the typed functions of the declared
+# members, which exist with this feature (docs/porting/xaml-compiler/HANDOVER.md, section 7, "Cost";
+# `compiler-metadata`, what only the emitter reads, is a feature of the tests alone).
+spark-ui-base = { workspace = true, features = ["markup-functions"] }
+spark-ui-controls = { workspace = true }
+# The managed dialogs, whose control themes are part of the theme (as the upstream project reference).
+spark-ui-dialogs = { workspace = true }
+spark-ui-markup-xaml = { workspace = true }
+
+[build-dependencies]
+# The build script compiles the documents of the theme against the type models (`build.rs`): the
+# compiler, which reads the types from the scan of the sources of this crate and from the models the
+# crates it is built on export.
+spark-ui-build = { workspace = true }
+
+[dev-dependencies]
+spark-ui-media-video-controls.workspace = true
+spark-ui-media-camera-controls.workspace = true
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+# The theme is loaded from its compiled markup (`compiled_xaml.rs`); the run-time XAML loader and
+# its emitter generate that file and check it (`tests/compiled_xaml_tests.rs`), and the tests load
+# documents at run time.
+spark-ui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
+# The example starts a desktop application with a theme (the role of a sample application,
+# which references the desktop package and the themes; no library references another). By path
+# and without a version, so that Cargo leaves it out of the package: the desktop package depends
+# on the platform backends, and one of them has this theme as an optional dependency of its
+# example, which with a version here is a cycle among the published crates (docs/release.md, 1.3).
+spark-ui-desktop = { path = "../SparkUI.Desktop" }
+spark-ui-themes-fluent = { workspace = true }
+
+[[example]]
+name = "themed_window"
+path = "examples/themed_window.rs"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

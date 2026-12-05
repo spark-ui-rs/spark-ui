@@ -1,0 +1,12 @@
+<!-- Consumer test template only; the original complete root theme remains pending. -->
+<d:RootDockControl xmlns="https://github.com/spark-ui-rs"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:dc="using:SparkDock.Controls.DeferredContentControl"
+                   xmlns:d="using:SparkDock.UI.Controls"
+                   x:DataType="d:RootDockControl" x:CompileBindings="True">
+  <d:RootDockControl.Template>
+    <ControlTemplate x:DataType="d:RootDockControl">
+      <dc:DeferredContentControl Name="PART_MainContent" Background="Transparent" />
+    </ControlTemplate>
+  </d:RootDockControl.Template>
+</d:RootDockControl>

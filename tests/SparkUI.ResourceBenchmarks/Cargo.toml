@@ -1,0 +1,30 @@
+[package]
+name = "spark-ui-resource-benchmarks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+autotests = false
+
+[[bin]]
+name = "spark-ui-resource-benchmarks"
+path = "program.rs"
+# A measurement program without unit tests: the workspace test run does not build it as a test.
+test = false
+
+[[bin]]
+name = "spark-ui-selector-benchmarks"
+path = "selectors.rs"
+test = false
+
+[features]
+count-allocations = []
+perf-counters = ["spark-ui-base/perf-counters"]
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+spark-ui-themes-winui.workspace = true
+serde_json.workspace = true

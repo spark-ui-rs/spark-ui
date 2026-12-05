@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+exclude = ["vendor/spark-ui-native", "vendor/spark-ui-controls", "vendor/spark-ui-build-scan", "vendor/spark-ui-base", "vendor/spark-ui-markup-xaml", "vendor/spark-ui-markup-xaml-loader", "vendor/spark-ui-build"]
+members = ["src/Dock/SparkDock.Serializer.SystemTextJson.ReactiveUI", "src/Dock/SparkDock.Serializer.SystemTextJson.Generators.Rust", "tests/Dock/SparkDock.Serializer.Generated.Tests", "src/Dock/SparkDock.Serializer.SystemTextJson.Generators", "src/Dock/SparkDock.Serializer.SystemTextJson", "src/Dock/SparkDock.Controls.Recycling.Model.UI", "src/Dock/SparkDock.Runtime", "src/Dock/SparkDock.Model.UI", "src/Dock/SparkDock.Model.ReactiveUI.UI", "src/Dock/SparkDock.MarkupExtension", "src/Dock/SparkDock.UI.Diagnostics", "src/Dock/SparkDock.UI.Themes.Browser", "src/Dock/SparkDock.UI.Themes.Simple", "samples/Dock/SparkDockReactiveUISample", "tests/Dock/SparkDock.Settings.Markup.Tests", "src/Dock/SparkDock.Settings", "src/Dock/SparkDock.Controls.DeferredContentControl", "src/Dock/SparkDock.Model", "src/Dock/SparkDock.Model.ReactiveUI", "src/Dock/SparkDock.Model.ReactiveUI.Services", "src/Dock/SparkDock.Controls.Recycling.Model", "src/Dock/SparkDock.Controls.Recycling", "src/Dock/SparkDock.Model.ReactiveUI.Services.UI", "src/Dock/SparkDock.Controls.ProportionalStackPanel", "tests/Dock/SparkDock.Markup.Tests", "src/Dock/SparkDock.UI", "src/Dock/SparkDock.UI.Themes.Fluent"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+
+# Generated markup produces large incremental caches during a full port.
+# Keep normal debug/test semantics while bounding rebuildable disk usage.
+[profile.dev]
+incremental = false
+
+[profile.test]
+incremental = false
+# Keep source locations while bounding large native UI test harnesses.
+debug = "line-tables-only"
+
+[workspace.dependencies]
+serde = "1.0"
+serde_json = { version = "1.0", features = ["raw_value"] }
+sparkdock-controls-recycling-model-ui = { path = "src/Dock/SparkDock.Controls.Recycling.Model.UI", version = "0.1.0" }
+sparkdock-runtime = { path = "src/Dock/SparkDock.Runtime", version = "0.1.0" }
+sparkdock-model-ui = { path = "src/Dock/SparkDock.Model.UI", version = "0.1.0" }
+sparkdock-settings = { path = "src/Dock/SparkDock.Settings", version = "0.1.0" }
+bitflags = "2.10"
+ryu = "1.0"
+spark-ui-system = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-reactive = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-reactiveui = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-splat = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-base = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-controls = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-desktop = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-reactiveui-controls = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-headless = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-themes-fluent = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-themes-simple = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-fonts-inter = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-build-scan = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-build = { git = "https://github.com/spark-ui-rs/spark-ui" }
+spark-ui-markup-xaml = { git = "https://github.com/spark-ui-rs/spark-ui" }
+sparkdock-model = { path = "src/Dock/SparkDock.Model", version = "0.1.0" }
+sparkdock-controls-recycling-model = { path = "src/Dock/SparkDock.Controls.Recycling.Model", version = "0.1.0" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[patch.crates-io]
+spark-ui-build-scan = { path = "vendor/spark-ui-build-scan" }
+spark-ui-base = { path = "vendor/spark-ui-base" }
+spark-ui-markup-xaml = { path = "vendor/spark-ui-markup-xaml" }
+spark-ui-markup-xaml-loader = { path = "vendor/spark-ui-markup-xaml-loader" }
+spark-ui-build = { path = "vendor/spark-ui-build" }
+spark-ui-controls = { path = "vendor/spark-ui-controls" }
+spark-ui-native = { path = "vendor/spark-ui-native" }

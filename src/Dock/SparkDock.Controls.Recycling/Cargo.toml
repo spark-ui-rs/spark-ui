@@ -1,0 +1,34 @@
+[package]
+name = "sparkdock-controls-recycling"
+description = "Native content control recycling for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_controls_recycling_metadata"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkdock-controls-recycling-model-ui.workspace = true
+sparkdock-runtime.workspace = true
+sparkdock-controls-recycling-model.workspace = true
+spark-ui-system.workspace = true
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+
+[dev-dependencies]
+# The unit tests look types up by name, which needs the tables of types (`type-tables`): without it,
+# testing this crate alone registers none of them.
+spark-ui-base = { workspace = true, features = ["type-tables"] }
+spark-ui-headless = { workspace = true, features = ["testing"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

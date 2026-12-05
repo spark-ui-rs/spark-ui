@@ -1,0 +1,412 @@
+#include "common.h"
+#include "SpkString.h"
+
+@interface CocoaThemeObserver : NSObject
+-(id)initWithCallback:(ISpkActionCallback *)callback;
+@end
+
+@interface CocoaLocaleObserver : NSObject
+-(id)initWithCallback:(ISpkActionCallback *)callback;
+-(void)localeDidChange:(NSNotification *)notification;
+@end
+
+@interface CocoaAccessibilityObserver : NSObject
+-(id)initWithCallback:(ISpkActionCallback *)callback;
+-(void)accessibilityOptionsDidChange:(NSNotification *)notification;
+-(void)invalidate;
+@end
+
+@interface CocoaPowerObserver : NSObject
+-(id)initWithCallback:(ISpkActionCallback *)callback;
+-(void)powerStateDidChange:(NSNotification *)notification;
+-(void)invalidate;
+@end
+
+// Keep ISpkPlatformSettings' original vtable intact. New runtimes discover the
+// optional interface with QueryInterface and can still load an older native lib.
+class PlatformSettings : public ComObject,
+                         public virtual ISpkPlatformSettings,
+                         public virtual ISpkAccessibilitySettings,
+                         public virtual ISpkPowerSettings,
+                         public virtual ISpkContrastSettings
+{
+    CocoaThemeObserver* observer = nil;
+    CocoaLocaleObserver* localeObserver = nil;
+    CocoaAccessibilityObserver* accessibilityObserver = nil;
+    CocoaPowerObserver* powerObserver = nil;
+
+    BEGIN_INTERFACE_MAP()
+    INTERFACE_MAP_ENTRY(ISpkPlatformSettings, IID_ISpkPlatformSettings)
+    INTERFACE_MAP_ENTRY(ISpkAccessibilitySettings, IID_ISpkAccessibilitySettings)
+    INTERFACE_MAP_ENTRY(ISpkPowerSettings, IID_ISpkPowerSettings)
+    INTERFACE_MAP_ENTRY(ISpkContrastSettings, IID_ISpkContrastSettings)
+    END_INTERFACE_MAP()
+
+public:
+    FORWARD_IUNKNOWN()
+
+    virtual ~PlatformSettings()
+    {
+        RegisterColorsChange(nullptr);
+        RegisterLanguageChange(nullptr);
+        RegisterAccessibilityChange(nullptr);
+        RegisterPowerChange(nullptr);
+    }
+
+    virtual SpkPlatformThemeVariant GetPlatformTheme() override
+    {
+        @autoreleasepool
+        {
+            if (@available(macOS 10.14, *))
+            {
+                if (NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameAqua
+                    || NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameVibrantLight) {
+                    return SpkPlatformThemeVariant::Light;
+                } else if (NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameDarkAqua
+                    || NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameVibrantDark) {
+                    return SpkPlatformThemeVariant::Dark;
+                } else if (NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameAccessibilityHighContrastAqua
+                    || NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameAccessibilityHighContrastVibrantLight) {
+                    return SpkPlatformThemeVariant::HighContrastLight;
+                } else if (NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameAccessibilityHighContrastDarkAqua
+                    || NSApplication.sharedApplication.effectiveAppearance.name == NSAppearanceNameAccessibilityHighContrastVibrantDark) {
+                    return SpkPlatformThemeVariant::HighContrastDark;
+                }
+            }
+            return SpkPlatformThemeVariant::Light;
+        }
+    }
+    
+    virtual unsigned int GetAccentColor() override
+    {
+        @autoreleasepool
+        {
+            if (@available(macOS 11.0, *))
+            {
+                __block NSColor* color;
+                [[NSApp effectiveAppearance] performAsCurrentDrawingAppearance:^{
+                    color = [[NSColor controlAccentColor] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+                }];
+                return to_argb(color);
+            }
+            else if (@available(macOS 10.14, *))
+            {
+                auto previousAppearance = NSAppearance.currentAppearance;
+                NSAppearance.currentAppearance = [NSApp effectiveAppearance];
+                auto color = [[NSColor controlAccentColor] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+                NSAppearance.currentAppearance = previousAppearance;
+                return to_argb(color);
+            }
+            else
+            {
+                return 0;
+            }
+        }
+    }
+    
+    virtual void RegisterColorsChange(ISpkActionCallback *callback) override
+    {
+        if (@available(macOS 10.14, *))
+        {
+            if (observer != nil)
+            {
+                [[NSApplication sharedApplication] removeObserver:observer forKeyPath:@"effectiveAppearance"];
+                observer = nil;
+            }
+            if (callback != nullptr)
+            {
+                observer = [[CocoaThemeObserver alloc] initWithCallback: callback];
+                [[NSApplication sharedApplication] addObserver:observer forKeyPath:@"effectiveAppearance" options:NSKeyValueObservingOptionNew context:nil];
+            }
+        }
+    }
+
+    virtual HRESULT GetPreferredLanguage(ISpkString** ret) override
+    {
+        @autoreleasepool
+        {
+            if (ret == nullptr)
+                return E_POINTER;
+
+            auto language = [[NSLocale preferredLanguages] firstObject];
+            *ret = language == nil ? nullptr : CreateSpkString(language);
+            return S_OK;
+        }
+    }
+
+    virtual void RegisterLanguageChange(ISpkActionCallback *callback) override
+    {
+        if (localeObserver != nil)
+        {
+            [[NSNotificationCenter defaultCenter] removeObserver:localeObserver];
+            localeObserver = nil;
+        }
+        if (callback != nullptr)
+        {
+            localeObserver = [[CocoaLocaleObserver alloc] initWithCallback: callback];
+            [[NSNotificationCenter defaultCenter] addObserver:localeObserver
+                                                     selector:@selector(localeDidChange:)
+                                                         name:NSCurrentLocaleDidChangeNotification
+                                                       object:nil];
+        }
+    }
+
+    virtual bool GetReduceMotion() override
+    {
+        return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
+    }
+
+    virtual bool GetReduceTransparency() override
+    {
+        return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
+    }
+
+    virtual void RegisterAccessibilityChange(ISpkActionCallback *callback) override
+    {
+        auto center = NSWorkspace.sharedWorkspace.notificationCenter;
+        if (accessibilityObserver != nil)
+        {
+            [accessibilityObserver invalidate];
+            [center removeObserver:accessibilityObserver];
+            accessibilityObserver = nil;
+        }
+        if (callback != nullptr)
+        {
+            accessibilityObserver = [[CocoaAccessibilityObserver alloc] initWithCallback:callback];
+            [center addObserver:accessibilityObserver
+                       selector:@selector(accessibilityOptionsDidChange:)
+                           name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
+                         object:nil];
+        }
+    }
+    
+    virtual bool GetLowPowerMode() override
+    {
+        if (@available(macOS 12.0, *))
+        {
+            return NSProcessInfo.processInfo.isLowPowerModeEnabled;
+        }
+        return false;
+    }
+
+    virtual void RegisterPowerChange(ISpkActionCallback *callback) override
+    {
+        auto center = NSNotificationCenter.defaultCenter;
+        if (powerObserver != nil)
+        {
+            [powerObserver invalidate];
+            [center removeObserver:powerObserver];
+            powerObserver = nil;
+        }
+        if (callback != nullptr)
+        {
+            if (@available(macOS 12.0, *))
+            {
+                powerObserver = [[CocoaPowerObserver alloc] initWithCallback:callback];
+                [center addObserver:powerObserver
+                           selector:@selector(powerStateDidChange:)
+                               name:NSProcessInfoPowerStateDidChangeNotification
+                             object:nil];
+            }
+        }
+    }
+
+    virtual bool GetIncreaseContrast() override
+    {
+        return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
+    }
+
+    // The system colours the WinUI theme takes as its high contrast colours (#560), resolved
+    // under the effective appearance of the application, which "Increase contrast" changes.
+    virtual unsigned int GetSystemColor(int index) override
+    {
+        @autoreleasepool
+        {
+            NSColor* (^colorOf)(void) = ^NSColor* {
+                switch (index)
+                {
+                    case 0: return [NSColor windowBackgroundColor];
+                    case 1: return [NSColor labelColor];
+                    case 2: return [NSColor controlColor];
+                    case 3: return [NSColor controlTextColor];
+                    case 4:
+                        if (@available(macOS 10.14, *))
+                        {
+                            return [NSColor selectedContentBackgroundColor];
+                        }
+                        return [NSColor alternateSelectedControlColor];
+                    case 5: return [NSColor alternateSelectedControlTextColor];
+                    case 6: return [NSColor linkColor];
+                    case 7: return [NSColor disabledControlTextColor];
+                    default: return nil;
+                }
+            };
+            __block NSColor* color = nil;
+            if (@available(macOS 11.0, *))
+            {
+                [[NSApp effectiveAppearance] performAsCurrentDrawingAppearance:^{
+                    color = [colorOf() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+                }];
+            }
+            else if (@available(macOS 10.14, *))
+            {
+                auto previousAppearance = NSAppearance.currentAppearance;
+                NSAppearance.currentAppearance = [NSApp effectiveAppearance];
+                color = [colorOf() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+                NSAppearance.currentAppearance = previousAppearance;
+            }
+            else
+            {
+                color = [colorOf() colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+            }
+            return color == nil ? 0 : to_argb(color);
+        }
+    }
+
+private:
+    unsigned int to_argb(NSColor* color)
+    {
+        const CGFloat* components = CGColorGetComponents(color.CGColor);
+        unsigned int alpha = static_cast<unsigned int>(CGColorGetAlpha(color.CGColor) * 0xFF);
+        unsigned int red = static_cast<unsigned int>(components[0] * 0xFF);
+        unsigned int green = static_cast<unsigned int>(components[1] * 0xFF);
+        unsigned int blue = static_cast<unsigned int>(components[2] * 0xFF);
+        return (alpha << 24) + (red << 16) + (green << 8) + blue;
+    }
+};
+
+@implementation CocoaThemeObserver
+{
+    ComPtr<ISpkActionCallback> _callback;
+}
+- (id) initWithCallback:(ISpkActionCallback *)callback{
+    self = [super init];
+    if (self) {
+        _callback = callback;
+    }
+    return self;
+}
+
+/*- (void)didChangeValueForKey:(NSString *)key {
+    if([key isEqualToString:@"effectiveAppearance"]) {
+        _callback->Run();
+    }
+    else {
+        [super didChangeValueForKey:key];
+    }
+}*/
+
+- (void)observeValueForKeyPath:(NSString *)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary *)change
+                       context:(void *)context {
+    if([keyPath isEqualToString:@"effectiveAppearance"]) {
+        auto callback = _callback;
+        callback->Run();
+    } else {
+        [super observeValueForKeyPath:keyPath
+                             ofObject:object
+                               change:change
+                              context:context];
+    }
+}
+@end
+
+@implementation CocoaLocaleObserver
+{
+    ComPtr<ISpkActionCallback> _callback;
+}
+- (id) initWithCallback:(ISpkActionCallback *)callback {
+    self = [super init];
+    if (self) {
+        _callback = callback;
+    }
+    return self;
+}
+
+- (void)localeDidChange:(NSNotification *)notification {
+    auto callback = _callback;
+    callback->Run();
+}
+@end
+
+@implementation CocoaAccessibilityObserver
+{
+    ComPtr<ISpkActionCallback> _callback;
+}
+
+- (id)initWithCallback:(ISpkActionCallback *)callback {
+    self = [super init];
+    if (self) {
+        _callback = callback;
+    }
+    return self;
+}
+
+- (void)invalidate {
+    _callback = nullptr;
+}
+
+- (void)invokeCallback {
+    // A subscriber can dispose the settings during the call. Keep the COM
+    // callback alive even when unregistration clears the observer's field.
+    auto callback = _callback;
+    if (callback != nullptr) {
+        callback->Run();
+    }
+}
+
+- (void)accessibilityOptionsDidChange:(NSNotification *)notification {
+    // Rust platform settings and their subscribers belong to the UI thread.
+    // Capture the observer, not a Rust Rc, when a notification arrives elsewhere.
+    if ([NSThread isMainThread]) {
+        [self invokeCallback];
+    } else {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self invokeCallback];
+        });
+    }
+}
+@end
+
+@implementation CocoaPowerObserver
+{
+    ComPtr<ISpkActionCallback> _callback;
+}
+
+- (id)initWithCallback:(ISpkActionCallback *)callback {
+    self = [super init];
+    if (self) {
+        _callback = callback;
+    }
+    return self;
+}
+
+- (void)invalidate {
+    _callback = nullptr;
+}
+
+- (void)invokeCallback {
+    // Keep the COM callback alive even when a subscriber unregisters during the call.
+    auto callback = _callback;
+    if (callback != nullptr) {
+        callback->Run();
+    }
+}
+
+// The power state notification is posted on any thread: the callback runs on the main thread.
+- (void)powerStateDidChange:(NSNotification *)notification {
+    if ([NSThread isMainThread]) {
+        [self invokeCallback];
+    } else {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self invokeCallback];
+        });
+    }
+}
+@end
+
+extern ISpkPlatformSettings* CreatePlatformSettings()
+{
+    return new PlatformSettings();
+}

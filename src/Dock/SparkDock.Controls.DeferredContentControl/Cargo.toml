@@ -1,0 +1,28 @@
+[package]
+name = "sparkdock-controls-deferred-content-control"
+description = "Native deferred content presentation for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_controls_deferred_content_control_metadata"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+
+[dev-dependencies]
+spark-ui-themes-fluent.workspace = true
+spark-ui-headless = { workspace = true, features = ["testing"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

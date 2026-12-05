@@ -1,0 +1,30 @@
+[package]
+publish = false
+name = "spark-ui-mcp"
+description = "Opt-in application inspection MCP server for spark-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+serde_json = "1"
+spark-ui-base.workspace = true
+spark-ui-inspect.workspace = true
+filedescriptor = "0.8"
+getrandom.workspace = true
+
+[dev-dependencies]
+spark-ui-controls = { workspace = true, features = ["testing"] }
+spark-ui-base = { workspace = true, features = ["testing"] }
+
+[package.metadata.release]
+group = "tools"

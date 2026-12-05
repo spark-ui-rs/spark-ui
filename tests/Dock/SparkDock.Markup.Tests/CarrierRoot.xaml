@@ -1,0 +1,2 @@
+<t:Carrier xmlns="https://github.com/spark-ui-rs"
+           xmlns:t="using:SparkDock.Markup.Tests.Carriers" CanClose="False" />

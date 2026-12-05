@@ -1,0 +1,609 @@
+# Upstream tests that the port has under another name (`[[alias]]`), and upstream tests that are not ported
+# for a stated reason (`[[waive]]`). Read by scripts/port-status/test_gaps.py and tests_audit.py; the format is
+# described at the top of test_gaps.py. One section per upstream test project; every entry names its project and applies to that project only,
+# and only to a test that is not present by name. A waived test is listed with its reason in the output of the
+# project and is not counted as missing.
+#
+# The rule of the port is upstream's test names. An alias is for a name that cannot be kept: one upstream theory
+# that became several tests, two upstream files with a test of the same name that share one Rust file, or a
+# member that the port names differently because it is a different member. A waiver is for a test that cannot be
+# expressed or whose subject the port does not have by decision. A test whose subject is not ported yet, or
+# which needs a crate other than the one its upstream file belongs to, is NOT waived: it stays in the count of
+# missing tests.
+
+# === Avalonia.Base.UnitTests ==================================================================================
+
+# --- Aliases --------------------------------------------------------------------------------------------------
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/Fonts/Tables/DecyclerTests.cs"
+test = "Constructor_Throws_When_MaxDepth_Is_Less_Than_One"
+rust = ["constructor_throws_when_max_depth_is_zero", "constructor_throws_when_max_depth_is_minus_one", "constructor_throws_when_max_depth_is_min_value"]
+reason = "one theory, three tests: one per row"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/Fonts/TestInfrastructure/SyntheticFontTests.cs"
+test = "ToPlatformTypeface_Snapshots_The_Tables_At_Call_Time"
+rust = ["to_font_memory_snapshots_the_tables_at_call_time"]
+reason = "the synthetic font of the port hands out a font memory (`to_font_memory`) where upstream's hands out a platform typeface"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/TextFormatting/FormattingBufferHelperTests.cs"
+test = "Should_Keep_Small_Buffer_Stack"
+rust = ["should_keep_small_buffer_list"]
+reason = "a stack is a `Vec` in the port: `ClearThenResetIfTooLarge(Stack<T>)` is the list overload"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/TextFormatting/FormattingBufferHelperTests.cs"
+test = "Should_Reset_Large_Buffer_Stack"
+rust = ["should_reset_large_buffer_list"]
+reason = "a stack is a `Vec` in the port: `ClearThenResetIfTooLarge(Stack<T>)` is the list overload"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StyleTests.cs"
+test = "Should_Set_Owner_On_Assigned_Resources"
+rust = ["style_should_set_owner_on_assigned_resources"]
+reason = "StyleTests.cs and StylesTests.cs have tests of the same name and share styling/style_tests.rs: prefixed with the class"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StyleTests.cs"
+test = "Should_Set_Owner_On_Assigned_Resources_2"
+rust = ["style_should_set_owner_on_assigned_resources_2"]
+reason = "StyleTests.cs and StylesTests.cs have tests of the same name and share styling/style_tests.rs: prefixed with the class"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StylesTests.cs"
+test = "Should_Set_Owner_On_Assigned_Resources"
+rust = ["styles_should_set_owner_on_assigned_resources"]
+reason = "StyleTests.cs and StylesTests.cs have tests of the same name and share styling/style_tests.rs: prefixed with the class"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StylesTests.cs"
+test = "Should_Set_Owner_On_Assigned_Resources_2"
+rust = ["styles_should_set_owner_on_assigned_resources_2"]
+reason = "StyleTests.cs and StylesTests.cs have tests of the same name and share styling/style_tests.rs: prefixed with the class"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StylesTests.cs"
+test = "Should_Set_Owner_On_Child_Style"
+rust = ["styles_should_set_owner_on_child_style"]
+reason = "prefixed with the class, as the other tests of StylesTests.cs in styling/style_tests.rs"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StylesTests.cs"
+test = "Should_Set_Owner_On_Child_Style_2"
+rust = ["styles_should_set_owner_on_child_style_2"]
+reason = "prefixed with the class, as the other tests of StylesTests.cs in styling/style_tests.rs"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StylesTests.cs"
+test = "Finds_Resource_In_Merged_Dictionary"
+rust = ["styles_finds_resource_in_merged_dictionary"]
+reason = "prefixed with the class, as the other tests of StylesTests.cs in styling/style_tests.rs"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Animation/StyleAnimationTests.cs"
+test = "Application_ControlTheme_Applies_Animation"
+rust = ["control_theme_applies_animation"]
+reason = "the control theme is in the resources of the root: the application class is in the controls crate"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Animation/StyleAnimationTests.cs"
+test = "Application_ControlTheme_Applies_Animation_With_Bound_KeyFrame_Values"
+rust = ["control_theme_applies_animation_with_bound_key_frame_values"]
+reason = "the control theme is in the resources of the root: the application class is in the controls crate"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Input/PointerOverTests.cs"
+test = "TouchMove_Should_Not_Set_IsPointerOver"
+rust = ["touch_move_should_not_set_is_pointer_over_and_cancel_disposes_pointer"]
+reason = "one Rust test continues with the cancellation of the touch"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/PenTests.cs"
+test = "Brush_Is_Added_To_The_Same_Compositor"
+rust = ["pen_brush_is_added_to_the_same_compositor"]
+reason = "rendering/composition/drawing/render_resource_tests.rs holds the render resource tests of the brushes, the pen, the geometries and the transforms, which share the helper of that file: the ones of the pen are prefixed with the class"
+
+# --- Waivers --------------------------------------------------------------------------------------------------
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "SourceGenerators/*"
+reason = "tests of a C# source generator (the cross-thread proxy generator), which the port does not have"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Data/Core/Parsers/BindingExpressionVisitorTests.cs"
+reason = "LINQ expression trees have no counterpart: binding paths are built with the path builder (docs/porting/xaml.md, 3.6.1)"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Data/Core/Plugins/DataAnnotationsValidationPluginTests.cs"
+reason = "System.ComponentModel.DataAnnotations has no counterpart"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Data/Core/BindingExpressionTests.DataValidation.cs"
+test = "*DataAnnotation*"
+reason = "System.ComponentModel.DataAnnotations has no counterpart"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Data/ReflectionClrPropertyInfoTests.cs"
+reason = "compiles accessors from reflected property information: the port has no reflection; property accessors are declared (markup metadata)"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "AvaloniaObjectTests_Threading.cs"
+reason = "an object cannot be reached from another thread (`Ref<T>` is not `Send`): the access the tests expect to throw does not compile"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "AvaloniaObjectTests_*.cs"
+test = "*Executes_On_UI*Thread"
+reason = "an observable bound to a property cannot produce a value on another thread (observers are not `Send`)"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/FontManagerTests.cs"
+test = "TryGetGlyphTypeface_Should_Be_Thread_Safe_For_Embedded_Fonts"
+reason = "the font manager is bound to its thread (`Rc`): it cannot be called from several threads"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "DispatcherExecutionContextTests.cs"
+reason = "the .NET execution context and the culture of a thread flowing into dispatcher operations have no counterpart"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "DispatcherTests.cs"
+test = "MediaContextRenderScheduling*ExecutionContext*"
+reason = "the .NET execution context has no counterpart"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "AvaloniaObjectTests_Binding.cs"
+test = "TwoWay_*Should_Not_Update_Source_When_*"
+reason = "skipped upstream (\"Will need changes to binding internals in order to pass\")"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "AssetLoaderTests.cs"
+test = "AssemblyName_With_Non_ASCII_Should_Load_Avares"
+reason = "skipped upstream (\"RegisterResUriParsers breaks this test\")"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/StyleTests.cs"
+test = "Nested_Style_Without_Nesting_Operator_Throws"
+reason = "skipped upstream (\"TODO\")"
+
+# Null arguments: a reference cannot be null in the port, so the argument check has nothing to check.
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "AvaloniaPropertyTests.cs"
+test = "Property_Equals_Should_Handle_Null"
+reason = "null argument: a property reference cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Collections/AvaloniaDictionaryTests.cs"
+test = "Constructor_Should_Throw_ArgumentNullException_When_Collection_Is_Null"
+reason = "null argument: the collection cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Collections/AvaloniaListTests.cs"
+test = "*_With_Null_Should_Throw_Exception"
+reason = "null argument: the items cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Collections/AvaloniaListTests.cs"
+test = "Can_CopyTo_Array_Of_Base_Type"
+reason = "array covariance (copying strings into an array of objects) has no counterpart"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/ResourceDictionaryTests.cs"
+test = "Cannot_Add_Null_Key"
+reason = "null argument: a resource key cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Input/DataFormatTests.cs"
+test = "CreateInProcessFormat_Throws_On_Null_Identifier"
+reason = "null argument: the identifier cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/ColorTests.cs"
+test = "Parse_Throws_ArgumentNullException_For_Null_Input"
+reason = "null argument: the text cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/Fonts/FamilyNameCollectionTests.cs"
+test = "Exception_Should_Be_Thrown_If_Names_Is_Null"
+reason = "null argument: the names cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/Fonts/FontFamilyKeyTests.cs"
+test = "Exception_Should_Be_Thrown_If_Source_Is_Null"
+reason = "null argument: the source cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/NormalizedVariationPositionTests.cs"
+test = "FromCoordinates_Dictionary_Throws_On_Null"
+reason = "null argument: the coordinates cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Utilities/ObjectPoolTests.cs"
+test = "Constructor_Throws_When_Factory_Is_Null"
+reason = "null argument: the factory cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Utilities/ObjectPoolTests.cs"
+test = "Return_Ignores_Null"
+reason = "null argument: an item cannot be null"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Utilities/StringSplitterTests.cs"
+test = "SplitRespectingBrackets_WithoutBrackets_NullReturnsEmptyArray"
+reason = "null argument: the input cannot be null"
+
+# Members that exist only in the managed form of a type.
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/NormalizedVariationPositionTests.cs"
+test = "Coordinates_Property_Returns_Empty_Not_Default_For_Default_Struct"
+reason = "an immutable array has no uninitialised state in the port: the coordinates of the default position are an empty slice"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/NormalizedVariationPositionTests.cs"
+test = "Equality_With_Boxed_Object"
+reason = "`Equals(object)` has no counterpart: equality is `PartialEq` between positions"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/Fonts/FontCollectionKeyTests.cs"
+test = "Non_Generic_CompareTo_*"
+reason = "the non-generic `IComparable.CompareTo(object)` has no counterpart: keys are compared with `Ord`"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Media/Fonts/UnmanagedFontMemoryTests.cs"
+test = "Pin_IncrementsPinCount_And_Dispose_Throws_WhenPinned"
+reason = "memory is not pinned in the port: a table served by the font memory is a counted reference that stays valid after dispose"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Data/Core/BindingExpressionTests.Property.cs"
+test = "Should_Get_Simple_Property_From_Base_Class"
+reason = "model types have no inheritance: there is no inherited member to look up"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Data/Core/BindingExpressionTests.Property.cs"
+test = "Should_Not_Throw_Exception_On_Duplicate_Properties"
+reason = "model types have no inheritance: a member cannot hide another"
+
+# Names that several upstream tests share, which the port has under a name of its own (found when the count
+# began to ask for as many functions as upstream has tests of a name).
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/SelectorTests_NthLastChild.cs"
+test = "Nth_Child_Match_Control_In_Panel"
+rust = "nth_last_child_match_control_in_panel"
+reason = "SelectorTests_NthChild.cs and SelectorTests_NthLastChild.cs have tests of the same name and share styling/selector_tests.rs: named after the selector"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/SelectorTests_NthLastChild.cs"
+test = "Nth_Child_Match_Control_In_Panel_With_Offset"
+rust = "nth_last_child_match_control_in_panel_with_offset"
+reason = "SelectorTests_NthChild.cs and SelectorTests_NthLastChild.cs have tests of the same name and share styling/selector_tests.rs: named after the selector"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Styling/SelectorTests_NthLastChild.cs"
+test = "Nth_Child_Match_Control_In_Panel_With_Negative_Offset"
+rust = "nth_last_child_match_control_in_panel_with_negative_offset"
+reason = "SelectorTests_NthChild.cs and SelectorTests_NthLastChild.cs have tests of the same name and share styling/selector_tests.rs: named after the selector"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "AvaloniaObjectTests_Direct.cs"
+test = "BindingError_With_FallbackValue_Causes_Target_Update"
+rust = "binding_error_with_fallback_value_causes_target_update_2"
+reason = "the file has `Binding_Error_With_FallbackValue_Causes_Target_Update` too, which is the same name in snake case: the second one carries a number"
+
+[[alias]]
+project = "Avalonia.Base.UnitTests"
+file = "Animation/SpringTests.cs"
+test = "SplineEasing_Can_Be_Mutated"
+rust = "spring_easing_can_be_mutated"
+reason = "the test is of `SpringEasing`; upstream's name is the name of the test of KeySplineTests.cs, which the port has as well"
+
+# Types the port does not have by decision (docs/porting/tracking/Avalonia.Base.md).
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Utilities/AvaloniaResourcesIndexTests.cs"
+reason = "the reader and writer of the index of the one manifest resource into which upstream's build task packs the assets of an assembly: a crate of the port registers each embedded asset as a pair of path and bytes (platform/internal/asset_registry.rs), so there is no packed resource and no index to write or read"
+
+[[waive]]
+project = "Avalonia.Base.UnitTests"
+file = "Platform/SlicedStreamTests.cs"
+reason = "`SlicedStream` is a stream over one asset inside the packed manifest resource of an assembly: an embedded asset of the port is a `&'static [u8]` of its own, read through `AssetStream`, so there is nothing to slice"
+
+# === Avalonia.Controls.UnitTests ==============================================================================
+
+[[alias]]
+project = "Avalonia.Controls.UnitTests"
+file = "GridLengthTests.cs"
+test = "ToString_AllCulture_Should_Pass"
+rust = "to_string_should_pass"
+reason = "the test sets every culture as the current one and formats; the port has no current culture and formats invariantly, so the three rows are formatted once"
+
+[[waive]]
+project = "Avalonia.Controls.UnitTests"
+file = "NavigationPageTests.cs"
+tests = [
+    "InsertPage_NullPage_ThrowsArgumentNullException",
+    "InsertPage_NullBefore_ThrowsArgumentNullException",
+    "RemovePage_NullPage_ThrowsArgumentNullException",
+    "ReplaceAsync_NullPage_Throws",
+]
+reason = "the argument is a `Ref<Page>`, which cannot be null: the check of the argument has no counterpart"
+
+[[waive]]
+project = "Avalonia.Controls.UnitTests"
+file = "ConnectedAnimationTests.cs"
+tests = [
+    "GetForTopLevel_NullTopLevel_ThrowsArgumentNullException",
+    "PrepareToAnimate_NullKey_ThrowsArgumentNullException",
+    "PrepareToAnimate_NullSource_ThrowsArgumentNullException",
+]
+reason = "the arguments are references (`&TopLevel`, `&str`, `&Visual`), which cannot be null: the checks of the arguments have no counterpart"
+
+[[waive]]
+project = "Avalonia.Controls.UnitTests"
+file = "PanelTests.cs"
+test = "Adding_Null_Child_Should_Throw"
+reason = "the children of a panel are `Ref<Control>`, which cannot be null"
+
+[[waive]]
+project = "Avalonia.Controls.UnitTests"
+file = "Utils/SafeEnumerableHashSetTests.cs"
+reason = "`SafeEnumerableHashSet` is not ported: its one user, the listener set of `Classes`, is a `HandlerList` in the port (docs/porting/data/path-overrides.toml, `Utilities/SafeEnumerableHashSet.cs`), and the tests observe the inner set of the class"
+
+[[waive]]
+project = "Avalonia.Controls.UnitTests"
+file = "ItemsSourceViewTests.cs"
+test = "Cannot_Create_ItemsSourceView_With_Collection_That_Implements_INCC_But_Not_List"
+reason = "an items source of the port is an `Rc<dyn IItemsList>`: a collection that notifies but is not a list cannot be handed to `ItemsSourceView::get_or_create`"
+
+[[waive]]
+project = "Avalonia.Controls.UnitTests"
+file = "Selection/InternalSelectionModelTests.cs"
+test = "Does_Not_Accept_Fixed_Size_Items"
+reason = "`WritableSelectedItems` is an `Rc<SparkList<..>>`, which is never of a fixed size: an array cannot be assigned"
+
+[[waive]]
+project = "Avalonia.Controls.UnitTests"
+file = "Platform/ScreensTests.cs"
+test = "Should_Raise_Event_When_Screen_Changed_From_Another_Thread"
+reason = "the screens of the port are reference counted on the UI thread (`Rc`, not `Send`): a change cannot be pushed from another thread, a platform posts it to the dispatcher itself"
+
+# === Avalonia.Markup.UnitTests ================================================================================
+
+[[waive]]
+project = "Avalonia.Markup.UnitTests"
+file = "Data/BindingTests.cs"
+test = "Binding_Can_Resolve_Property_From_IReflectableType_Type"
+reason = "`IReflectableType` is custom reflection of .NET: an object that hands out a type of its own, whose properties the binding then reads. A property of a model of the port is a registered accessor of its type; there is no reflection an object could replace"
+
+[[waive]]
+project = "Avalonia.Markup.UnitTests"
+file = "Data/BindingTests.cs"
+test = "Binding_To_Types_Should_Work"
+reason = "binds to the `Name` of a `System.Type` object, a regression test of reflection over the runtime type of .NET: a type of the port (`TypeInfo`) is not a model with registered properties"
+
+# === Avalonia.Skia.UnitTests ==================================================================================
+
+[[waive]]
+project = "Avalonia.Skia.UnitTests"
+file = "Media/BitmapSaveTests.cs"
+test = "Save_With_Null_Options_Throws"
+reason = "the encoder options are a reference (`&dyn BitmapEncoderOptions`), which cannot be null"
+
+[[waive]]
+project = "Avalonia.Skia.UnitTests"
+file = "Media/BitmapSaveTests.cs"
+test = "Save_With_Invalid_Png_CompressionLevel_Throws"
+reason = "`CompressionLevel` is a closed enum: `(CompressionLevel)42` cannot be constructed"
+
+# === Avalonia.Build.Tasks.UnitTest ============================================================================
+
+[[waive]]
+project = "Avalonia.Build.Tasks.UnitTest"
+file = "CompileAvaloniaXamlTaskTest.cs"
+test = "Does_Not_Fail_When_Codebehind_Contains_DllImport"
+reason = "runs the MSBuild task that rewrites a compiled assembly (the compiled XAML is woven into its IL, which is then verified) on an assembly whose code-behind declares a P/Invoke. The build integration of the port emits Rust source from a build script: there is no assembly to rewrite and no IL to verify, and the compiler reads the code-behind only for its type declarations"
+
+# === Avalonia.RenderTests =====================================================================================
+
+[[waive]]
+project = "Avalonia.RenderTests"
+file = "Composition/OpenGlCompositionInteropTests.cs"
+tests = ["*"]
+reason = "every test runs on a compositor over the software OpenGL (one of them: Vulkan) of upstream's `MesaSoftwareRenderer`, a native llvmpipe library the upstream test project takes from a package, with the readback surfaces of its `Mesa` directory, and returns at once where that renderer is disabled. The port has no software OpenGL or Vulkan to load in its tests, and its Skia backend is built without an OpenGL back end on Apple platforms (Graphite on Metal), so a compositor over an OpenGL context has no render interface there."
+
+[[waive]]
+project = "Avalonia.RenderTests"
+file = "CrossTests/CrossGeometryTests.cs"
+test = "Should_Properly_CloseFigure"
+reason = "inside `#if !AVALONIA_SKIA` upstream (\"Skip the test for now\"): not compiled into the Skia render tests, which are the configuration the port has; its expected images are in `TestFiles/CrossTests/Media/Geometry`"
+
+[[waive]]
+project = "Avalonia.RenderTests"
+file = "Controls/ImageTests.cs"
+tests = ["Image_Stretch_None", "Image_Stretch_Fill", "Image_Stretch_Uniform", "Image_Stretch_UniformToFill"]
+reason = "its source image is not distributed with this repository"
+
+[[waive]]
+project = "Avalonia.RenderTests"
+file = "Media/ImageBrushTests.cs"
+tests = ["ImageBrush_Tile_Fill", "ImageBrush_Tile_UniformToFill", "ImageBrush_Tile_Small_Image", "ImageBrush_NoStretch_NoTile_Alignment_TopLeft", "ImageBrush_NoStretch_NoTile_Alignment_Center", "ImageBrush_NoStretch_NoTile_Alignment_BottomRight", "ImageBrush_Fill_NoTile", "ImageBrush_Uniform_NoTile", "ImageBrush_UniformToFill_NoTile", "ImageBrush_NoStretch_NoTile_BottomRightQuarterSource", "ImageBrush_NoStretch_NoTile_BottomRightQuarterDest", "ImageBrush_NoStretch_NoTile_BottomRightQuarterSource_BottomRightQuarterDest", "ImageBrush_NoStretch_Tile_BottomRightQuarterSource_CenterQuarterDest", "ImageBrush_NoStretch_FlipX_TopLeftDest", "ImageBrush_NoStretch_FlipY_TopLeftDest", "ImageBrush_NoStretch_FlipXY_TopLeftDest", "ImageBrush_Is_Properly_Mapped", "ImageBrush_Tile_Small_Image_With_Transform"]
+reason = "its source image is not distributed with this repository"
+
+[[waive]]
+project = "Avalonia.RenderTests"
+file = "Media/ImageDrawingTests.cs"
+tests = ["ImageDrawing_Fill", "ImageDrawing_Viewbox", "ImageDrawing_BottomRight"]
+reason = "its source image is not distributed with this repository"
+
+[[waive]]
+project = "Avalonia.RenderTests"
+file = "Media/VisualBrushTests.cs"
+tests = ["VisualBrush_NoStretch_NoTile_Alignment_TopLeft", "VisualBrush_NoStretch_NoTile_Alignment_Center", "VisualBrush_NoStretch_NoTile_Alignment_BottomRight", "VisualBrush_Fill_NoTile", "VisualBrush_Uniform_NoTile", "VisualBrush_UniformToFill_NoTile", "VisualBrush_NoStretch_NoTile_BottomRightQuarterSource", "VisualBrush_NoStretch_NoTile_BottomRightQuarterDest", "VisualBrush_NoStretch_NoTile_BottomRightQuarterSource_BottomRightQuarterDest", "VisualBrush_NoStretch_Tile_BottomRightQuarterSource_CenterQuarterDest", "VisualBrush_NoStretch_FlipX_TopLeftDest", "VisualBrush_NoStretch_FlipY_TopLeftDest", "VisualBrush_NoStretch_FlipXY_TopLeftDest", "VisualBrush_Is_Properly_Mapped"]
+reason = "its source image is not distributed with this repository"
+
+[[waive]]
+project = "Avalonia.RenderTests"
+file = "Media/BitmapTests.cs"
+tests = ["BitmapsShouldSupportTranscoders_Lenna"]
+reason = "its source image is not distributed with this repository"
+
+# === XamlParserTests (external/XamlX/tests, counted by tests_audit.py only) ===================================
+#
+# The run-time tests of the compiler library are ported in
+# src/Markup/SparkUI.Markup.Xaml.Loader/runtime/interpreter/tests, where several theories of one subject are one
+# test that runs each row.
+
+[[alias]]
+project = "XamlParserTests"
+file = "BasicCompilerTests.cs"
+test = "Compiler_Should_Compile_Simple_Xaml"
+rust = ["compiler_should_compile_simple_xaml_build", "compiler_should_compile_simple_xaml_populate"]
+reason = "the theory over building and populating is one test per row"
+
+[[alias]]
+project = "XamlParserTests"
+file = "ConvertersTests.cs"
+test = "Converters_Are_Operational2"
+rust = ["converters_are_operational"]
+reason = "its one row (`IntPropertyWithNegativeConverter`, 5 to -5) is the last assertion of the port of `Converters_Are_Operational`"
+
+[[alias]]
+project = "XamlParserTests"
+file = "DynamicSettersTests.cs"
+test = "Dynamic_Setter_With_Reference_Types_*"
+rust = ["dynamic_setter_with_reference_types"]
+reason = "the three arguments (null, typed 1, typed 2) of one pair of setters are one test"
+
+[[alias]]
+project = "XamlParserTests"
+file = "DynamicSettersTests.cs"
+test = "Dynamic_Setter_With_Value_Types_*"
+rust = ["dynamic_setter_with_value_types"]
+reason = "the three arguments of one pair of setters are one test"
+
+[[alias]]
+project = "XamlParserTests"
+file = "DynamicSettersTests.cs"
+test = "Dynamic_Setter_With_Nullable_Value_Types_*"
+rust = ["dynamic_setter_with_nullable_value_types"]
+reason = "the three arguments of one pair of setters are one test"
+
+[[alias]]
+project = "XamlParserTests"
+file = "DynamicSettersTests.cs"
+test = "Dynamic_Setter_With_Value_Type_And_Reference_Type_*"
+rust = ["dynamic_setter_with_value_type_and_reference_type"]
+reason = "the two arguments of one pair of setters are one test"
+
+[[alias]]
+project = "XamlParserTests"
+file = "DynamicSettersTests.cs"
+test = "Dynamic_Setter_With_Nullable_Value_Type_And_Reference_Type_*"
+rust = ["dynamic_setter_with_nullable_value_type_and_reference_type"]
+reason = "the three arguments of one pair of setters are one test"
+
+[[alias]]
+project = "XamlParserTests"
+file = "GenericTypeWithPropertyElement.cs"
+test = "GenericTypewithPropertyElementTest"
+rust = ["generic_type_with_property_element"]
+reason = "named after the file; upstream's method name repeats it with `Test`"
+
+[[alias]]
+project = "XamlParserTests"
+file = "IntrinsicsTests.cs"
+tests = ["Boolean_Extension_Can_Be_Set_To_*", "Boolean_Extension_Can_Be_Used_As_Markup_Ext"]
+rust = ["boolean_extension_can_be_set"]
+reason = "one test sets `x:True` and `x:False` to the object, bool and nullable bool properties and uses each as a markup extension"
+
+[[alias]]
+project = "XamlParserTests"
+file = "MarkupExtensionTests.cs"
+test = "Non_Boxed_Value_Type_Should_Be_Convertable_To_*"
+rust = ["non_boxed_value_type_should_be_convertable_to_nullable_and_object"]
+reason = "the two targets are one test"
+
+[[alias]]
+project = "XamlParserTests"
+file = "ServiceProviderTests.cs"
+test = "TypeDescriptor_Stubs_Are_Somewhat_Usable"
+rust = ["type_descriptor_context_is_the_context"]
+reason = "the context is the service provider, as upstream asserts; the members of .NET's `ITypeDescriptorContext` that upstream checks are stubs (`Instance`, `Container`, `PropertyDescriptor`, `OnComponentChanging`) do not exist in the port's context"
+
+[[waive]]
+project = "XamlParserTests"
+file = "DynamicSettersTests.cs"
+tests = ["Dynamic_Setter_For_Public_Property_Should_Be_Shared"]
+reason = "checks where the IL back end emits the method of a dynamic setter: a public static `<>XamlDynamicSetter_1` of the shared container type its `DynamicSetterContainerProvider` names, found by reflection over the emitted type. The port emits no methods for dynamic setters: the interpreter chooses the setter when it evaluates the assignment, and the Rust emitter writes the choice inline (`dynamic_assignment` of `rust_emitter/emitter.rs`); the choice itself is tested by the other dynamic setter tests"
+
+[[waive]]
+project = "XamlParserTests"
+file = "DynamicSettersTests.cs"
+tests = ["Dynamic_Setter_For_Non_Public_Property_Should_Be_Private"]
+reason = "inside `#if CECIL`: compiled only by the Cecil test project (not applicable), and it checks the visibility of the dynamic setter method the IL back end emits into the type of the document, which the port does not emit (as `Dynamic_Setter_For_Public_Property_Should_Be_Shared`)"
+
+[[waive]]
+project = "XamlParserTests"
+file = "DeferredContentTests.cs"
+tests = ["DeferredContent_Pointer_Should_Be_Transformed_When_Configured"]
+reason = "the IL back end hands the build method of deferred content to a customization whose first parameter is a function pointer or `IntPtr` as the address of the method (`ldftn`), not as a `Func<IServiceProvider, object>` delegate; the customizer of the test calls it through `delegate*`. The port has no function pointer type in its type systems: the interpreter hands the build as a closure (`DeferredContentFactory`) and the Rust emitter as a `fn` through `rt::defer`, and the customization of the framework (`DeferredTransformationFactoryV3`) takes a `DeferredContentBuilder` of either. The delegate form is tested by `DeferredContent_Delegate_Should_Be_Transformed_When_Configured`"
+
+[[waive]]
+project = "XamlParserTests"
+file = "UtilityTests.cs"
+tests = ["*"]
+reason = "the file is inside `#if GUILABS`: compiled only with the alternative parser `XamlX.Parser.GuiLabs` (`XmlNamespaces.GetPrefixFromName`), which is not ported"

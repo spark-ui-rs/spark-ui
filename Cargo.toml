@@ -1,37 +1,536 @@
 [workspace]
 resolver = "2"
+# Detachable native keyboard workspace, consumed through ordinary path dependencies; the
+# patched skia-bindings (external/rust-skia-bindings) is not a member either.
+# `benchmarks/comparison` holds the framework comparison's own spark-ui application (a submodule)
+# and a manifest that builds it from this checkout (benchmarks/comparison/README.md).
+exclude = ["components/SparkBoard", "external/rust-skia-bindings", "tests/SparkUI.Text.Comparison", "benchmarks/comparison"]
 members = [
-    "crates/spark-ui",
-    "crates/spark-ui-core",
-    "crates/spark-ui-vello",
-    "crates/spark-ui-winit",
-    "examples/transcript",
+    "external/XamlX/src/XamlX",
+    "samples/SparkStudio",
+    "samples/Dock/SparkDockReactiveUISample",
+    "samples/HotReload",
+    "samples/SampleBuild",
+    "samples/SampleSupport",
+    "samples/SampleTesting",
+    "src/Behaviors/SparkUI.Xaml.Behaviors.Animations",
+    "src/Behaviors/SparkUI.Xaml.Interactions",
+    "src/Behaviors/SparkUI.Xaml.Interactions.Custom",
+    "src/Behaviors/SparkUI.Xaml.Interactivity",
+    "src/Dock/SparkDock.Controls.DeferredContentControl",
+    "src/Dock/SparkDock.Controls.ProportionalStackPanel",
+    "src/Dock/SparkDock.Controls.Recycling",
+    "src/Dock/SparkDock.Controls.Recycling.Model",
+    "src/Dock/SparkDock.Controls.Recycling.Model.UI",
+    "src/Dock/SparkDock.UI",
+    "src/Dock/SparkDock.UI.Diagnostics",
+    "src/Dock/SparkDock.UI.Themes.Browser",
+    "src/Dock/SparkDock.UI.Themes.Fluent",
+    "src/Dock/SparkDock.UI.Themes.Simple",
+    "src/Dock/SparkDock.MarkupExtension",
+    "src/Dock/SparkDock.Model",
+    "src/Dock/SparkDock.Model.UI",
+    "src/Dock/SparkDock.Model.ReactiveUI",
+    "src/Dock/SparkDock.Model.ReactiveUI.UI",
+    "src/Dock/SparkDock.Model.ReactiveUI.Services",
+    "src/Dock/SparkDock.Model.ReactiveUI.Services.UI",
+    "src/Dock/SparkDock.Runtime",
+    "src/Dock/SparkDock.Serializer.SystemTextJson",
+    "src/Dock/SparkDock.Serializer.SystemTextJson.Generators",
+    "src/Dock/SparkDock.Serializer.SystemTextJson.Generators.Rust",
+    "src/Dock/SparkDock.Serializer.SystemTextJson.ReactiveUI",
+    "src/Dock/SparkDock.Settings",
+    "src/SparkUI",
+    "src/SparkUI.Base",
+    "src/SparkUI.Build.Scan",
+    "src/SparkUI.Build.Tasks",
+    "src/SparkUI.Controls",
+    "src/SparkUI.Controls.ColorPicker",
+    "src/SparkUI.Controls.Repeater",
+    "src/SparkUI.Designer",
+    "src/SparkUI.Designer.Animation",
+    "src/SparkUI.Designer.Collaboration",
+    "src/SparkUI.Designer.Collaboration.Host",
+    "src/SparkUI.Designer.Core",
+    "src/SparkUI.Designer.Language",
+    "src/SparkUI.Designer.Project",
+    "src/SparkUI.Designer.Tools",
+    "src/SparkUI.DesignerSupport",
+    "src/SparkUI.Desktop",
+    "src/SparkUI.DevTools",
+    "src/SparkUI.Diagnostics",
+    "src/SparkUI.Dialogs",
+    "src/SparkUI.Fonts.Inter",
+    "src/SparkUI.FreeDesktop",
+    "src/SparkUI.HotReload",
+    "src/SparkUI.Ident.Macros",
+    "src/SparkUI.Inspect",
+    "src/SparkUI.Mcp",
+    "src/SparkUI.Media",
+    "src/SparkUI.Media.Camera",
+    "src/SparkUI.Media.Camera.Controls",
+    "src/SparkUI.Media.Controls",
+    "src/SparkUI.Media.Video",
+    "src/SparkUI.Media.Video.Controls",
+    "src/SparkUI.Metal",
+    "src/SparkUI.MicroCom",
+    "src/SparkUI.Native",
+    "src/SparkUI.OpenGL",
+    "src/SparkUI.Reactive",
+    "src/SparkUI.ReactiveUI",
+    "src/SparkUI.ReactiveUI.Controls",
+    "src/SparkUI.Remote.Protocol",
+    "src/SparkUI.Splat",
+    "src/SparkUI.System",
+    "src/SparkUI.Themes.Fluent",
+    "src/SparkUI.Themes.Simple",
+    "src/SparkUI.Themes.WinUI",
+    "src/SparkUI.View",
+    "src/SparkUI.View.Macros",
+    "src/SparkUI.Vulkan",
+    "src/SparkUI.Wayland",
+    "src/SparkUI.X11",
+    "src/HarfBuzz/SparkUI.HarfBuzz",
+    "src/Headless/SparkUI.Headless",
+    "src/Markup/SparkUI.Markup",
+    "src/Markup/SparkUI.Markup.Xaml",
+    "src/Markup/SparkUI.Markup.Xaml.Loader",
+    "src/Quartz/SparkUI.Quartz",
+    "src/Skia/SparkUI.Skia",
+    "src/TreeDataGrid/SparkUI.Controls.TreeDataGrid",
+    "src/TreeDataGrid/SparkUI.TreeDataGrid.Core",
+    "src/Vello/SparkUI.Vello",
+    "src/Windows/SparkUI.Win32",
+    "src/tools/MicroCom.CodeGenerator",
+    "tests/Dock/SparkDock.Markup.Tests",
+    "tests/Dock/SparkDock.Serializer.Generated.Tests",
+    "tests/Dock/SparkDock.Settings.Markup.Tests",
+    "tests/SparkUI.Benchmarks",
+    "tests/SparkUI.FrameBenchmarks",
+    "tests/SparkUI.IntegrationTests.Appium",
+    "tests/SparkUI.IntegrationTests.Win32",
+    "tests/SparkUI.LeakTests",
+    "tests/SparkUI.Markup.Xaml.UnitTests",
+    "tests/SparkUI.RenderTests",
+    "tests/SparkUI.ResourceBenchmarks",
+    "tests/SparkUI.Splat.Tests",
+    "tests/GeneratedRustFixture/Library",
+    "tests/XamlIncludeFixture/Application",
+    "tests/XamlIncludeFixture/Theme",
+]
+default-members = [
+    "external/XamlX/src/XamlX",
+    "samples/SparkStudio",
+    "samples/Dock/SparkDockReactiveUISample",
+    "samples/HotReload",
+    "samples/SampleBuild",
+    "samples/SampleSupport",
+    "samples/SampleTesting",
+    "src/Behaviors/SparkUI.Xaml.Behaviors.Animations",
+    "src/Behaviors/SparkUI.Xaml.Interactions",
+    "src/Behaviors/SparkUI.Xaml.Interactions.Custom",
+    "src/Behaviors/SparkUI.Xaml.Interactivity",
+    "src/Dock/SparkDock.Controls.DeferredContentControl",
+    "src/Dock/SparkDock.Controls.ProportionalStackPanel",
+    "src/Dock/SparkDock.Controls.Recycling",
+    "src/Dock/SparkDock.Controls.Recycling.Model",
+    "src/Dock/SparkDock.Controls.Recycling.Model.UI",
+    "src/Dock/SparkDock.UI",
+    "src/Dock/SparkDock.UI.Diagnostics",
+    "src/Dock/SparkDock.UI.Themes.Browser",
+    "src/Dock/SparkDock.UI.Themes.Fluent",
+    "src/Dock/SparkDock.UI.Themes.Simple",
+    "src/Dock/SparkDock.MarkupExtension",
+    "src/Dock/SparkDock.Model",
+    "src/Dock/SparkDock.Model.UI",
+    "src/Dock/SparkDock.Model.ReactiveUI",
+    "src/Dock/SparkDock.Model.ReactiveUI.UI",
+    "src/Dock/SparkDock.Model.ReactiveUI.Services",
+    "src/Dock/SparkDock.Model.ReactiveUI.Services.UI",
+    "src/Dock/SparkDock.Runtime",
+    "src/Dock/SparkDock.Serializer.SystemTextJson",
+    "src/Dock/SparkDock.Serializer.SystemTextJson.Generators",
+    "src/Dock/SparkDock.Serializer.SystemTextJson.Generators.Rust",
+    "src/Dock/SparkDock.Serializer.SystemTextJson.ReactiveUI",
+    "src/Dock/SparkDock.Settings",
+    "src/SparkUI",
+    "src/SparkUI.Base",
+    "src/SparkUI.Build.Scan",
+    "src/SparkUI.Build.Tasks",
+    "src/SparkUI.Controls",
+    "src/SparkUI.Controls.ColorPicker",
+    "src/SparkUI.Controls.Repeater",
+    "src/SparkUI.Designer",
+    "src/SparkUI.Designer.Animation",
+    "src/SparkUI.Designer.Collaboration",
+    "src/SparkUI.Designer.Collaboration.Host",
+    "src/SparkUI.Designer.Core",
+    "src/SparkUI.Designer.Language",
+    "src/SparkUI.Designer.Project",
+    "src/SparkUI.Designer.Tools",
+    "src/SparkUI.DesignerSupport",
+    "src/SparkUI.Desktop",
+    "src/SparkUI.DevTools",
+    "src/SparkUI.Diagnostics",
+    "src/SparkUI.Dialogs",
+    "src/SparkUI.Fonts.Inter",
+    "src/SparkUI.FreeDesktop",
+    "src/SparkUI.HotReload",
+    "src/SparkUI.Ident.Macros",
+    "src/SparkUI.Inspect",
+    "src/SparkUI.Mcp",
+    "src/SparkUI.Media",
+    "src/SparkUI.Media.Camera",
+    "src/SparkUI.Media.Camera.Controls",
+    "src/SparkUI.Media.Controls",
+    "src/SparkUI.Media.Video",
+    "src/SparkUI.Media.Video.Controls",
+    "src/SparkUI.Metal",
+    "src/SparkUI.MicroCom",
+    "src/SparkUI.Native",
+    "src/SparkUI.OpenGL",
+    "src/SparkUI.Reactive",
+    "src/SparkUI.ReactiveUI",
+    "src/SparkUI.ReactiveUI.Controls",
+    "src/SparkUI.Remote.Protocol",
+    "src/SparkUI.Splat",
+    "src/SparkUI.System",
+    "src/SparkUI.Themes.Fluent",
+    "src/SparkUI.Themes.Simple",
+    "src/SparkUI.Themes.WinUI",
+    "src/SparkUI.View",
+    "src/SparkUI.View.Macros",
+    "src/SparkUI.Vulkan",
+    "src/SparkUI.Wayland",
+    "src/SparkUI.X11",
+    "src/HarfBuzz/SparkUI.HarfBuzz",
+    "src/Headless/SparkUI.Headless",
+    "src/Markup/SparkUI.Markup",
+    "src/Markup/SparkUI.Markup.Xaml",
+    "src/Markup/SparkUI.Markup.Xaml.Loader",
+    "src/Quartz/SparkUI.Quartz",
+    "src/TreeDataGrid/SparkUI.Controls.TreeDataGrid",
+    "src/TreeDataGrid/SparkUI.TreeDataGrid.Core",
+    "src/Vello/SparkUI.Vello",
+    "src/Windows/SparkUI.Win32",
+    "src/tools/MicroCom.CodeGenerator",
+    "tests/Dock/SparkDock.Markup.Tests",
+    "tests/Dock/SparkDock.Serializer.Generated.Tests",
+    "tests/Dock/SparkDock.Settings.Markup.Tests",
+    "tests/SparkUI.IntegrationTests.Appium",
+    "tests/SparkUI.LeakTests",
+    "tests/SparkUI.Markup.Xaml.UnitTests",
+    "tests/SparkUI.ResourceBenchmarks",
+    "tests/SparkUI.Splat.Tests",
+    "tests/GeneratedRustFixture/Library",
+    "tests/XamlIncludeFixture/Application",
+    "tests/XamlIncludeFixture/Theme",
 ]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.6.0-preview.1"
 edition = "2021"
-license = "MIT OR Apache-2.0"
+rust-version = "1.89"
+license = "MIT"
 repository = "https://github.com/spark-ui-rs/spark-ui"
 homepage = "https://github.com/spark-ui-rs/spark-ui"
-keywords = ["gui", "ui", "reactive", "vello", "wasm"]
+# What every published crate states beside its own description (docs/release.md, "Metadata"). The
+# readme is the one of the repository: Cargo copies it into each package.
+readme = "README.md"
+keywords = ["gui", "ui", "xaml", "framework", "cross-platform"]
 categories = ["gui"]
 
+# The crates of the workspace are pinned to one another at the exact version of the workspace, so
+# that the crates of a release are only ever resolved together (docs/release.md, "Version scheme").
+# `scripts/release/set-version.sh <version>` writes the version above and these keys.
 [workspace.dependencies]
-spark-ui-core = { path = "crates/spark-ui-core", version = "0.0.1" }
-spark-ui-vello = { path = "crates/spark-ui-vello", version = "0.0.1" }
-spark-ui-winit = { path = "crates/spark-ui-winit", version = "0.0.1" }
-spark-ui = { path = "crates/spark-ui", version = "0.0.1" }
+spark-ui-media-video = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Video" }
+spark-ui-media-camera = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Camera" }
+spark-ui-media-video-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Video.Controls" }
+spark-ui-media-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Controls" }
+spark-ui-media = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media" }
+spark-ui-media-camera-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Camera.Controls" }
+# The Dock port (docs/porting/dock): its crates and the dependencies only it has.
+sparkdock-controls-recycling-model = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Controls.Recycling.Model" }
+sparkdock-controls-recycling-model-ui = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Controls.Recycling.Model.UI" }
+sparkdock-model = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Model" }
+sparkdock-model-ui = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Model.UI" }
+sparkdock-runtime = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Runtime" }
+sparkdock-settings = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Settings" }
+ryu = "1.0"
+serde = "1.0"
+serde_json = { version = "1.0", features = ["raw_value"] }
 
-vello = "0.12"
-parley = "0.13"
-winit = "0.30"
-pollster = "1"
-png = "0.18"
-log = "0.4"
+spark-ui-designer-core = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Core" }
+spark-ui-designer-project = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Project" }
+spark-ui-designer-tools = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Tools" }
+spark-ui-designer-language = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Language" }
+spark-ui-designer-animation = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Animation" }
+spark-ui-designer-collaboration = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Collaboration" }
+spark-ui-designer-collaboration-host = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Collaboration.Host" }
+spark-ui-designer = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer", default-features = false }
+spark-ui-hot-reload = { version = "=0.6.0-preview.1", path = "src/SparkUI.HotReload" }
+spark-ui-inspect = { version = "=0.6.0-preview.1", path = "src/SparkUI.Inspect" }
+spark-ui-devtools = { version = "=0.6.0-preview.1", path = "src/SparkUI.DevTools", default-features = false }
+spark-ui-mcp = { version = "=0.6.0-preview.1", path = "src/SparkUI.Mcp" }
+spark-ui-system = { version = "=0.6.0-preview.1", path = "src/SparkUI.System" }
+spark-ui-reactive = { version = "=0.6.0-preview.1", path = "src/SparkUI.Reactive" }
+spark-ui-splat = { version = "=0.6.0-preview.1", path = "src/SparkUI.Splat" }
+spark-ui-reactiveui = { version = "=0.6.0-preview.1", path = "src/SparkUI.ReactiveUI" }
+spark-ui-reactiveui-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.ReactiveUI.Controls" }
+spark-ui-ident-macros = { version = "=0.6.0-preview.1", path = "src/SparkUI.Ident.Macros" }
+spark-ui-base = { version = "=0.6.0-preview.1", path = "src/SparkUI.Base" }
+spark-ui-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Controls" }
+spark-ui-view = { version = "=0.6.0-preview.1", path = "src/SparkUI.View" }
+spark-ui-view-macros = { version = "=0.6.0-preview.1", path = "src/SparkUI.View.Macros" }
+spark-ui-controls-color-picker = { version = "=0.6.0-preview.1", path = "src/SparkUI.Controls.ColorPicker" }
+spark-ui-controls-repeater = { version = "=0.6.0-preview.1", path = "src/SparkUI.Controls.Repeater" }
+spark-ui-treedatagrid-core = { version = "=0.6.0-preview.1", path = "src/TreeDataGrid/SparkUI.TreeDataGrid.Core" }
+spark-ui-controls-treedatagrid = { version = "=0.6.0-preview.1", path = "src/TreeDataGrid/SparkUI.Controls.TreeDataGrid" }
+spark-ui-markup = { version = "=0.6.0-preview.1", path = "src/Markup/SparkUI.Markup" }
+spark-ui-markup-xaml = { version = "=0.6.0-preview.1", path = "src/Markup/SparkUI.Markup.Xaml" }
+# Without the default features: the default is the run-time back end, which links the XAML runtime library
+# and the controls, and the build tool (`spark-ui-build`) takes the compiler alone. Every crate that loads
+# markup at run time states the `runtime` feature.
+spark-ui-markup-xaml-loader = { version = "=0.6.0-preview.1", path = "src/Markup/SparkUI.Markup.Xaml.Loader", default-features = false }
+spark-ui-build-scan = { version = "=0.6.0-preview.1", path = "src/SparkUI.Build.Scan" }
+spark-ui-build = { version = "=0.6.0-preview.1", path = "src/SparkUI.Build.Tasks" }
+xamlx = { version = "=0.6.0-preview.1", path = "external/XamlX/src/XamlX" }
+spark-ui-microcom = { version = "=0.6.0-preview.1", path = "src/SparkUI.MicroCom" }
+microcom-codegen = { version = "=0.6.0-preview.1", path = "src/tools/MicroCom.CodeGenerator" }
+spark-ui-native = { version = "=0.6.0-preview.1", path = "src/SparkUI.Native" }
+# Without its default feature `angle`: a crate that wants ANGLE asks for it (spark-ui-desktop, the
+# desktop catalog, the integration tests), and spark-ui-winui, which does not need it to compile, is
+# checked for a Windows target on any host.
+spark-ui-win32 = { version = "=0.6.0-preview.1", path = "src/Windows/SparkUI.Win32", default-features = false }
+spark-ui-desktop = { version = "=0.6.0-preview.1", path = "src/SparkUI.Desktop" }
+spark-ui-x11 = { version = "=0.6.0-preview.1", path = "src/SparkUI.X11" }
+spark-ui-wayland = { version = "=0.6.0-preview.1", path = "src/SparkUI.Wayland" }
+spark-ui-freedesktop = { version = "=0.6.0-preview.1", path = "src/SparkUI.FreeDesktop" }
+spark-ui-headless = { version = "=0.6.0-preview.1", path = "src/Headless/SparkUI.Headless" }
+# The facade crate: re-exports only.
+spark-ui = { version = "=0.6.0-preview.1", path = "src/SparkUI" }
+spark-ui-vulkan = { version = "=0.6.0-preview.1", path = "src/SparkUI.Vulkan" }
+spark-ui-fonts-inter = { version = "=0.6.0-preview.1", path = "src/SparkUI.Fonts.Inter" }
+spark-ui-dialogs = { version = "=0.6.0-preview.1", path = "src/SparkUI.Dialogs" }
+spark-ui-diagnostics = { version = "=0.6.0-preview.1", path = "src/SparkUI.Diagnostics" }
+spark-ui-xaml-interactivity = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Interactivity" }
+spark-ui-xaml-behaviors-animations = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Behaviors.Animations" }
+spark-ui-xaml-interactions = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Interactions" }
+spark-ui-xaml-interactions-custom = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Interactions.Custom" }
+spark-ui-themes-simple = { version = "=0.6.0-preview.1", path = "src/SparkUI.Themes.Simple" }
+spark-ui-themes-fluent = { version = "=0.6.0-preview.1", path = "src/SparkUI.Themes.Fluent" }
+spark-ui-themes-winui = { version = "=0.6.0-preview.1", path = "src/SparkUI.Themes.WinUI" }
+spark-ui-opengl = { version = "=0.6.0-preview.1", path = "src/SparkUI.OpenGL" }
+spark-ui-metal = { version = "=0.6.0-preview.1", path = "src/SparkUI.Metal" }
+spark-ui-remote-protocol = { version = "=0.6.0-preview.1", path = "src/SparkUI.Remote.Protocol" }
+spark-ui-designer-support = { version = "=0.6.0-preview.1", path = "src/SparkUI.DesignerSupport" }
+spark-ui-quartz = { version = "=0.6.0-preview.1", path = "src/Quartz/SparkUI.Quartz" }
+spark-ui-skia = { version = "=0.6.0-preview.1", path = "src/Skia/SparkUI.Skia" }
+spark-ui-vello = { version = "=0.6.0-preview.1", path = "src/Vello/SparkUI.Vello" }
+spark-ui-harfbuzz = { version = "=0.6.0-preview.1", path = "src/HarfBuzz/SparkUI.HarfBuzz" }
+bitflags = "2"
+# The legacy code pages of RTF (the optional feature `rtf-codepages` of spark-ui-controls,
+# docs/porting/winui-rich-text.md, decision D2): strict byte decoding, no platform code page.
+encoding_rs = { version = "=0.8.42", default-features = false }
+# ICU4X, one version for the whole workspace (owner decision, 2026-10-30): its crates require each
+# other within a minor version (`~2.4.0`), so two crates of the workspace on different minor
+# versions cannot be resolved together. The text preparation of the Pretext port (segmentation) and
+# the formatting of the ProTranslate port (locales, numbers, calendars, dates) take them from here,
+# with the compiled data and without the default features; a crate adds the features it needs.
+icu_segmenter = { version = "2.4", default-features = false, features = ["compiled_data"] }
+icu_locale_core = "2.4"
+icu_properties = "2.4"
+icu_locale = "2.4"
+icu_decimal = { version = "2.4", features = ["alloc"] }
+icu_calendar = { version = "2.4", default-features = false, features = ["compiled_data"] }
+icu_datetime = { version = "2.4", default-features = false, features = ["compiled_data"] }
+# Maps and sets that enumerate in the order of insertion, where a caller depends on that order
+# (docs/idiomatic-rust.md, section 2.2); std's HashMap and HashSet everywhere else.
+indexmap = "2.14"
+# A fast hasher for maps keyed by identities and short keys (the TreeDataGrid's recycle pools).
+rustc-hash = "2.1"
+smallvec = "1.16"
+# GUIDs and UUIDs, one type for the workspace (docs/idiomatic-rust.md, section 2.2): the identifiers
+# of Splat, the remote protocol and MicroCom are built on it. Without the random generator here; a
+# crate that makes random identifiers adds the feature `v4`.
+uuid = { version = "1.28", default-features = false, features = ["std"] }
+# URLs, one type for the workspace (docs/idiomatic-rust.md, section 2.2): the `Uri` of spark-ui-base
+# converts to and from its `Url`.
+url = "2.5.8"
+# The bindings of the Windows API for the Windows platform backend (docs/porting/win32-platform.md,
+# section 2). Without features here: the backend names the API namespaces it calls.
+windows-sys = { version = "0.61.2" }
+# ANGLE for the Windows platform backend (docs/porting/win32-platform.md, section 6.2): compiled
+# from source by its build script, only with the feature `angle` of spark-ui-win32.
+mozangle = { version = "=0.7.1" }
+# The X11 platform (docs/porting/x11-platform.md, section 2): Xlib and its extension libraries, loaded
+# at run time, and the C library for the event loop (epoll, the wake-up pipe) and shared memory.
+x11-dl = "2.21"
+libc = "0.2"
+# The Vulkan platform contracts (docs/porting/vulkan.md, section 3): the types, constants and
+# function tables of Vulkan. No default features: `loaded` opens the loader of the system at run
+# time (nothing is linked), `debug` prints the structures and results.
+ash = { version = "=0.38.0", default-features = false, features = ["loaded", "debug", "std"] }
+# D-Bus for the FreeDesktop services (docs/porting/x11-platform.md, section 3): pure Rust, its own
+# runtime (`zruntime`, the default features) with a helper thread between calls of `block_on`, no
+# Tokio. `futures-util` for the streams of signals and for waiting on one of two futures.
+zbus = { version = "=6.5.0" }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+# The Wayland platform (docs/porting/wayland-platform.md, section 2): the protocol bindings over
+# libwayland-client, which is opened at run time (`dlopen`), because EGL needs the display and the
+# surfaces of that library; the cursor themes; `libwayland-egl` and `libxkbcommon`, opened at run
+# time too. Pinned exactly; the licences are in the NOTICE.md of the crate.
+wayland-client = { version = "=0.31.15", features = ["system", "dlopen"] }
+wayland-backend = { version = "=0.3.17", features = ["client_system", "dlopen"] }
+wayland-protocols = { version = "=0.32.13", features = ["client", "staging", "unstable"] }
+wayland-cursor = { version = "=0.31.14" }
+wayland-egl = { version = "=0.32.11" }
+xkbcommon-dl = { version = "=0.4.2" }
+# What the smoke example of the Wayland platform drives a wlroots compositor with: the virtual
+# pointer and screen copy protocols, and the virtual keyboard protocol.
+wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
+wayland-protocols-misc = { version = "=0.3.12", features = ["client"] }
+# The Android platform (docs/porting/android-platform.md, section 2.1): the declarations of the Java
+# Native Interface, which one module of the backend wraps in safe functions.
+jni-sys = { version = "=0.4.1" }
+cc = "1"
+skia-safe = { version = "=0.153.3" }
+# The Vello render backend (docs/porting/vello-backend.md, section 2): exact versions, because the
+# renderers of the Vello project change their interfaces between minor releases. `vello_cpu` without
+# its default features: its thread pool is added by the backend on targets with threads (the
+# drawing context stays confined to the thread that draws; the workers render its scene), no PNG
+# support of its own for images (the backend decodes and encodes with `png`). Its `text`
+# feature draws glyph runs (`glifo`), and its `png` feature is on for the one thing it adds to
+# that: the bitmap glyphs of a colour font. `skrifa` is the version `glifo` links, for the outlines
+# of glyphs; `fontique` enumerates and matches the fonts of the system.
+kurbo = { version = "=0.13.1" }
+peniko = { version = "=0.6.1" }
+vello_cpu = { version = "=0.3.0", default-features = false, features = ["std", "u8_pipeline", "text", "png"] }
+linesweeper = { version = "=0.5.0" }
+png = { version = "=0.18.1" }
+skrifa = { version = "=0.44.0" }
+glifo = { version = "=0.4.0", default-features = false, features = ["std"] }
+fontique = { version = "=0.12.0" }
+# The codecs of the Vello render backend beside PNG (vello-backend.md, section 1.4), one crate a
+# format, each with the features it needs and no more: JPEG is decoded by `zune-jpeg` (with its
+# SIMD paths, which are its default) and encoded by `jpeg-encoder`, GIF is decoded by `gif`
+# (without its color quantizer, which only its encoder uses), BMP and the bitmaps of an ICO by
+# `zune-bmp`; `zune-core` has the options and the readers of the two zune crates.
+zune-core = { version = "=0.5.3", default-features = false, features = ["std"] }
+zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std", "neon", "x86"] }
+zune-bmp = { version = "=0.5.2", default-features = false, features = ["std"] }
+jpeg-encoder = { version = "=0.7.1", default-features = false, features = ["std"] }
+gif = { version = "=0.14.2", default-features = false, features = ["std"] }
+# The GPU modes of the Vello backend (its features `hybrid` and `gpu`): the sparse-strips renderer on
+# the GPU and the compute renderer, both on `wgpu`, each without its default features. `wgpu` with the
+# graphics API of the one desktop platform that is built (Metal); Vulkan and Direct3D 12 join with
+# their platforms. No crate but the Vello backend names these, and only behind its features.
+# `vello_gpu` has two renderers: over `wgpu` (the feature `hybrid` of the backend adds its `wgpu`
+# feature) and over a WebGL2 context through `web-sys` (the feature `hybrid-webgl` adds its `webgl`
+# feature: the browser, docs/porting/vello-backend.md, section 12).
+vello_gpu = { version = "=0.3.0", default-features = false, features = ["std", "text"] }
+vello = { version = "=0.11.0", default-features = false, features = ["wgpu"] }
+wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "metal"] }
+# The shader translator of `wgpu`, at its version: `spark-ui-build` translates the WGSL of the runtime
+# shader effects to GLSL ES 3.0 for WebGL2 at build time (its features `wgsl-in` and `glsl-out`).
+naga = { version = "=30.0.1", default-features = false }
+# The version of the `wasm-bindgen` command-line tool on PATH has to be this exact version.
+wasm-bindgen = "=0.2.129"
+# The bindings of the WebGL2 renderer of `vello_gpu`, at the versions that belong to that release
+# of `wasm-bindgen`; the Vello backend names them behind its feature `hybrid-webgl`.
+js-sys = "=0.3.106"
+web-sys = "=0.3.106"
+roxmltree = "0.20"
+harfbuzz-sys = { version = "0.8", default-features = false, features = ["bundled"] }
+rust_decimal = { version = "1.43", default-features = false }
+time = { version = "0.3", default-features = false }
+# The mounted volumes of the managed file chooser.
+sysinfo = { version = "0.37", default-features = false, features = ["disk"] }
+# The RFB server of the VNC server of the headless platform (docs/porting/headless-vnc.md, section 3):
+# zlib streams of the Tight encoding (pure Rust, `miniz_oxide`), DES of the VNC password challenge and
+# the random bytes of the challenge.
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+des = { version = "0.9" }
+getrandom = { version = "0.4" }
 
-[workspace.lints.rust]
-unsafe_code = "forbid"
+# Profiles do not reach an application of another workspace: cargo reads them from the root
+# manifest of the workspace it builds alone. An application in a repository of its own copies these
+# sections with scripts/apps/sync-workspace.py (docs/apps.md, section 2); any other application
+# copies them into its own root Cargo.toml (docs/binary-size.md, section 6), the per-package levels
+# of `dist` included.
+#
+# The default release build is the one that is built most often, so it is set up for build time:
+# thin LTO over the default sixteen code generation units, which generates code on all cores.
+# It aborts on panic, as `dist` does (#567, docs/binary-size.md, section 4.7): no framework path
+# relies on catching a panic, and unwinding tables and landing pads are a fifth of an executable.
+[profile.release]
+lto = "thin"
+panic = "abort"
 
-[workspace.lints.clippy]
-unwrap_used = "deny"
+# `release` with unwinding, for a program that catches panics to carry on (a plug-in host, a tool
+# that isolates the code it runs). Tests and benchmarks unwind in every profile.
+[profile.release-unwind]
+inherits = "release"
+panic = "unwind"
+
+# Optimised code for running an application locally (`cargo run --profile fast-release -p <app>`):
+# the optimisation level of release, without link-time optimisation across crates. The last step
+# of an executable then links the optimised crates instead of optimising the whole program again,
+# which took most of a release build of a large application. Not for measurements or shipping:
+# the benchmarks are measured with release, and what is shipped is built with dist. It unwinds:
+# the Designer and the previewer, run this way, isolate the code of the previewed application.
+[profile.fast-release]
+inherits = "release"
+lto = false
+panic = "unwind"
+
+# The build that is shipped and measured (`cargo build --profile dist`, `scripts/perf-report.py
+# --profile dist`): whole-program optimisation in one code generation unit. The executables are
+# 10 to 14 % smaller than with thin LTO over four units and start no slower
+# (docs/porting/desktop-performance.md, section 6.2); the build takes about twice as long, because
+# every executable generates the code of the whole program on one core, and its link step needs
+# about 6 GB of memory.
+#
+# The symbol table is stripped (`strip = "symbols"`): it is a sixth to a quarter of an executable of
+# macOS or Linux, and nothing of the program reads it but the symbolisation of a panic backtrace, which
+# then shows addresses (docs/binary-size.md, section 4.3). On Windows the executable never holds the
+# symbols (they are in the PDB beside it), so the setting changes nothing there. Build with the
+# release profile for a backtrace with names.
+#
+# Without unwinding (`panic = "abort"`, docs/binary-size.md, section 4.7, #567): a panic ends the
+# process, after the panic hook has run. The unwind tables and the landing pads are left out: hello
+# world's executable is 21 % smaller. No production path of the framework carries an expected
+# error as a panic (docs/porting/panics-as-exceptions.md); what a catch of a panic still isolates
+# is a bug, which then ends the process instead of being logged. The development tools that isolate
+# the code of the application they inspect (the Designer, the previewer, hot reload, DevTools) are
+# built with `dev`, `release` or `dist-unwind`. Cargo ignores the setting for tests, benches, build
+# scripts and procedural macros, which always unwind.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+# The shipped build with unwinding: `dist` with `panic = "unwind"`, for an application that catches
+# panics to carry on (a plug-in host, a tool that isolates the code it runs).
+[profile.dist-unwind]
+inherits = "dist"
+panic = "unwind"
+
+# Compiled theme markup runs once, when a theme is constructed, and is a large share of an
+# executable: the theme crates are optimised for size in the shipped build (#581). Their start-up
+# cost is within noise (docs/binary-size.md, section 4.14).
+[profile.dist.package.spark-ui-themes-winui]
+opt-level = "z"
+
+[profile.dist.package.spark-ui-themes-fluent]
+opt-level = "z"
+
+[profile.dist.package.spark-ui-themes-simple]
+opt-level = "z"
+
+[patch.crates-io]
+# Pinned source hotfix for Graphite Metal's retained Objective-C objects.
+skia-bindings = { path = "external/rust-skia-bindings" }

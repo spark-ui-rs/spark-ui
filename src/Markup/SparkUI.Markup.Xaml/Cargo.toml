@@ -1,0 +1,63 @@
+[package]
+publish = false
+name = "spark-ui-markup-xaml"
+description = "The spark-ui XAML runtime library: markup extensions, templates, includes, converters and the runtime helpers of compiled XAML"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# The build script exports the type model of the crate (`build.rs`); Cargo hands the path of the file
+# to the build scripts of the crates that depend on this one (`DEP_SPARK_UI_MARKUP_XAML_XAML_XAMLMETA`;
+# docs/porting/xaml.md, 9.5.13 and 9.6.3).
+build = "build.rs"
+links = "spark_ui_markup_xaml_xaml"
+
+# Unit tests live next to the code (`*_tests.rs`, `mod tests`), not as
+# integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+hot-reload = ["runtime-populate", "source-overlays", "spark-ui-base/hot-reload", "spark-ui-markup/hot-reload"]
+# Explicit, UI-thread source snapshots used by embedded designers in every build profile.
+# Global reload-session publication remains a development-only facility.
+source-overlays = []
+# Constructor-scoped overrides are only needed when an interpreter is linked.
+runtime-populate = []
+# The performance counters of the base crate, which the counting site of this crate (dynamic
+# resource expressions) counts into.
+perf-counters = ["spark-ui-base/perf-counters", "spark-ui-controls/perf-counters"]
+
+[dependencies]
+# The runtime helpers of compiled XAML call the typed functions of the declared members, as
+# generated code does (`xaml_il::runtime::compiled::add_setter`).
+spark-ui-base = { workspace = true, features = ["markup-functions"] }
+spark-ui-controls = { workspace = true }
+spark-ui-markup = { workspace = true }
+# `url::Url`, a Rust form of `System.Uri` that `SparkUriTypeConverter` converts to (C5 of #423).
+url = { workspace = true }
+
+[dev-dependencies]
+# The unit tests look types up by name, which needs the tables of types (`type-tables`): without
+# it, testing this crate alone (`cargo test -p spark-ui-markup-xaml`) would register none (#566).
+# `full-themes` includes it and keeps every unit of a theme a test loads by URI (#568).
+spark-ui-base = { workspace = true, features = ["testing", "full-themes"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+
+[build-dependencies]
+# The source scanner and the export of the type model: the standard library and `syn`, nothing of the
+# framework.
+spark-ui-build-scan = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "markup"

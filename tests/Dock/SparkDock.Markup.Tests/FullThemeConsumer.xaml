@@ -1,0 +1,11 @@
+<Panel xmlns="https://github.com/spark-ui-rs"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       xmlns:fd="using:SparkDock.UI.Controls"
+       xmlns:theme="using:SparkDock.UI.Themes.Fluent"
+       xmlns:density="using:SparkDock.UI.Themes"
+       x:DataType="Panel">
+  <Panel.Styles>
+    <theme:DockFluentTheme DensityStyle="Compact" CacheDocumentTabContent="True" />
+  </Panel.Styles>
+  <fd:HostWindowTitleBar Focusable="True" />
+</Panel>

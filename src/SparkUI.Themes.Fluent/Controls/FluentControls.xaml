@@ -1,0 +1,82 @@
+﻿<Styles
+    xmlns="https://github.com/spark-ui-rs"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:ClassModifier="internal">
+
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/AdornerLayer.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Button.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/CommandBar.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/CarouselPage.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ContentPage.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/DrawerPage.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/NavigationPage.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TabbedPage.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/RadioButton.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Expander.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ProgressBar.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ButtonSpinner.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Carousel.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/CheckBox.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/FlyoutPresenter.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/GroupBox.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/GridSplitter.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/HyperlinkButton.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ItemsControl.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Label.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ListBox.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ListBoxItem.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/MenuScrollViewer.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Menu.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/MenuItem.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/MenuFlyoutPresenter.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/NotificationCard.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/NumericUpDown.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/OverlayPopupHost.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/PopupRoot.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/PathIcon.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/PipsPager.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/RepeatButton.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ScrollBar.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ScrollViewer.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Separator.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/SplitButton.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/SplitView.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TabControl.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TabItem.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TableView.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TableViewCell.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TableViewColumnHeader.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TableViewRow.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TabStrip.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TabStripItem.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TextBox.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ToggleButton.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ToggleSwitch.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ToolTip.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TransitioningContentControl.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TreeView.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TreeViewItem.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/WindowNotificationManager.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Window.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/WindowDrawnDecorations.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ComboBox.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ComboBoxItem.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ContextMenu.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/DataValidationErrors.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/DropDownButton.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/EmbeddableControlRoot.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/Slider.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ManagedFileChooser.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/SelectableTextBlock.xaml"/>
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/RefreshContainer.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/RefreshVisualizer.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/ThemeVariantScope.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/HeaderedContentControl.xaml" />
+                <MergeResourceInclude Source="sparkres://SparkUI.Themes.Fluent/Controls/TextSelectionHandle.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+</Styles>

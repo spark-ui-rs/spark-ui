@@ -1,0 +1,32 @@
+[package]
+publish = false
+name = "spark-ui-fonts-inter"
+description = "The Inter font family as an embedded font collection of spark-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+# `url::Url`, the key of the font collection (C5 of #423).
+url.workspace = true
+
+[dev-dependencies]
+# The font manager that reads the embedded fonts in the tests. A path and no version: the Vello
+# backend has this crate among its dependencies, and Cargo leaves a development
+# dependency without a version out of the package, which breaks the cycle between the two packages.
+spark-ui-vello = { path = "../Vello/SparkUI.Vello" }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

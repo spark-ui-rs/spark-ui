@@ -1,0 +1,35 @@
+[package]
+name = "spark-studio"
+description = "Native spark-ui visual XAML designer workspace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "spark-studio"
+path = "program.rs"
+
+[features]
+default = ["desktop", "mcp", "collaboration"]
+desktop = ["dep:spark-ui-desktop"]
+headless = ["dep:spark-ui-headless"]
+mcp = ["spark-ui-designer/mcp"]
+# Sharing a document through the collaboration host; off for a browser host, whose target has no TLS
+# random source for the client (the feature `collaboration-client` of `spark-ui-designer`).
+collaboration = ["spark-ui-designer/collaboration-client"]
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-designer = { workspace = true }
+spark-ui-markup-xaml.workspace = true
+spark-ui-themes-winui = { workspace = true, features = ["designer-sources"] }
+spark-ui-desktop = { workspace = true, optional = true }
+spark-ui-headless = { workspace = true, optional = true }
+sample-support = { path = "../SampleSupport" }

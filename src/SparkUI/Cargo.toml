@@ -1,0 +1,108 @@
+[package]
+publish = false
+name = "spark-ui"
+description = "spark-ui in one dependency: the facade crate that re-exports the common crates under short names, with a prelude and features that choose the platform, the theme and the backends"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+# What each feature brings is stated at the feature. The facade has no code of
+# its own: every module of the crate is a re-export of one crate of the workspace, under the name of
+# that crate without the `spark-ui-` prefix.
+[features]
+default = ["desktop", "fluent"]
+# The desktop entry point (`use_platform_detect`): the platform of the operating system (macOS,
+# Windows or X11 on Linux), Vello for rendering and HarfBuzz for text shaping.
+desktop = ["dep:spark-ui-desktop", "dep:spark-ui-vello", "dep:spark-ui-harfbuzz", "dep:spark-ui-native", "dep:spark-ui-win32", "dep:spark-ui-x11"]
+# Skia as a renderer beside the default one, chosen at start-up with `SPARK_UI_RENDERER=skia`. It runs
+# the build script of `skia-bindings`, which downloads native code: build it through
+# `scripts/ci/skia_pin.py fetch`, which verifies the archive first.
+skia = ["desktop", "dep:spark-ui-skia", "spark-ui-desktop/skia"]
+# The themes.
+fluent = ["dep:spark-ui-themes-fluent"]
+simple = ["dep:spark-ui-themes-simple"]
+winui-theme = ["dep:spark-ui-themes-winui"]
+# The XAML run-time library and the run-time loader of markup.
+xaml = ["dep:spark-ui-markup-xaml", "dep:spark-ui-markup-xaml-loader"]
+# The libraries of controls beside the control set.
+color-picker = ["dep:spark-ui-controls-color-picker"]
+repeater = ["dep:spark-ui-controls-repeater"]
+treedatagrid = ["dep:spark-ui-controls-treedatagrid", "dep:spark-ui-treedatagrid-core"]
+dialogs = ["dep:spark-ui-dialogs"]
+# The developer tools (F12 on a window or an application in debug builds).
+diagnostics = ["dep:spark-ui-diagnostics"]
+# The visual designer of Spark Studio: the designer surface, its document, tools and
+# language services, as a library for an application that embeds the designer.
+designer = ["dep:spark-ui-designer"]
+# Localhost CDP inspection and automation; no listener starts until explicitly requested.
+# The endpoint on native targets, the JavaScript bridge in the browser (each feature is gated to
+# its target inside the crate).
+devtools = ["dep:spark-ui-devtools", "spark-ui-devtools/browser"]
+# The Vello render backend: its CPU mode, and its two GPU modes.
+vello = ["dep:spark-ui-vello"]
+vello-hybrid = ["vello", "spark-ui-vello/hybrid"]
+vello-gpu = ["vello", "spark-ui-vello/gpu"]
+# The headless platform, for tests.
+headless = ["dep:spark-ui-headless"]
+# The platform graphics contracts, for a control that draws with the graphics API itself.
+opengl = ["dep:spark-ui-opengl"]
+metal = ["dep:spark-ui-metal"]
+vulkan = ["dep:spark-ui-vulkan"]
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup.workspace = true
+spark-ui-desktop = { workspace = true, optional = true }
+spark-ui-skia = { workspace = true, optional = true }
+spark-ui-harfbuzz = { workspace = true, optional = true }
+spark-ui-themes-fluent = { workspace = true, optional = true }
+spark-ui-themes-simple = { workspace = true, optional = true }
+spark-ui-themes-winui = { workspace = true, optional = true }
+spark-ui-markup-xaml = { workspace = true, optional = true }
+spark-ui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
+spark-ui-controls-color-picker = { workspace = true, optional = true }
+spark-ui-controls-repeater = { workspace = true, optional = true }
+spark-ui-controls-treedatagrid = { workspace = true, optional = true }
+spark-ui-treedatagrid-core = { workspace = true, optional = true }
+spark-ui-dialogs = { workspace = true, optional = true }
+spark-ui-diagnostics = { workspace = true, optional = true }
+spark-ui-designer = { workspace = true, optional = true, features = ["collaboration-client"] }
+spark-ui-devtools = { workspace = true, optional = true, features = ["server"] }
+spark-ui-vello = { workspace = true, optional = true }
+spark-ui-headless = { workspace = true, optional = true }
+spark-ui-opengl = { workspace = true, optional = true }
+spark-ui-metal = { workspace = true, optional = true }
+spark-ui-vulkan = { workspace = true, optional = true }
+
+# The platforms `desktop` selects among, each on its operating system (as `spark-ui-desktop` has them).
+[target.'cfg(target_os = "macos")'.dependencies]
+spark-ui-native = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+spark-ui-win32 = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+spark-ui-x11 = { workspace = true, optional = true }
+
+[[example]]
+name = "hello"
+path = "examples/hello.rs"
+required-features = ["desktop", "fluent"]
+
+# docs.rs documents the default features with the libraries that need no more than the host.
+[package.metadata.docs.rs]
+features = ["simple", "winui-theme", "xaml", "color-picker", "repeater", "treedatagrid", "dialogs", "diagnostics", "headless", "opengl", "metal", "vulkan"]
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "core"

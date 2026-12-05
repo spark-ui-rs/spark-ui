@@ -1,0 +1,22 @@
+[package]
+name = "sparkdock-serializer-system-text-json"
+description = "Source SystemTextJson serializer contracts for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+[lib]
+path = "lib.rs"
+[dependencies]
+sparkdock-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ryu.workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[dev-dependencies]
+spark-ui-system.workspace = true
+sparkdock-model-reactiveui = { path="../SparkDock.Model.ReactiveUI" }

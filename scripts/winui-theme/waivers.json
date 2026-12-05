@@ -1,0 +1,195 @@
+{
+  "comment": "Items of the WinUI 3 theme (microsoft-ui-xaml, docs/porting/winui-theme.md) that the port does not carry, each with its reason. `document` is a path of microsoft-ui-xaml or \"*\"; `key` is a resource key, an implicit style as {TargetType}, \"*\" for every item of the document, or \"re:<regular expression>\" matched against the whole key; `variant` (optional) limits the waiver to one theme dictionary (Default, Light, HighContrast). Read by scripts/winui-theme/status.py and scripts/winui-theme/convert.py.",
+  "waivers": [
+    {
+      "document": "controls/dev/CommonStyles/ScrollBar_themeresources.xaml",
+      "key": "re:(TopLeft|BottomRight)CornerRadiusDoubleValueConverter(2x|8x)",
+      "reason": "Scaled corner radius values as doubles: spark-ui's CornerRadiusToDoubleConverter has no scale. The one use, the radii of the track rectangles of ScrollBar, is a border whose corner radius is scaled by a CornerRadiusFilterConverter (ScrollBarTrackCornerRadiusConverter in Controls/ScrollBar.xaml); the 8x converters have no use in the theme."
+    },
+    {
+      "document": "controls/dev/Materials/Reveal/RevealBrush_themeresources.xaml",
+      "key": "re:(?!(SystemControl\\w*Reveal\\w*(Background|Border)Brush|SystemReveal\\w*Color|(Button|RepeatButton|ToggleButton)Reveal\\w*|CommandBarMoreButtonMargin|AppBarButtonContentHeight)$).*",
+      "reason": "The resources of the Reveal styles that are not ported (the aliases ListViewItemRevealBackground and the like, the Reveal thicknesses and paddings; see the Reveal styles). The resources of ButtonRevealStyle, RepeatButtonRevealStyle and ToggleButtonRevealStyle, which are ported (Controls/RevealStyles.xaml), are kept. The Reveal brushes and colours are ported as spark-ui's Reveal brushes (docs/porting/winui-materials.md), and two keys of the document that are not Reveal resources: CommandBarMoreButtonMargin and AppBarButtonContentHeight, the last definitions of two values of generic.xaml that the CommandBar and AppBarButton templates name."
+    },
+    {
+      "document": "*",
+      "key": "re:(?!(Button|RepeatButton|ToggleButton)RevealStyle$).*Reveal.*Style",
+      "reason": "Reveal styles other than ButtonRevealStyle, RepeatButtonRevealStyle and ToggleButtonRevealStyle (ListViewItemRevealStyle, AppBarButtonRevealStyle, ...): deprecated in WinUI 3, and their controls have themes of their own (see the Reveal brushes); the default styles they duplicate are ported. The three button styles are ported by hand in Controls/RevealStyles.xaml (docs/porting/winui-materials.md)."
+    },
+    {
+      "document": "controls/dev/CommonStyles/Deprecated_themeresources.xaml",
+      "key": "re:MUX_NavigationViewItemPresenterStyle.*WithRevealFocus",
+      "reason": "Reveal focus variants of the NavigationView item presenter: deprecated (Reveal focus); the template of NavigationViewItem (Controls/NavigationView.xaml) is drawn after the presenter styles without Reveal focus."
+    },
+    {
+      "document": "*",
+      "key": "IsApplicationFocusVisualKindReveal",
+      "reason": "Reveal focus visuals: deprecated in WinUI 3; the port reads UseSystemFocusVisuals=\"{ThemeResource IsApplicationFocusVisualKindReveal}\" (always False) as no focus visual (FocusAdorner = {x:Null})."
+    },
+    {
+      "document": "controls/dev/CommonStyles/MediaTransportControls_themeresources.xaml",
+      "key": "MediaTransportControlsTitleSafeBounds",
+      "reason": "The title safe bounds of a television (the Xbox layout of MediaTransportControls): the port has no television layout. The other resources of the document are ported (Resources/MediaTransportControls_themeresources.xaml) and its style is ported by hand (Controls/MediaTransportControls.xaml)."
+    },
+    {
+      "document": "dxaml/xcp/dxaml/themes/generic.xaml",
+      "key": "re:MTC.*|\\{MediaPlayerElement\\}",
+      "reason": "The portable controls use a focused MediaTransportControls template; the remaining upstream media resource variants are not ported."
+    },
+    {
+      "document": "dxaml/xcp/dxaml/themes/generic.xaml",
+      "key": "re:\\{(Hub|HubSection|SemanticZoom|ListViewHeaderItem|GridViewHeaderItem|GroupItem|AppBar|AppBarElementContainer|ListPickerFlyoutPresenter|PickerFlyoutPresenter)\\}|GridViewItemExpanded|FlyoutPickerListViewItemContentPresenterStyle|FlyoutPickerTitleTextBlockStyle|ListPickerFlyoutPresenterContentTemplate|BaseRichTextBlockStyle|BodyRichTextBlockStyle|LanguageSwitcherMenuFlyoutItemStyle|LanguageSwitcherMenuFlyoutSettingsRowStyle",
+      "reason": "Styles of WinUI controls spark-ui does not have (Hub, SemanticZoom, group headers, AppBar, the list and picker flyouts, RichTextBlock, the language switcher of the input method menu)."
+    },
+    {
+      "document": "dxaml/xcp/dxaml/themes/generic.xaml",
+      "key": "re:(Hub|SemanticZoom|ListViewHeader|GridViewHeader|ListPickerFlyout|PickerFlyout|FlyoutPicker|RichTextBlock|LanguageSwitcher|IMECandidate|KeyTip|Phone).*",
+      "reason": "Resources of WinUI controls spark-ui does not have (Hub, SemanticZoom, ListView and GridView headers, the picker flyouts, RichTextBlock, the input method candidate list, key tips, the phone resources of the platform theme)."
+    },
+    {
+      "document": "controls/dev/MapControl/MapControl.xaml",
+      "key": "*",
+      "reason": "MapControl: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/TeachingTip/TeachingTip.xaml",
+      "key": "*",
+      "reason": "TeachingTip: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/TeachingTip/TeachingTip_themeresources.xaml",
+      "key": "*",
+      "reason": "TeachingTip: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/TwoPaneView/TwoPaneView.xaml",
+      "key": "*",
+      "reason": "TwoPaneView: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar.xaml",
+      "key": "*",
+      "reason": "AnnotatedScrollBar: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/AnnotatedScrollBar/AnnotatedScrollBar_themeresources.xaml",
+      "key": "*",
+      "reason": "AnnotatedScrollBar: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/ItemsView/ItemsView.xaml",
+      "key": "*",
+      "reason": "ItemsView: no spark-ui control (spark-ui's ListBox is ported from WinUI's ListBox)."
+    },
+    {
+      "document": "controls/dev/ItemContainer/ItemContainer.xaml",
+      "key": "*",
+      "reason": "ItemContainer (the container of ItemsView): no spark-ui control."
+    },
+    {
+      "document": "controls/dev/ItemContainer/ItemContainer_themeresources.xaml",
+      "key": "*",
+      "reason": "ItemContainer (the container of ItemsView): no spark-ui control."
+    },
+    {
+      "document": "controls/dev/Breadcrumb/BreadcrumbBar.xaml",
+      "key": "*",
+      "reason": "BreadcrumbBar: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/Breadcrumb/BreadcrumbBar_themeresources.xaml",
+      "key": "*",
+      "reason": "BreadcrumbBar: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/ColorPicker/ColorPicker.xaml",
+      "key": "*",
+      "reason": "ColorPicker: the colour picker library of spark-ui (spark-ui-controls-color-picker) carries its own control themes; a WinUI variant of them belongs to that crate, not to the theme of the control set."
+    },
+    {
+      "document": "controls/dev/ColorPicker/ColorSpectrum.xaml",
+      "key": "*",
+      "reason": "ColorSpectrum: styled by the colour picker library of spark-ui (see ColorPicker)."
+    },
+    {
+      "document": "controls/dev/ColorPicker/ColorPicker_themeresources.xaml",
+      "key": "*",
+      "reason": "ColorPicker: styled by the colour picker library of spark-ui (see ColorPicker)."
+    },
+    {
+      "document": "controls/dev/CommandBarFlyout/CommandBarFlyout.xaml",
+      "key": "*",
+      "reason": "CommandBarFlyout: no spark-ui control (the context menus of spark-ui are menu flyouts, ported from MenuFlyout)."
+    },
+    {
+      "document": "controls/dev/CommandBarFlyout/CommandBarFlyout_themeresources.xaml",
+      "key": "*",
+      "reason": "CommandBarFlyout: no spark-ui control (the context menus of spark-ui are menu flyouts, ported from MenuFlyout)."
+    },
+    {
+      "document": "controls/dev/CommonStyles/Common_themeresources.xaml",
+      "key": "re:TextControlCommandBar(Context|Selection)Flyout",
+      "reason": "TextCommandBarFlyout (the default context and selection flyouts of WinUI's text controls): no spark-ui control; the text boxes of the port get a menu flyout of the same commands, built with the MenuFlyout batch."
+    },
+    {
+      "document": "dxaml/xcp/dxaml/themes/generic.xaml",
+      "key": "RadioButtonsItemStyle",
+      "reason": "A ListViewItem style of the RadioButtons of WinUI 2, which hosted its items in a ListView: no WinUI 3 template uses it; WinUI 3's RadioButtons, and spark-ui's, show their items as RadioButtons."
+    },
+    {
+      "document": "controls/dev/ImageIcon/ImageIcon.xaml",
+      "key": "*",
+      "reason": "ImageIcon: no spark-ui control."
+    },
+    {
+      "document": "controls/dev/ScrollView/ScrollView.xaml",
+      "key": "*",
+      "reason": "ScrollView (the ScrollPresenter based scroller): no spark-ui control; spark-ui's ScrollViewer is ported from WinUI's ScrollViewer."
+    },
+    {
+      "document": "controls/dev/ScrollView/ScrollView_themeresources.xaml",
+      "key": "*",
+      "reason": "ScrollView (the ScrollPresenter based scroller): no spark-ui control; spark-ui's ScrollViewer is ported from WinUI's ScrollViewer."
+    },
+    {
+      "document": "*",
+      "key": "re:(GridView|ListView)ItemCheckMode",
+      "reason": "ListViewItemPresenterCheckMode: the check mode of WinUI's ListViewItemPresenter, a type spark-ui does not have."
+    },
+    {
+      "document": "*",
+      "key": "re:(CalendarViewBaseItem|ListViewBaseItem)RoundedChromeEnabled|(GridViewItem|ListViewItem)SelectionCheckMarkVisualEnabled|ListViewItemSelectionIndicatorVisualEnabled",
+      "reason": "Switches of the chrome that WinUI's ListViewItemPresenter and CalendarViewBaseItem draw in native code; the spark-ui templates draw that chrome with elements and have no such switch."
+    },
+    {
+      "document": "*",
+      "key": "re:ThemeShadowIsUsingDropShadows|IsDefaultShadowEnabled",
+      "reason": "Switches of WinUI's ThemeShadow; spark-ui has drop shadows (BoxShadows) but no ThemeShadow."
+    },
+    {
+      "document": "dxaml/xcp/dxaml/themes/generic.xaml",
+      "key": "re:DefaultInputValidationErrorTemplate|DefaultCompactErrorIconTemplate|RequiredHeaderContent",
+      "reason": "Input validation of WinUI (IInputValidationControl): removed from WinUI 3 before release and inert; spark-ui's DataValidationErrors is built from the error brushes instead."
+    },
+    {
+      "document": "dxaml/xcp/dxaml/themes/generic.xaml",
+      "key": "{ContentPresenter}",
+      "reason": "The implicit style of ContentPresenter (HorizontalAlignment Left, VerticalAlignment Top): spark-ui's ContentPresenter is not a templated control and has no default control theme; a style of every ContentPresenter would be a global style, which the theme does not have. The templates of the port set the alignments of their presenters, as the templates of WinUI bind them."
+    },
+    {
+      "document": "controls/dev/CommonStyles/MenuFlyout_themeresources.xaml",
+      "key": "re:DefaultSplitMenuFlyoutItemStyle|\\{SplitMenuFlyoutItem\\}",
+      "reason": "SplitMenuFlyoutItem (a menu item with a primary and a secondary button): spark-ui's MenuItem has no split mode, so no spark-ui control would use the style (batch B3)."
+    },
+    {
+      "document": "controls/dev/CommonStyles/ListViewItem_themeresources.xaml",
+      "key": "ListPickerFlyoutPresenterItemStyle",
+      "reason": "The items of ListPickerFlyoutPresenter (the list of a ListPickerFlyout): spark-ui has no list picker flyout, whose other styles are waived with generic.xaml (batch B3)."
+    },
+    {
+      "document": "controls/dev/TreeView/TreeView.xaml",
+      "key": "TreeViewItemDataTemplate",
+      "reason": "A data template of a TreeViewNode (it binds the Content of the node), for applications that show nodes: spark-ui's tree view has no TreeViewNode, its items are the data or TreeViewItems (batch B3)."
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+[package]
+publish = false
+name = "spark-ui-view"
+description = "A declarative Rust API for spark-ui user interfaces without XAML: element builders generated for every control, an rsx! macro, signals that properties follow, components that run again with hooks and a reconciler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# The build script exports the type model of the crate (`build.rs`), so that compiled XAML names
+# `ComponentHost` (`DEP_SPARK_UI_VIEW_XAML_XAMLMETA`; docs/porting/xaml.md, 9.5.13 and 9.6.3).
+build = "build.rs"
+links = "spark_ui_view_xaml"
+# Unit tests live in `tests/` as a module tree of the library (`mod tests;`), not as integration test
+# targets.
+autotests = false
+
+[lib]
+path = "lib.rs"
+
+# The counter of the README.
+[[example]]
+name = "counter"
+path = "examples/counter.rs"
+required-features = ["desktop"]
+
+[features]
+default = []
+# `launch`, `open_window`: an application on the platform of the operating system with the Fluent theme.
+desktop = ["dep:spark-ui-desktop", "dep:spark-ui-themes-fluent"]
+# XAML in a component (`load_xaml`, `use_xaml`): the XAML runtime library and its run-time loader.
+xaml = ["dep:spark-ui-markup-xaml", "dep:spark-ui-markup-xaml-loader", "spark-ui-base/type-tables"]
+# The builders of the other crates of controls (`scripts/generate_view_builders.py`, GROUPS).
+treedatagrid = ["dep:spark-ui-controls-treedatagrid"]
+color-picker = ["dep:spark-ui-controls-color-picker"]
+dialogs = ["dep:spark-ui-dialogs"]
+repeater = ["dep:spark-ui-controls-repeater"]
+reactiveui = ["dep:spark-ui-reactiveui-controls", "dep:spark-ui-reactiveui"]
+# Hot reload of the literals of `rsx!` (`hot.rs`): the sources are read again with `proc-macro2`.
+hot-reload = ["dep:proc-macro2", "dep:syn"]
+
+[dependencies]
+spark-ui-base = { workspace = true }
+spark-ui-controls = { workspace = true }
+# The parser of selectors of `style("Button.accent")`.
+spark-ui-markup = { workspace = true }
+spark-ui-view-macros = { workspace = true }
+spark-ui-desktop = { workspace = true, optional = true }
+spark-ui-themes-fluent = { workspace = true, optional = true }
+spark-ui-markup-xaml = { workspace = true, optional = true }
+spark-ui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
+spark-ui-controls-treedatagrid = { workspace = true, optional = true }
+spark-ui-controls-color-picker = { workspace = true, optional = true }
+spark-ui-dialogs = { workspace = true, optional = true }
+spark-ui-controls-repeater = { workspace = true, optional = true }
+spark-ui-reactiveui-controls = { workspace = true, optional = true }
+spark-ui-reactiveui = { workspace = true, optional = true }
+proc-macro2 = { version = "1", optional = true, features = ["span-locations"] }
+syn = { version = "2", optional = true, features = ["full", "parsing"] }
+
+[build-dependencies]
+# The source scanner and the export of the type model.
+spark-ui-build-scan = { workspace = true }
+
+[dev-dependencies]
+spark-ui-controls = { workspace = true, features = ["testing"] }
+spark-ui-markup-xaml = { workspace = true }
+spark-ui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

@@ -1,0 +1,24 @@
+[workspace]
+members = ["src/SparkBoard.Core", "src/SparkBoard.Controls", "src/SparkBoard.Core.UI", "samples/SparkBoard.Sample"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+# As the spark-ui workspace pins it: one wasm-bindgen in a module.
+wasm-bindgen = "=0.2.129"
+spark-ui-desktop = { path = "../../src/SparkUI.Desktop" }
+spark-ui-themes-winui = { path = "../../src/SparkUI.Themes.WinUI" }
+spark-ui-reactiveui = { path = "../../src/SparkUI.ReactiveUI" }
+spark-ui-reactive = { path = "../../src/SparkUI.Reactive" }
+spark-ui-build-scan = { path = "../../src/SparkUI.Build.Scan" }
+spark-ui-build = { path = "../../src/SparkUI.Build.Tasks" }
+spark-ui-markup-xaml = { path = "../../src/Markup/SparkUI.Markup.Xaml" }
+spark-ui-markup-xaml-loader = { path = "../../src/Markup/SparkUI.Markup.Xaml.Loader" }
+spark-ui-system = { path = "../../src/SparkUI.System" }
+spark-ui-base = { path = "../../src/SparkUI.Base" }
+spark-ui-controls = { path = "../../src/SparkUI.Controls" }
+spark-ui-headless = { path = "../../src/Headless/SparkUI.Headless" }

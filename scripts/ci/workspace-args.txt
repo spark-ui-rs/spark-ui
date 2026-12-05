@@ -1,0 +1,1 @@
+--workspace --exclude spark-ui-skia --exclude spark-ui-render-tests --exclude spark-ui-benchmarks --exclude spark-ui-frame-benchmarks --exclude spark-ui-integration-tests-win32

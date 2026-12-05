@@ -1,0 +1,227 @@
+# Inspecting and driving spark-ui with MCP
+
+`spark-ui-inspect` is the UI-thread inspection core. `spark-ui-mcp` exposes it to agents through
+Model Context Protocol (MCP), with newline-delimited JSON-RPC over stdio or Streamable HTTP.
+Neither crate starts a service merely by being linked. Applications must opt in and retain the
+handle returned by `spark_ui_mcp::serve`. Property writes and input are disabled by default.
+
+## ControlCatalog and Claude Code
+
+Build the optional integration:
+
+```sh
+cargo build -p control-catalog-desktop --features mcp
+```
+
+Register the built executable, using its **absolute path**, with Claude Code:
+
+```sh
+claude mcp add --transport stdio spark_ui -- /absolute/path/to/SparkUI/target/debug/control-catalog-desktop --mcp-stdio --mcp-headless --mcp-allow-input --mcp-allow-writes
+```
+
+The client launches the catalog. `--mcp-headless` uses the headless windowing platform and the
+real renderer, so inspection, input and PNG screenshots work without a desktop. Omit this flag
+to inspect visible windows. Omit either permission flag to disable that category of mutation.
+For another MCP client, use the same executable and arguments in its stdio server configuration.
+
+To attach to a running catalog instead:
+
+```sh
+cargo run -p control-catalog-desktop --features mcp -- --mcp-http=8765 --mcp-allow-input --mcp-allow-writes
+```
+
+Startup prints its loopback URL and a fresh bearer token to stderr. Port `0` chooses a free port.
+Copy the token into the client's HTTP configuration:
+
+```sh
+claude mcp add --transport http spark_ui http://127.0.0.1:8765/mcp --header "Authorization: Bearer TOKEN_FROM_STARTUP"
+```
+
+The token changes on every run. Do not commit it. HTTP binds only to loopback, validates Host and
+Origin, requires the bearer token for every method, and does not enable cross-origin access.
+
+Example agent request: “Find SearchBox, type Button, inspect the resulting tree, and show me a
+screenshot.” The schema descriptions returned by `tools/list` describe all arguments.
+
+## Embedding in an application
+
+Make the dependency optional in the application's Cargo.toml:
+
+```toml
+[dependencies]
+spark-ui-mcp = { path = "../../src/SparkUI.Mcp", optional = true }
+
+[features]
+mcp = ["dep:spark-ui-mcp"]
+```
+
+After application setup, on its UI thread, start the server and retain the handle until shutdown:
+
+```rust,ignore
+#[cfg(feature = "mcp")]
+let mcp = spark_ui_mcp::serve(spark_ui_mcp::Options {
+    permissions: spark_ui_mcp::Permissions {
+        allow_property_writes: false,
+        allow_input: false,
+    },
+    ..Default::default() // HTTP on 127.0.0.1, ephemeral port
+})?;
+// Run the application's dispatcher/lifetime here, keeping `mcp` alive.
+```
+
+This is available in release builds only when the application includes the dependency and makes
+the call; there is no automatic release listener or debug listener. The catalog requires both
+`--features mcp` and a transport switch.
+
+Desktop lifetime windows are discovered on every request. For a custom lifetime, register each
+top level with the shared inspector of the UI thread:
+`spark_ui_inspect::Inspector::shared().borrow_mut().register_root(&top_level)`. The MCP server and
+the [Chrome DevTools Protocol endpoint](devtools-cdp.md) use that one inspector, so a node has the
+same ID in both. The inspector holds only weak object/root references. IDs remain stable for the
+life of the object, are never reused, and return a tool error after the object is destroyed. Automation trees retain separate
+peer IDs, including peers without visual owners. Property and input tools map a control peer to
+its owner. A nonvisual peer still supports its automation patterns.
+
+For stdio, reserve stdout **before platform/application initialization**:
+
+```rust,ignore
+let output = spark_ui_mcp::reserve_stdout()?;
+// Set up the application, then on its UI thread:
+let mcp = spark_ui_mcp::serve(spark_ui_mcp::Options {
+    transport: spark_ui_mcp::Transport::Stdio,
+    stdio_output: Some(output),
+    ..Default::default()
+})?;
+```
+
+Reserving stdout redirects ordinary stdout to stderr for the rest of the process and returns a
+private protocol writer. On Unix this includes native/library output (descriptor 1 is
+redirected); on Windows it covers output through the process's standard handle, such as Rust's
+`println!`, while the C runtime's descriptor 1 keeps the original handle. Without a supplied writer, `serve`
+reserves stdout when called. Start only one stdio server per process. Stdio EOF stops requests
+(and closes ControlCatalog in stdio mode);
+dropping the handle stops HTTP acceptance, invalidates queued operations, and releases inspection
+state. An OS-blocked stdio reader remains parked until EOF or process exit.
+
+## Application tools and background services
+
+An application adds its own tools to the same transport, permissions, cancellation and dispatcher:
+
+- `serve_with_tools(options, provider)` takes a `UiToolProvider`, whose methods run on the UI
+  thread that started the server, so it may hold controls and other thread-affine state. Its tool
+  descriptions are read once when the server starts. A tool must not shadow an inspector tool. A
+  tool not marked `readOnlyHint: true` also needs `Permissions::allow_property_writes`, and a tool
+  that synthesizes input must check `allow_input` itself. Keep the returned `UiServerHandle` on
+  that thread; dropping it cancels queued requests before the provider is disposed.
+- `serve_service(options, provider)` serves a `ServiceToolProvider` without the inspector: its
+  state is `Send + Sync` and it runs on the transport threads, with a `RequestContext` that
+  carries the permissions, cancellation and deadline of each request. `serve_service_with_token`
+  uses a persisted 256-bit bearer (64 hexadecimal digits) instead of a fresh one, so peers keep
+  their endpoint across restarts; the provider stays responsible for its own identity and access
+  rules.
+
+HTTP binds to loopback only, for these servers as for the inspector. A service server prints
+nothing at startup, so a persisted bearer never reaches a log; only an inspector server prints its
+URL and its fresh token to stderr.
+
+## Tools and resources
+
+| Tool | Behavior |
+| --- | --- |
+| `list_windows` | Current windows, node IDs, bounds and automation metadata |
+| `get_tree` | Visual, logical or automation snapshot; optional root, depth and property filters |
+| `find_elements` | Combined type, Name, automation ID, text substring and parsed spark-ui selector filters |
+| `get_properties` | Registered and attached properties, values, types, read-only flags, binding presence, effective priorities |
+| `set_property` | Validated local value or clear; booleans, numbers, null, and strings through framework converters |
+| `get_styles` | Applied style/theme/template/local value frames, selectors, active state, priority and setters |
+| `get_resources` | Scoped lookup of specified string keys, or local dictionary keys including type keys |
+| `click` | Raw pointer move/down/up at node center or local x/y; left, right or middle button |
+| `type_text` | Focus the control, then deliver raw text input |
+| `press_key` | Focus and deliver key down/up for a framework key gesture such as `Ctrl+A` or `Return` |
+| `scroll` | Raw wheel event at the node center with horizontal/vertical deltas |
+| `invoke_pattern` | Invoke, Toggle, Expand/Collapse, SelectionItem, or Value provider actions |
+| `screenshot` | PNG of a visual at an optional scale; first window when no ID is supplied |
+| `wait_for` | Exists, absent, visible, enabled, or property equality, with a bounded timeout |
+| `get_logs` | Up to 1024 recent diagnostics, including binding errors; incremental `after` cursor |
+| `get_frame_stats` | Observed rendered scene updates, update interval and last layout pass timing |
+
+`set_property` requires `allow_property_writes`. Input and automation actions require
+`allow_input`; the Value provider's `set_value` requires both. Disabled/hidden controls reject
+raw input. Unsupported automation patterns and invalid values return explicit tool errors.
+`click` uses hit testing, so another control covering the target receives the click as with a
+real pointer. Text input inserts at the selection/caret; it does not replace the entire value.
+
+Property priority distinguishes local, style, template, inherited and default values; `get_styles`
+identifies theme frames. Binding presence is reported separately because a binding can occupy a
+local or style priority. Opaque values are represented as `{"opaque":true}` instead of pretending
+they are editable JSON. Attached properties use `Owner.Property` names.
+
+The frame tracker observes composition scene updates after rendering, starting when a window is
+first inspected. It does not claim to count idle display refreshes or report GPU presentation
+latency. Layout counts/timing come from the renderer's existing diagnostics.
+
+`spark-ui://tree` and `spark-ui://logs` are JSON resources that can be re-read. Use
+`logging/setLevel` to receive `notifications/message` on stdio or an HTTP GET SSE stream. The log
+capture is one per process, shared with the CDP endpoint: the first server installs a tee of the
+framework's log sink, which forwards to the previous sink, and the last one to stop restores it;
+thread-local log sinks still take precedence. Events from Information up are captured, and from
+Verbose up once a client sets the level `debug`. Messages preserve templates and values
+separately. The ring keeps 1024 entries, so a slow reader can miss older ones.
+
+## Protocol and execution
+
+The implementation uses a small JSON-RPC adapter rather than an async MCP SDK: UI objects are
+thread-affine and the dispatcher already owns scheduling. The protocol version is `2025-11-25`,
+with `2025-06-18` and `2025-03-26` accepted; a session of `2025-03-26` also takes JSON-RPC batches
+(arrays), which the later versions removed. Send `initialize`, then
+`notifications/initialized`, before tool/resource requests. HTTP initialization returns
+`Mcp-Session-Id`; include it and `MCP-Protocol-Version` on subsequent POST/GET/DELETE requests.
+Sessions expire after 30 minutes without HTTP activity. Each HTTP connection carries one request
+(`Connection: close`); bodies need a `Content-Length` of at most 1 MiB, and a connection that
+stalls for 10 seconds is closed. DELETE ends a session. GET streams log
+notifications; POST returns JSON responses or 202 for accepted notifications. The service does
+not advertise resource subscriptions, resumable SSE, prompts, sampling, or tasks.
+
+Invalid tool arguments are a tool result with `isError: true`, which the model can correct; an
+unknown tool is a protocol error (`-32602`). Requests marshal JSON to the UI dispatcher, never
+moving UI references between threads. Input tools release the shared inspector before the
+application handles the input.
+`wait_for` polls on the transport worker so input, timers, layout and rendering can continue.
+`notifications/cancelled` cancels waits and queued operations, also when it arrives before its
+request has reached a worker. Dispatcher queue timeouts invalidate
+unstarted callbacks; an action that has already begun cannot be rolled back. The core's
+`spark_ui_inspect::execute("wait_for", ...)` is a single nonblocking probe; a future bridge can schedule
+its own polling with the same semantics.
+
+Limits: 1 MiB incoming messages, 16 transport workers, 64 HTTP sessions, 10,000 traversed nodes
+(a search that reaches the limit returns the matches it found, and an error if none), 64 tree
+levels, 60-second condition waits, and 16-megapixel screenshots at scales 0.1–4. These limits and
+argument schemas are checked before mutation. Prefer a scoped node ID for large trees.
+
+## Browser bridge assessment
+
+The browser page must not host a TCP/stdin server. `spark-ui-mcp` is a native-host dependency and
+is not added to `ControlCatalog.Browser`. The transport-independent inspector can be called on
+the browser's UI thread by a future Emscripten/page adapter: send a JSON tool request through the
+page, execute it with the same permissions and weak IDs, and return JSON or a PNG payload. A host
+MCP/CDP bridge can then own authentication, session management, timeouts and polling. This avoids
+introducing a second native inspection protocol. Implementing that page/CDP bridge belongs to
+the separate CDP work; this change evaluates the boundary and provides the shared core.
+
+## Verification
+
+```sh
+cargo test -p spark-ui-inspect -p spark-ui-mcp --lib
+cargo build -p control-catalog-desktop --features mcp
+python3 scripts/test-mcp.py
+scripts/release/readme-crates-table.sh --check
+```
+
+The core tests drive a live headless window with the Simple theme and Skia; the protocol tests
+cover dispatch, cancellation/timeouts, invalid requests, authentication, Origin, sessions and
+resources. The smoke script launches ControlCatalog over each transport, drives SearchBox,
+reads all three trees, changes a property, validates PNG output and checks read-only mode.
+
+Protocol reference: [MCP transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+and [MCP tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).
+Client setup: [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp).

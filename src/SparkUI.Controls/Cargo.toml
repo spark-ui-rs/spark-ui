@@ -1,0 +1,64 @@
+[package]
+publish = false
+name = "spark-ui-controls"
+description = "The controls of spark-ui: the application model, top levels, the control set and automation peers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# The build script exports the type model of the crate (`build.rs`); Cargo hands the path of the file
+# to the build scripts of the crates that depend on this one (`DEP_SPARK_UI_CONTROLS_XAML_XAMLMETA`;
+# docs/porting/xaml.md, 9.5.13 and 9.6.3).
+build = "build.rs"
+links = "spark_ui_controls_xaml"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+# The hasher of identity-keyed maps on hot paths (the anchor candidates of a scroll presenter).
+rustc-hash = { workspace = true }
+spark-ui-base.workspace = true
+# The `ObservableCollection` of the base class library subset, which an items control reads
+# (`items_source.rs`).
+spark-ui-system = { workspace = true }
+# The messages and the connections of remote rendering (`remote`).
+spark-ui-remote-protocol.workspace = true
+bitflags.workspace = true
+# The legacy code pages of RTF text, with the feature `rtf-codepages`.
+encoding_rs = { workspace = true, optional = true }
+# `url::Url`, the font source of `AppBuilder::with_system_font_source` (C5 of #423).
+url.workspace = true
+
+[features]
+# Test doubles (mock windowing platform, unit-test application) for the tests
+# of this crate and of the crates built on it.
+testing = ["spark-ui-base/testing"]
+# The performance counters of the base crate, which the counting sites of this crate (container
+# recycling, the child of a content presenter) count into.
+perf-counters = ["spark-ui-base/perf-counters"]
+# The legacy code pages of RTF (Shift-JIS, GBK, Big5, the Windows and Mac code pages)
+# through `encoding_rs`. Without it RTF text bytes are read in the code page 1252 only
+# (docs/porting/winui-rich-text.md, decision D2).
+rtf-codepages = ["dep:encoding_rs"]
+
+[dev-dependencies]
+# The unit tests look the types of this crate up by name, which needs the tables of types
+# (`type-tables`): without it, testing this crate alone (`cargo test -p spark-ui-controls`) would
+# register none of them (#566). `full-themes` includes it and keeps every unit of a theme a test
+# loads by URI (#568).
+spark-ui-base = { workspace = true, features = ["testing", "full-themes"] }
+
+[build-dependencies]
+# The source scanner and the export of the type model: the standard library and `syn`, nothing of the
+# framework.
+spark-ui-build-scan = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

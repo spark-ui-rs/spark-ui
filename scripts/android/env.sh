@@ -1,0 +1,56 @@
+# Sourced by the scripts of this directory: the Android SDK and NDK, and the environment that makes
+# cargo link and compile C and C++ for an Android target with the clang of the NDK. No Gradle and no
+# cargo-ndk: cargo's own variables are enough (docs/porting/android-platform.md, section 9).
+#
+#   ANDROID_HOME          the SDK (required; ANDROID_SDK_ROOT is taken when it is not set)
+#   SPARK_UI_ANDROID_NDK   the NDK directory; default: the pinned version under $ANDROID_HOME/ndk
+#   SPARK_UI_ANDROID_API   the API level the native code is built for; default 26
+#
+# ANDROID_NDK is deliberately not exported: the build script of the Skia bindings reads it only when
+# it builds Skia from source, which this project never does (a published binary is used); without
+# the variable that fall-back stops at once instead of starting an hour of compilation.
+
+SPARK_UI_ANDROID_NDK_VERSION="28.2.13676358"
+SPARK_UI_ANDROID_BUILD_TOOLS_VERSION="36.0.0"
+SPARK_UI_ANDROID_PLATFORM="android-36"
+: "${SPARK_UI_ANDROID_API:=26}"
+
+if [ -z "${ANDROID_HOME:-}" ] && [ -n "${ANDROID_SDK_ROOT:-}" ]; then
+    ANDROID_HOME="$ANDROID_SDK_ROOT"
+fi
+if [ -z "${ANDROID_HOME:-}" ]; then
+    echo "ANDROID_HOME is not set (the Android SDK directory)" >&2
+    return 1 2>/dev/null || exit 1
+fi
+export ANDROID_HOME
+: "${SPARK_UI_ANDROID_NDK:=$ANDROID_HOME/ndk/$SPARK_UI_ANDROID_NDK_VERSION}"
+if [ ! -d "$SPARK_UI_ANDROID_NDK" ]; then
+    echo "the NDK $SPARK_UI_ANDROID_NDK_VERSION is not installed: $SPARK_UI_ANDROID_NDK" >&2
+    echo "  sdkmanager --sdk_root=\"$ANDROID_HOME\" \"ndk;$SPARK_UI_ANDROID_NDK_VERSION\"" >&2
+    return 1 2>/dev/null || exit 1
+fi
+
+case "$(uname -s)" in
+    Darwin) spark_ui_ndk_host="darwin-x86_64" ;;
+    Linux) spark_ui_ndk_host="linux-x86_64" ;;
+    *) echo "unsupported host: $(uname -s)" >&2; return 1 2>/dev/null || exit 1 ;;
+esac
+SPARK_UI_ANDROID_TOOLCHAIN="$SPARK_UI_ANDROID_NDK/toolchains/llvm/prebuilt/$spark_ui_ndk_host/bin"
+SPARK_UI_ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/$SPARK_UI_ANDROID_BUILD_TOOLS_VERSION"
+SPARK_UI_ANDROID_JAR="$ANDROID_HOME/platforms/$SPARK_UI_ANDROID_PLATFORM/android.jar"
+
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$SPARK_UI_ANDROID_TOOLCHAIN/aarch64-linux-android$SPARK_UI_ANDROID_API-clang"
+export CC_aarch64_linux_android="$SPARK_UI_ANDROID_TOOLCHAIN/aarch64-linux-android$SPARK_UI_ANDROID_API-clang"
+export CXX_aarch64_linux_android="$SPARK_UI_ANDROID_TOOLCHAIN/aarch64-linux-android$SPARK_UI_ANDROID_API-clang++"
+export AR_aarch64_linux_android="$SPARK_UI_ANDROID_TOOLCHAIN/llvm-ar"
+
+# The C++ runtime is the static one, which is what the Skia binary is linked with: a build script
+# that compiles C++ with the cc crate would otherwise name the shared runtime, and the package would
+# have to carry libc++_shared.so.
+export CXXSTDLIB_aarch64_linux_android="c++_static"
+export CXXSTDLIB_x86_64_linux_android="c++_static"
+
+export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$SPARK_UI_ANDROID_TOOLCHAIN/x86_64-linux-android$SPARK_UI_ANDROID_API-clang"
+export CC_x86_64_linux_android="$SPARK_UI_ANDROID_TOOLCHAIN/x86_64-linux-android$SPARK_UI_ANDROID_API-clang"
+export CXX_x86_64_linux_android="$SPARK_UI_ANDROID_TOOLCHAIN/x86_64-linux-android$SPARK_UI_ANDROID_API-clang++"
+export AR_x86_64_linux_android="$SPARK_UI_ANDROID_TOOLCHAIN/llvm-ar"

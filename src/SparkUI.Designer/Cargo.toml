@@ -1,0 +1,64 @@
+[package]
+publish = false
+name = "spark-ui-designer"
+description = "Embeddable spark-ui visual XAML designer with native workspace, transactional preview and timeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["collaboration-client"]
+# The client of the collaboration host (sharing a document in a room: `sharing`, the Share panel of the
+# workspace). It brings the HTTPS client of the host crate, whose TLS has no random source for the
+# browser target (wasm32-unknown-emscripten): a browser host turns the default features off, and the
+# workspace then hides its Share button.
+collaboration-client = ["spark-ui-designer-collaboration-host/client"]
+mcp = ["dep:spark-ui-mcp", "dep:base64"]
+render-smoke = ["dep:spark-ui-vello", "dep:spark-ui-harfbuzz", "dep:spark-ui-themes-winui"]
+
+[dependencies]
+base64 = { version = "0.22", optional = true }
+spark-ui-designer-project.workspace = true
+spark-ui-designer-language.workspace = true
+spark-ui-designer-collaboration-host = { workspace = true, features = ["server"] }
+spark-ui-xaml-interactivity.workspace = true
+spark-ui-xaml-interactions.workspace = true
+spark-ui-xaml-interactions-custom.workspace = true
+spark-ui-markup.workspace = true
+spark-ui-designer-tools.workspace = true
+spark-ui-vello = { workspace = true, optional = true }
+spark-ui-harfbuzz = { workspace = true, optional = true }
+spark-ui-themes-winui = { workspace = true, optional = true }
+spark-ui-mcp = { workspace = true, optional = true }
+serde = "1"
+spark-ui-base = { workspace = true, features = ["full-themes"] }
+spark-ui-controls.workspace = true
+spark-ui-controls-color-picker = { workspace = true, features = ["document-assets"] }
+spark-ui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
+spark-ui-treedatagrid-core.workspace = true
+spark-ui-inspect.workspace = true
+spark-ui-hot-reload.workspace = true
+spark-ui-markup-xaml = { workspace = true, features = ["source-overlays"] }
+spark-ui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+spark-ui-designer-core = { workspace = true }
+spark-ui-designer-animation = { workspace = true }
+spark-ui-designer-collaboration = { workspace = true }
+serde_json = "1"
+
+[dev-dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+# The URLs of the storage provider of the tests (C5 of #423).
+url.workspace = true
+
+[package.metadata.release]
+group = "tools"

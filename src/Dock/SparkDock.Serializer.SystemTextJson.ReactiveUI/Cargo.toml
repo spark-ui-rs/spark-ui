@@ -1,0 +1,19 @@
+[package]
+name = "sparkdock-serializer-system-text-json-reactiveui"
+description = "Compiled ReactiveUI docking model catalog for SparkDock JSON serialization"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+[lib]
+path = "lib.rs"
+[dependencies]
+sparkdock-model.workspace = true
+sparkdock-model-reactiveui = { path = "../SparkDock.Model.ReactiveUI" }
+sparkdock-serializer-system-text-json = { path = "../SparkDock.Serializer.SystemTextJson" }
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+[dev-dependencies]
+spark-ui-reactiveui.workspace = true

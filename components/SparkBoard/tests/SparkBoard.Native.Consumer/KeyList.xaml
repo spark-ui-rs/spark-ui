@@ -1,0 +1,9 @@
+<StackPanel xmlns="https://github.com/spark-ui-rs"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:d="clr-namespace:SparkBoard.Layouts;assembly=SparkBoard.Core"
+ x:DataType="d:KeyList">
+ <TextBlock Text="{CompiledBinding Count}"/>
+ <ContentControl Content="{CompiledBinding [0]}"/>
+ <ListBox ItemsSource="{CompiledBinding}"/>
+ <ItemsControl ItemsSource="{Binding}"/>
+</StackPanel>

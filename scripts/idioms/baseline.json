@@ -1,0 +1,304 @@
+{
+  "comment": "Declarations of .NET-shaped infrastructure types per crate, written by scripts/idioms/inventory.py --update-baseline. It only shrinks (docs/idiomatic-rust.md).",
+  "declarations": {
+    "binding-demo": {
+      "Random": 1
+    },
+    "control-catalog": {
+      "Random": 1
+    },
+    "sparkdock-ui": {
+      "Environment": 1
+    },
+    "sparkdock-markup-tests": {
+      "Environment": 1
+    },
+    "sparkdock-model": {
+      "IEnumerable": 1,
+      "IEnumerator": 1,
+      "IList": 1,
+      "IReadOnlyList": 1,
+      "MemoryStream": 1,
+      "Stream": 1
+    },
+    "sparkdock-model-reactiveui-services": {
+      "Environment": 2
+    },
+    "spark-ui-android": {
+      "AutoResetEvent": 1
+    },
+    "spark-ui-base": {
+      "AggregateException": 1,
+      "AutoResetEvent": 1,
+      "BindingChainException": 1,
+      "CompareInfo": 1,
+      "CompareOptions": 1,
+      "CompositeDisposable": 1,
+      "CultureInfo": 1,
+      "DataValidationException": 1,
+      "DateTime": 1,
+      "DateTimeFormatInfo": 1,
+      "DateTimeKind": 1,
+      "DateTimeOffset": 1,
+      "DateTimeStyles": 1,
+      "DayOfWeek": 1,
+      "Decimal": 1,
+      "DecyclerException": 1,
+      "DispatcherException": 1,
+      "Disposable": 1,
+      "Encoding": 1,
+      "EventHandler": 1,
+      "ExpressionParseException": 2,
+      "SparkInternalException": 1,
+      "GregorianCalendar": 1,
+      "IServiceProvider": 1,
+      "InvalidFontTableException": 1,
+      "KeyValuePair": 1,
+      "Matrix3x2": 2,
+      "Matrix4x4": 2,
+      "MissingFontTableException": 1,
+      "Monitor": 1,
+      "Nullable": 1,
+      "NumberFormatInfo": 1,
+      "NumberStyles": 2,
+      "PlatformGraphicsContextLostException": 1,
+      "Quaternion": 1,
+      "ReadOnlyMemory": 1,
+      "RenderTargetCorruptedException": 1,
+      "RenderTargetNotReadyException": 1,
+      "SerialDisposable": 1,
+      "Span": 1,
+      "StringComparison": 1,
+      "Task": 1,
+      "TaskStatus": 2,
+      "TextInfo": 1,
+      "TimeSpan": 1,
+      "TimeZoneInfo": 1,
+      "Uri": 1,
+      "UriKind": 1,
+      "ValueType": 1,
+      "Vector2": 1,
+      "Vector3": 1,
+      "Vector4": 1
+    },
+    "spark-ui-benchmarks": {
+      "Random": 1
+    },
+    "spark-ui-build-scan": {
+      "Span": 1
+    },
+    "spark-ui-controls": {
+      "Calendar": 1,
+      "ElementNotEnabledException": 1,
+      "Span": 2
+    },
+    "spark-ui-controls-treedatagrid": {
+      "Random": 1
+    },
+    "spark-ui-dependency-injection": {
+      "IAsyncDisposable": 1,
+      "IServiceProvider": 1
+    },
+    "spark-ui-designer-project": {
+      "TaskStatus": 1
+    },
+    "spark-ui-designer-support": {
+      "AutoResetEvent": 1
+    },
+    "spark-ui-dialogs": {
+      "TaskCompletionSource": 1
+    },
+    "spark-ui-dynamic-data": {
+      "Comparer": 4,
+      "EqualityComparer": 1,
+      "IAsyncDisposable": 1,
+      "IList": 1,
+      "SortException": 1
+    },
+    "spark-ui-dynamic-data-tests": {
+      "Comparer": 9,
+      "Decimal": 1,
+      "KeyValuePair": 1,
+      "UnsynchronizedNotificationException": 1
+    },
+    "spark-ui-headless": {
+      "Exception": 1,
+      "TaskCompletionSource": 1
+    },
+    "spark-ui-headless-vnc": {
+      "Version": 1,
+      "VncException": 1
+    },
+    "spark-ui-integration-tests-appium": {
+      "Disposable": 1
+    },
+    "spark-ui-markup": {
+      "Version": 1
+    },
+    "spark-ui-markup-xaml": {
+      "XamlLoadException": 1
+    },
+    "spark-ui-markup-xaml-loader": {
+      "XamlBindingsTransformException": 1,
+      "XamlDataContextException": 1,
+      "XamlMemberException": 1,
+      "XamlPropertyPathException": 1,
+      "XamlSelectorsTransformException": 1,
+      "XamlStyleTransformException": 1
+    },
+    "spark-ui-markup-xaml-tests": {
+      "NullReferenceException": 1
+    },
+    "spark-ui-media3d": {
+      "Quaternion": 1
+    },
+    "spark-ui-microcom": {
+      "Guid": 1
+    },
+    "spark-ui-opengl": {
+      "OpenGlException": 1
+    },
+    "spark-ui-protranslate": {
+      "Converter": 1
+    },
+    "spark-ui-protranslate-core": {
+      "DateTimeKind": 1
+    },
+    "spark-ui-reactive": {
+      "BooleanDisposable": 1,
+      "CancellationDisposable": 1,
+      "Comparer": 6,
+      "CompositeDisposable": 1,
+      "Disposable": 1,
+      "InvalidCastException": 1,
+      "MultipleAssignmentDisposable": 1,
+      "PriorityQueue": 1,
+      "RefCountDisposable": 1,
+      "SerialDisposable": 1,
+      "SingleAssignmentDisposable": 1,
+      "TimeoutException": 1
+    },
+    "spark-ui-reactive-testing": {
+      "TestException": 1
+    },
+    "spark-ui-reactive-tests": {
+      "ArgumentException": 1,
+      "InvalidOperationException": 3,
+      "List": 1,
+      "ManualResetEvent": 2
+    },
+    "spark-ui-reactiveui": {
+      "Comparer": 1,
+      "Convert": 1,
+      "EventHandler": 1,
+      "PanicException": 1,
+      "TargetInvocationException": 1,
+      "UnhandledErrorException": 1,
+      "UnhandledInteractionException": 1,
+      "ViewLocatorNotFoundException": 1
+    },
+    "spark-ui-reactiveui-testing-tests": {
+      "InvalidOperationException": 1
+    },
+    "spark-ui-reactiveui-tests": {
+      "InvalidOperationException": 2,
+      "Stream": 1
+    },
+    "spark-ui-remote-protocol": {
+      "BinaryReader": 1,
+      "BsonException": 1,
+      "DateTime": 1,
+      "Delegate": 1,
+      "Dictionary": 1,
+      "Guid": 1,
+      "Queue": 1,
+      "Regex": 1,
+      "RegexOptions": 1,
+      "Task": 1,
+      "TaskCompletionSource": 1
+    },
+    "spark-ui-render-tests": {
+      "CompareOptions": 1
+    },
+    "spark-ui-skia": {
+      "Random": 1,
+      "Semaphore": 1
+    },
+    "spark-ui-splat": {
+      "BooleanDisposable": 1,
+      "Comparer": 1,
+      "Guid": 1,
+      "LoggingException": 1,
+      "WriteNoTypeWithException": 1,
+      "WriteWithTypeAndException": 1
+    },
+    "spark-ui-splat-tests": {
+      "TestException": 1
+    },
+    "spark-ui-system": {
+      "CancellationToken": 1,
+      "CancellationTokenRegistration": 1,
+      "CancellationTokenSource": 1,
+      "Dictionary": 1,
+      "IDisposable": 1,
+      "IObservable": 1,
+      "IObserver": 1,
+      "IProgress": 1,
+      "SynchronizationContext": 1,
+      "Task": 1,
+      "TaskCompletionSource": 1,
+      "TaskStatus": 1
+    },
+    "spark-ui-treedatagrid-core": {
+      "Comparison": 1,
+      "IReadOnlyList": 1
+    },
+    "spark-ui-vello": {
+      "Random": 1
+    },
+    "spark-ui-vulkan": {
+      "Version": 1,
+      "VulkanException": 1
+    },
+    "spark-ui-wayland": {
+      "SparkWaylandException": 1,
+      "SparkWaylandFlushException": 1,
+      "SparkWaylandNetworkException": 1,
+      "SparkWaylandPollException": 1,
+      "SparkWaylandProtocolErrorException": 1,
+      "SparkWaylandReadException": 1,
+      "Task": 1
+    },
+    "spark-ui-win32": {
+      "AutoResetEvent": 1,
+      "Matrix4x4": 1,
+      "Quaternion": 1,
+      "Vector2": 1,
+      "Vector3": 1,
+      "Version": 1
+    },
+    "spark-ui-winui": {
+      "Delegate": 1
+    },
+    "spark-ui-x11": {
+      "EventHandler": 1,
+      "GC": 1,
+      "TaskCompletionSource": 1,
+      "Version": 1,
+      "X11Exception": 1
+    },
+    "spark-ui-xaml-interactivity": {
+      "EventHandler": 1
+    },
+    "render-demo": {
+      "Random": 1
+    },
+    "treedatagrid-demo": {
+      "HttpRequestException": 1,
+      "Random": 1
+    },
+    "virtualization-demo": {
+      "Random": 1
+    }
+  }
+}

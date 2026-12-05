@@ -1,0 +1,7 @@
+<k:ScreenKeyboardHost xmlns="https://github.com/spark-ui-rs"
+ xmlns:k="clr-namespace:SparkBoard.Controls;assembly=SparkBoard.Controls"
+ VisibilityMode="Manual" IsAnimated="False">
+ <TextBox Text="mail" k:ScreenKeyboardInput.InputKind="Email"
+  k:ScreenKeyboardInput.EnterAction="Send" k:ScreenKeyboardInput.IsPrivate="True"
+  k:ScreenKeyboardInput.SuggestionsEnabled="False"/>
+</k:ScreenKeyboardHost>

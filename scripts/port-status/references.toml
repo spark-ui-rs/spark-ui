@@ -1,0 +1,156 @@
+# The upstream references the port tracks. Each has its own name, checkout, tracked commit, project list and data
+# files; scripts/port-status/run.sh, port_status.py and test_gaps.py read this file (through references.py).
+# See scripts/port-status/README.md.
+#
+# [[reference]]
+#   name          the name given to `--reference` (run.sh, port_status.py, test_gaps.py)
+#   title         how the documents name the reference
+#   repository    "<owner>/<name>" of the third-party repository it tracks (required, never the checkout folder or
+#                 the title); the publish identity check ties a commit id of the data to it
+#   plan          the document of the plan of its port, relative to the repository (linked from the index)
+#   default       true for the reference the scripts use when no `--reference` is given (exactly one)
+#   checkout      the upstream checkout, relative to the repository or absolute; only read
+#   checkout_env  the environment variable that overrides `checkout`
+#   projects      the project list of scripts/api-extract, relative to the repository
+#   data          the data directory: upstream-api.json (the extraction, whose `upstreamCommit` is the tracked commit),
+#                 port-status.json, path-overrides.toml, member-waivers.toml, test-aliases.toml, test-gaps-*.txt
+#   tracking      the directory of the per-project pages
+#   documents     "framework": docs/porting/TRACKING.md, REMAINING.md and TESTS.md besides the pages (the reference of
+#                 the port itself); "library": the pages and an index, `<tracking>/TRACKING.md`
+#
+# Matching options (all off for the framework reference; the rules are in the README):
+#   api              "all" (public, protected and internal types and members) or "public" (public and protected
+#                    types and members, with the members of explicit interface implementations; the files of
+#                    internal types still count as files)
+#   overloads        "count" (the n-th overload needs an n-th Rust function) or "name" (every overload is found
+#                    when the Rust function of the name, or of the name with a suffix, exists)
+#   method_macros    true: the functions that a `macro_rules!` of the crate writes into a trait or an `impl` at
+#                    the place it is invoked (`select_methods!();` in `trait ObservableExt`) count as items there
+#   doc_citations    true: an upstream file without a Rust file at its path (or a `[[map]]`) is present in the Rust
+#                    files whose module documentation (the leading `//!` lines) names it in backticks
+#                    (`//! `Select` (`Linq/Observable/Select.cs`).`)
+#   waived_files     true: a file that is missing and whose types are all waived counts as a waived file
+#   arity_names      true: a generic type is also looked for under its name with its number of type parameters
+#                    (`Pattern<T1, T2>` as `Pattern2`), the form of the types a macro writes per arity
+#
+# Tests (test_gaps.py):
+#   test_projects    [[short name, test project below the checkout], ...]; default: the table PROJECTS of test_gaps.py.
+#                    An optional third element lists the directories (relative to the repository) whose
+#                    `// Not ported:` lines apply to that project, for a test project whose tests the port splits
+#                    over several crates; default: the first of `test_roots`
+#   test_roots       the directories of the port searched for Rust tests; default ["src", "tests"]
+#   test_attributes  extra attribute names that mark a C# test method (MSTest's `TestMethod`)
+#   stated_reasons   true: a line `// Not ported: <Name> - <reason>` in the Rust test file of an upstream test file
+#                    states why that test is not ported; such a test counts as deferred when the reason names a
+#                    later phase, else as waived, not as missing
+#   test_files       how an upstream test file names its Rust file: "snake" (`Tests/Linq/Observable/SelectTest.cs`
+#                    -> `tests/linq/observable/select_test.rs`, below the first test root)
+
+[[reference]]
+name = "avalonia"
+title = "the UI framework"
+repository = "AvaloniaUI/Avalonia"
+default = true
+checkout = "../Avalonia"
+checkout_env = "UPSTREAM"
+projects = "scripts/api-extract/projects.json"
+data = "docs/porting/data"
+tracking = "docs/porting/tracking"
+documents = "framework"
+
+[[reference]]
+name = "reactive"
+title = "Rx.NET"
+repository = "dotnet/reactive"
+plan = "docs/porting/reactive.md"
+checkout = "../reactive"
+checkout_env = "RX_UPSTREAM"
+projects = "scripts/api-extract/projects-reactive.json"
+data = "docs/porting/data/reactive"
+tracking = "docs/porting/tracking/reactive"
+documents = "library"
+api = "public"
+overloads = "name"
+method_macros = true
+doc_citations = true
+waived_files = true
+arity_names = true
+test_projects = [["system-reactive", "Rx.NET/Source/tests/Tests.System.Reactive"]]
+test_roots = ["tests/SparkUI.Reactive.Tests", "src/SparkUI.Reactive", "src/SparkUI.Reactive.Testing"]
+test_attributes = ["TestMethod", "DataTestMethod"]
+stated_reasons = true
+test_files = "snake"
+
+[[reference]]
+name = "diagnostics"
+title = "the developer tools"
+repository = "AvaloniaUI/Avalonia"
+# The developer tools left upstream in 71ce62ae32; the extraction was made at its parent
+# (TRACKED_COMMIT=71ce62ae32~1 scripts/port-status/run.sh --reference diagnostics), which
+# upstream-api.json records.
+checkout = "../Avalonia"
+checkout_env = "UPSTREAM"
+projects = "scripts/api-extract/projects-diagnostics.json"
+data = "docs/porting/data/diagnostics"
+tracking = "docs/porting/tracking/diagnostics"
+documents = "library"
+# The overloads of `AttachDevTools` are Rust functions with suffixes (`attach_dev_tools_with_options`).
+overloads = "name"
+test_projects = []
+
+[[reference]]
+name = "dependency-injection"
+title = "Microsoft.Extensions.DependencyInjection"
+repository = "dotnet/runtime"
+plan = "docs/porting/dependency-injection.md"
+checkout = "../runtime"
+checkout_env = "DI_UPSTREAM"
+projects = "scripts/api-extract/projects-dependency-injection.json"
+data = "docs/porting/data/dependency-injection"
+tracking = "docs/porting/tracking/dependency-injection"
+documents = "library"
+api = "public"
+overloads = "name"
+method_macros = true
+doc_citations = true
+waived_files = true
+test_projects = [["di-specification", "src/libraries/Microsoft.Extensions.DependencyInjection.Specification.Tests/src"], ["di", "src/libraries/Microsoft.Extensions.DependencyInjection/tests/DI.Tests"]]
+test_roots = ["tests/SparkUI.DependencyInjection.Tests"]
+stated_reasons = true
+test_files = "snake"
+
+[[reference]]
+name = "behaviors"
+title = "Xaml.Behaviors"
+repository = "wieslawsoltes/Xaml.Behaviors"
+plan = "docs/porting/behaviors.md"
+checkout = "../Xaml.Behaviors"
+checkout_env = "BEHAVIORS_UPSTREAM"
+projects = "scripts/api-extract/projects-behaviors.json"
+data = "docs/porting/data/behaviors"
+tracking = "docs/porting/tracking/behaviors"
+documents = "library"
+api = "public"
+overloads = "name"
+waived_files = true
+# The tests of Interactions.UnitTests are ported with the crates of the types they test (Interactions, Custom,
+# Draggable, DragAndDrop); the third element names the test directories whose `// Not ported:` lines apply, the
+# first reason of a test taken (the crates of the tested types before the Interactions crate, whose
+# `tests/not_ported.rs` lists the tests of the other crates).
+test_projects = [
+    ["interactivity", "tests/Xaml.Behaviors.Interactivity.UnitTests", ["src/Behaviors/SparkUI.Xaml.Interactivity/tests"]],
+    ["interactions", "tests/Xaml.Behaviors.Interactions.UnitTests", ["src/Behaviors/SparkUI.Xaml.Interactions.Custom/tests", "src/Behaviors/SparkUI.Xaml.Interactions.Draggable/tests", "src/Behaviors/SparkUI.Xaml.Interactions.DragAndDrop/tests", "src/Behaviors/SparkUI.Xaml.Interactions/tests"]],
+    ["animations", "tests/Xaml.Behaviors.Animations.UnitTests", ["src/Behaviors/SparkUI.Xaml.Behaviors.Animations/tests"]],
+]
+test_roots = [
+    "src/Behaviors/SparkUI.Xaml.Interactivity/tests",
+    "src/Behaviors/SparkUI.Xaml.Interactions/tests",
+    "src/Behaviors/SparkUI.Xaml.Interactions.Custom/tests",
+    "src/Behaviors/SparkUI.Xaml.Behaviors.Animations/tests",
+    "src/Behaviors/SparkUI.Xaml.Interactions.Events/tests",
+    "src/Behaviors/SparkUI.Xaml.Interactions.Draggable/tests",
+    "src/Behaviors/SparkUI.Xaml.Interactions.DragAndDrop/tests",
+    "src/Behaviors/SparkUI.Xaml.Interactions.Responsive/tests",
+    "src/Behaviors/SparkUI.Xaml.Interactions.ReactiveUI/tests",
+]
+stated_reasons = true

@@ -1,0 +1,29 @@
+[package]
+name = "sparkboard-native-consumer"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+build = "build.rs"
+
+# Separate downstream workspace; no dependency on the sample or its test helpers.
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkboard-controls = { path = "../../src/SparkBoard.Controls" }
+sparkboard-core = { path = "../../src/SparkBoard.Core" }
+sparkboard-core-ui = { path = "../../src/SparkBoard.Core.UI" }
+spark-ui-base = { path = "../../../../src/SparkUI.Base" }
+spark-ui-controls = { path = "../../../../src/SparkUI.Controls" }
+spark-ui-system = { path = "../../../../src/SparkUI.System" }
+spark-ui-markup-xaml = { path = "../../../../src/Markup/SparkUI.Markup.Xaml" }
+
+[build-dependencies]
+spark-ui-build = { path = "../../../../src/SparkUI.Build.Tasks" }
+
+[dev-dependencies]
+spark-ui-headless = { path = "../../../../src/Headless/SparkUI.Headless" }
+spark-ui-markup-xaml-loader = { path = "../../../../src/Markup/SparkUI.Markup.Xaml.Loader" }

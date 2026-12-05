@@ -1,0 +1,34 @@
+[package]
+name = "sparkdock-settings"
+description = "Native Dock settings and attached docking properties for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_settings_metadata"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkdock-model-ui = { path = "../SparkDock.Model.UI" }
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+sparkdock-model.workspace = true
+
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+
+[dev-dependencies]
+# The unit tests look types up by name, which needs the tables of types (`type-tables`): without it,
+# testing this crate alone registers none of them.
+spark-ui-base = { workspace = true, features = ["type-tables"] }
+spark-ui-headless = { workspace = true, features = ["testing"] }
+sparkdock-model-reactiveui = { path = "../SparkDock.Model.ReactiveUI" }
+spark-ui-build-scan.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

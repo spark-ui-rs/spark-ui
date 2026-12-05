@@ -1,0 +1,5 @@
+<k:OnScreenKeyboard xmlns="https://github.com/spark-ui-rs"
+ xmlns:k="clr-namespace:SparkBoard.Controls;assembly=SparkBoard.Controls"
+ xmlns:s="clr-namespace:SparkBoard.Settings;assembly=SparkBoard.Core" AutoAttach="False">
+ <k:OnScreenKeyboard.Settings><s:KeyboardSettings KeyHeight="not-a-number"/></k:OnScreenKeyboard.Settings>
+</k:OnScreenKeyboard>

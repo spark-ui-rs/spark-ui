@@ -1,0 +1,34 @@
+//! WinUI's visual state manager (docs/porting/winui-calculator-gaps.md, section 5): visual state
+//! groups and states with setters, beside the pseudo-class styles of the framework.
+
+mod applied_setters;
+pub(crate) mod state_mappers;
+mod state_trigger_base;
+mod state_triggers;
+mod transitions;
+mod visual_state;
+mod visual_state_changed_event_args;
+mod visual_state_group;
+mod visual_state_manager;
+mod visual_transition;
+
+#[cfg(test)]
+mod state_mapper_tests;
+#[cfg(test)]
+mod state_trigger_tests;
+#[cfg(test)]
+mod transition_tests;
+#[cfg(test)]
+mod visual_state_manager_tests;
+
+pub(crate) use applied_setters::{AppliedSetters, Names};
+pub(crate) use state_trigger_base::TriggerRank;
+pub use state_trigger_base::{AdaptiveTrigger, StateTrigger, StateTriggerBase};
+pub use visual_state::VisualState;
+pub use visual_state_changed_event_args::VisualStateChangedEventArgs;
+pub use visual_state_group::VisualStateGroup;
+pub use visual_state_manager::{
+    VisualStateGroupCollection, VisualStateManager, VisualStateManagerImpl,
+    VisualStateManagerImplExt, VisualStateManagerVTable,
+};
+pub use visual_transition::VisualTransition;

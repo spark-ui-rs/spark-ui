@@ -1,0 +1,47 @@
+[package]
+name = "sparkdock-ui"
+description = "spark-ui docking controls for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_ui_metadata"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkdock-model-ui.workspace = true
+sparkdock-controls-proportional-stack-panel = { path = "../SparkDock.Controls.ProportionalStackPanel" }
+bitflags.workspace = true
+sparkdock-settings.workspace = true
+sparkdock-controls-deferred-content-control = { path = "../SparkDock.Controls.DeferredContentControl" }
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+spark-ui-system.workspace = true
+indexmap.workspace = true
+spark-ui-reactiveui.workspace = true
+spark-ui-reactiveui-controls.workspace = true
+sparkdock-model.workspace = true
+sparkdock-controls-recycling = { path = "../SparkDock.Controls.Recycling" }
+# `url::Url`, the URLs of the theme presets (C5 of #423).
+url.workspace = true
+
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+
+[dev-dependencies]
+sparkdock-model-reactiveui-ui = { path = "../SparkDock.Model.ReactiveUI.UI" }
+spark-ui-themes-fluent.workspace = true
+sparkdock-model-reactiveui = { path = "../SparkDock.Model.ReactiveUI" }
+spark-ui-build-scan.workspace = true
+spark-ui-reactive.workspace = true
+sparkdock-model-reactiveui-services = { path = "../SparkDock.Model.ReactiveUI.Services" }
+spark-ui-headless = { workspace = true, features = ["testing"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

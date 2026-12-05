@@ -1,0 +1,3 @@
+<model:DockWindow xmlns="https://github.com/spark-ui-rs"
+ xmlns:model="clr-namespace:SparkDock.Model.ReactiveUI.Core;assembly=SparkDock.Model.ReactiveUI"
+ Id="numeric-window" OwnerMode="123" WindowState="-17" IsModal="True" ShowInTaskbar="False" />

@@ -1,0 +1,4 @@
+<m:RootDock xmlns="https://github.com/spark-ui-rs"
+ xmlns:m="clr-namespace:SparkDock.Model.ReactiveUI.Controls;assembly=SparkDock.Model.ReactiveUI"
+ Dock="-19" PinnedDockDisplayMode="123" PinnedDockDisplayModeOverride="-2147483648"
+ FloatingWindowHostMode="-17" />

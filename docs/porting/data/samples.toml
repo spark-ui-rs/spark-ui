@@ -1,0 +1,153 @@
+# The upstream samples and where each is ported. Read by scripts/port-status/port_status.py for
+# docs/porting/REMAINING.md. Regenerate after editing: scripts/port-status/run.sh
+#
+# [[sample]]
+#   upstream = directory of the sample in the upstream checkout
+#   rust     = directory of its port in this repository; the sample counts as ported when it exists.
+#              Omit it for a sample that is not ported.
+#   state    = for a sample without `rust`: "not ported" (the default) or "not applicable"
+#   note     = shown in the table
+#
+# A sample of upstream that has no entry is reported as not ported and not listed.
+
+[[sample]]
+upstream = "samples/ControlCatalog"
+rust = "samples/ControlCatalog"
+note = "the pages and what a page still lacks: samples/ControlCatalog/GAPS.md"
+
+[[sample]]
+upstream = "samples/ControlCatalog.Desktop"
+rust = "samples/ControlCatalog.Desktop"
+
+[[sample]]
+upstream = "samples/ControlCatalog.Browser"
+rust = "samples/ControlCatalog.Browser"
+
+[[sample]]
+upstream = "samples/MiniMvvm"
+rust = "samples/MiniMvvm"
+note = "the view model library of the catalog"
+
+[[sample]]
+upstream = "samples/RenderDemo"
+rust = "samples/RenderDemo"
+
+[[sample]]
+upstream = "samples/BindingDemo"
+rust = "samples/BindingDemo"
+
+[[sample]]
+upstream = "samples/VirtualizationDemo"
+rust = "samples/VirtualizationDemo"
+
+[[sample]]
+upstream = "samples/TextTestApp"
+rust = "samples/TextTestApp"
+
+[[sample]]
+upstream = "samples/Sandbox"
+rust = "samples/Sandbox"
+
+[[sample]]
+upstream = "samples/AppWithoutLifetime"
+rust = "samples/AppWithoutLifetime"
+
+[[sample]]
+upstream = "samples/IntegrationTestApp"
+rust = "samples/IntegrationTestApp"
+note = "the application the integration tests drive"
+
+[[sample]]
+upstream = "samples/SampleControls"
+rust = "samples/SampleControls"
+note = "the controls the samples share"
+
+[[sample]]
+upstream = "samples/ControlCatalog.Android"
+rust = "samples/ControlCatalog.Android"
+note = "the head of the catalog for Avalonia.Android"
+
+[[sample]]
+upstream = "samples/ControlCatalog.iOS"
+rust = "samples/ControlCatalog.iOS"
+note = "the head of the catalog for Avalonia.iOS"
+
+[[sample]]
+upstream = "samples/ControlCatalog.MacCatalyst"
+state = "not applicable"
+note = "no sources of its own: a project file, Info.plist and Entitlements.plist that compile the sources of ControlCatalog.iOS for Mac Catalyst; its counterpart is control-catalog-ios built for aarch64-apple-ios-macabi, and Mac Catalyst is not a target of the iOS platform of the port (docs/porting/ios-platform.md)"
+
+[[sample]]
+upstream = "samples/ControlCatalog.tvOS"
+state = "not applicable"
+note = "no sources of its own: a project file, Info.plist and Entitlements.plist that compile the sources of ControlCatalog.iOS for tvOS; its counterpart is control-catalog-ios built for a tvOS target, and tvOS is not a target of the iOS platform of the port (docs/porting/ios-platform.md)"
+
+[[sample]]
+upstream = "samples/ControlGallery.WinUI"
+rust = "samples/ControlGallery.WinUI"
+note = "the catalog in a WinUI 3 window through spark-ui-winui, with a smoke mode (docs/porting/winui.md, section 7)"
+
+[[sample]]
+upstream = "samples/WinUIEmbedSample"
+rust = "samples/WinUIEmbedSample"
+note = "controls of WinUI beside the content in one WinUI 3 window through spark-ui-winui, with a smoke mode (docs/porting/winui.md, section 7.6); the content (EmbeddedView) is tested on every host"
+
+[[sample]]
+upstream = "samples/GpuInterop"
+rust = "samples/GpuInterop"
+note = "Vulkan (ash), Direct3D 11 (MicroCom bindings) and dma-buf demos drawing into a drawing surface through the GPU interop of the compositor; a smoke mode; on macOS the Vulkan demo (MoltenVK) verified against the Metal and the OpenGL compositor (samples/GpuInterop/GAPS.md)"
+
+[[sample]]
+upstream = "samples/interop/WindowsInteropTest"
+state = "not applicable"
+note = "hosting in Windows Forms (Avalonia.Win32.Interoperability), which has no counterpart in Rust (docs/porting/winui.md, section 8)"
+
+[[sample]]
+upstream = "samples/XEmbedSample"
+rust = "samples/XEmbedSample"
+note = "a catalog page in a socket of a GTK 3 window through XEmbed of the X11 backend, with a smoke mode; Linux only (GAPS.md)"
+
+[[sample]]
+upstream = "samples/SafeAreaDemo"
+rust = "samples/SafeAreaDemo"
+note = "the shared content of the safe area demo (the insets manager and the input pane), with 16 host tests and the smoke run of the hosts (GAPS.md)"
+
+[[sample]]
+upstream = "samples/SafeAreaDemo.Desktop"
+rust = "samples/SafeAreaDemo.Desktop"
+note = "the desktop head of the safe area demo, with a smoke mode and pictures"
+
+[[sample]]
+upstream = "samples/SafeAreaDemo.Android"
+rust = "samples/SafeAreaDemo.Android"
+note = "the Android head of the safe area demo (scripts/android/apk.sh safearea)"
+
+[[sample]]
+upstream = "samples/SafeAreaDemo.iOS"
+rust = "samples/SafeAreaDemo.iOS"
+note = "the iOS head of the safe area demo (scripts/ios/bundle.sh --package safe-area-demo-ios)"
+
+[[sample]]
+upstream = "samples/PlatformSanityChecks"
+rust = "samples/PlatformSanityChecks"
+note = "the threading checks of the X11 platform without a window; Linux only (GAPS.md)"
+
+[[sample]]
+upstream = "samples/SingleProjectSandbox"
+rust = "samples/SingleProjectSandbox"
+note = "one package with the application and its desktop, macOS, Android and iOS entry points; the browser entry point is not ported (GAPS.md)"
+
+[[sample]]
+upstream = "samples/Generators.Sandbox"
+state = "not applicable"
+note = "exercises the source generators of tools/Avalonia.Generators, which the port replaces (docs/porting/xaml.md 3.8)"
+
+[[sample]]
+upstream = "samples/UnloadableAssemblyLoadContext/UnloadableAssemblyLoadContext"
+state = "not applicable"
+note = "unloading of a collectible AssemblyLoadContext of the .NET runtime"
+
+[[sample]]
+upstream = "samples/UnloadableAssemblyLoadContext/UnloadableAssemblyLoadContextPlug"
+state = "not applicable"
+note = "the plug-in assembly of the sample above"

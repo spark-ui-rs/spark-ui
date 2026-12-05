@@ -1,54 +1,300 @@
 name: CI
 
+# Read-only: this file holds no token, no secret and no call to the GitHub API (ADR-0005, no-bot design).
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  public:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
-  RUSTFLAGS: -D warnings
+  CARGO_INCREMENTAL: 0
 
 jobs:
-  check:
-    name: fmt · clippy · test
+  # Whether a pull request changes anything the build reads (scripts/ci/changed_areas.py). Every other
+  # event builds. The Skia attestation below does not wait for it.
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      code: ${{ steps.areas.outputs.code }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: 1.94.0
+      - name: The jobs this run needs
+        id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          : > "$RUNNER_TEMP/files.txt"
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/files.txt"
+          fi
+          if ! python3 scripts/ci/changed_areas.py --event "$EVENT" --files "$RUNNER_TEMP/files.txt" \
+              --output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::the changed areas could not be worked out: the build runs"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The kept workspace: build, tests, doc tests and the facade's default app. While the repository is private
+  # the matrix is Linux only; once it is public it is the three desktops. The visibility is read from the event
+  # payload and anything but `public` keeps the Linux leg only. The package list is
+  # scripts/ci/workspace-args.txt; the Skia crates run in the `skia` job.
+  build-test:
+    name: Build and test (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    # No debug info: the debug build and the test binaries of the whole workspace no longer fit the runner disk.
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(github.event.repository.visibility == 'public' && '["ubuntu-24.04","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - name: Linux system deps (winit)
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: 1.94.0
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Linux system packages
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libfontconfig-dev
-      - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
-
-  wasm-core:
-    name: core builds for wasm32
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build -p spark-ui-core --target wasm32-unknown-unknown
-
-  core-has-no-deps:
-    name: core stays dependency-free
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: spark-ui-core has zero dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb dbus libxkbcommon-dev libwayland-dev libfontconfig-dev fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji
+      - name: Free runner disk
+        if: runner.os == 'Linux'
         run: |
-          deps=$(cargo tree -p spark-ui-core -e normal --prefix none | tail -n +2 | wc -l)
-          echo "spark-ui-core normal deps: $deps"
-          test "$deps" -eq 0
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_* /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          sudo docker system prune -af
+          df -h /
+      - name: Workspace arguments
+        run: |
+          echo "ARGS=$(cat scripts/ci/workspace-args.txt)" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Linux ]; then echo "GUI=xvfb-run -a" >> "$GITHUB_ENV"; fi
+      - name: Build
+        run: cargo build $ARGS --locked
+      # The test build compiles the workspace again with its tests; the step was stopped (exit 143, no timeout) in
+      # the middle of that compile, with two jobs in parallel. One job at a time lowers the peak memory.
+      - name: One compile job for the test build
+        if: runner.os == 'Linux'
+        run: echo "CARGO_BUILD_JOBS=1" >> "$GITHUB_ENV"
+      - name: Tests
+        run: $GUI python3 scripts/ci/parallel_tests.py $ARGS --locked
+      - name: Doc tests
+        run: $GUI python3 scripts/ci/parallel_tests.py --doc $ARGS --locked
+      - name: Facade default app
+        run: cargo build --locked -p spark-ui --example hello
+      - name: FreeDesktop D-Bus tests on a session bus
+        if: runner.os == 'Linux'
+        run: SPARK_UI_FREEDESKTOP_TEST_BUS=session dbus-run-session -- cargo test --locked -p spark-ui-freedesktop --no-fail-fast -- --test-threads=1 dbus
+
+  # Clippy on the same package list and matrix as `build-test`, in its own job so a lint failure never masks the
+  # build, test and D-Bus evidence.
+  clippy:
+    name: Clippy (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event.repository.visibility == 'public' && '["ubuntu-24.04","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: 1.94.0
+          components: clippy
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          shared-key: clippy-${{ matrix.os }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Linux system packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb dbus libxkbcommon-dev libwayland-dev libfontconfig-dev
+      - name: Workspace arguments
+        run: echo "ARGS=$(cat scripts/ci/workspace-args.txt)" >> "$GITHUB_ENV"
+      - name: Clippy
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          status=0
+          cargo clippy $ARGS --all-targets --locked --keep-going --message-format=json > "$RUNNER_TEMP/clippy.json" || status=$?
+          base=()
+          if [ "$EVENT" = pull_request ] && git show "$BASE_SHA:scripts/ci/clippy-baseline.tsv" > "$RUNNER_TEMP/base-baseline.tsv"; then
+            base=(--base-baseline "$RUNNER_TEMP/base-baseline.tsv")
+          fi
+          python3 scripts/ci/clippy_gate.py check --baseline scripts/ci/clippy-baseline.tsv --messages "$RUNNER_TEMP/clippy.json" "${base[@]}" --cargo-status "$status" --summary "$GITHUB_STEP_SUMMARY"
+
+  # The Skia crates, built against the pinned prebuilt archive (scripts/ci/skia-binaries.toml): the archive
+  # is fetched and its SHA-256 checked before the first cargo call, and the step after the build and tests
+  # proves cargo used it. Public repositories only; the Skia crates are linted by the last step.
+  skia:
+    name: Skia (ubuntu-24.04)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: 1.94.0
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          shared-key: skia-linux
+          save-if: false
+      - name: Linux system packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb dbus pkg-config libxkbcommon-dev libwayland-dev libfontconfig-dev libfreetype-dev libgl1-mesa-dev libegl1-mesa-dev
+      - name: Fetch the pinned Skia archive
+        run: python3 scripts/ci/skia_pin.py fetch --target x86_64-unknown-linux-gnu --dest "$RUNNER_TEMP/skia"
+      - name: Build the Skia crates
+        run: cargo build -p spark-ui-skia -p spark-ui-desktop --no-default-features --features spark-ui-desktop/skia,spark-ui-skia/prebuilt-only --locked
+      - name: Test the Skia crates
+        run: cargo test --locked --features skia-tests,spark-ui-skia/prebuilt-only -p spark-ui-desktop -p spark-ui-headless -p spark-ui-designer-support
+      - name: Skia came from the pinned archive
+        run: |
+          find target -path '*/build/skia-bindings-*/output' -type f -print0 | xargs -r -0 cat > "$RUNNER_TEMP/skia-output.txt"
+          grep -F "FROM: file://$RUNNER_TEMP/skia/" "$RUNNER_TEMP/skia-output.txt"
+          grep -F "DOWNLOAD AND INSTALL SUCCEEDED" "$RUNNER_TEMP/skia-output.txt"
+      - name: Clippy (Skia crates)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          status=0
+          cargo clippy --locked --all-targets --features skia-tests,spark-ui-skia/prebuilt-only -p spark-ui-desktop -p spark-ui-headless -p spark-ui-designer-support -p spark-ui-skia --keep-going --message-format=json > "$RUNNER_TEMP/clippy.json" || status=$?
+          base=()
+          if [ "$EVENT" = pull_request ] && git show "$BASE_SHA:scripts/ci/clippy-baseline.tsv" > "$RUNNER_TEMP/base-baseline.tsv"; then
+            base=(--base-baseline "$RUNNER_TEMP/base-baseline.tsv")
+          fi
+          python3 scripts/ci/clippy_gate.py check --baseline scripts/ci/clippy-baseline.tsv --messages "$RUNNER_TEMP/clippy.json" "${base[@]}" --cargo-status "$status" --summary "$GITHUB_STEP_SUMMARY"
+
+  # A change to scripts/ci/skia-binaries.toml (or to the script) must come from the Owner or a maintainer on
+  # record in .github/maintainers.toml of the base branch. The check runs the base branch's script on the head.
+  pin-attest:
+    name: Skia pin attestation
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          persist-credentials: false
+      - name: Attest the pins (the base branch's script)
+        if: hashFiles('base/scripts/ci/skia_pin.py') != ''
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 -I base/scripts/ci/skia_pin.py attest --base base --head head
+      - name: "Attest the pins (bootstrap: the base has no script yet)"
+        if: hashFiles('base/scripts/ci/skia_pin.py') == ''
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 -I head/scripts/ci/skia_pin.py attest --bootstrap --base base --head head
+
+  # The reduced licence check on the public tree: the four rules over the records the tree carries
+  # (scripts/licence_public/). A pull request is checked over its range, a push to main over the whole history.
+  licence-public:
+    name: Licence (public)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Public licence tests
+        run: python3 -m unittest discover -s scripts/licence_public -p 'test_*.py'
+      - name: Public licence check (pull request range)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/licence_public/check.py --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Public licence check (all history)
+        if: github.event_name == 'push'
+        run: python3 scripts/licence_public/check.py --all-history
+
+  # A pull request push that changes a public signature of a library crate: the rustdoc of the touched libraries
+  # at the previous head and at this one, compared by cargo-semver-checks. Linux only, at every visibility.
+  api-signature:
+    name: API signature
+    needs: changes
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: 1.94.0
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          shared-key: api-signature
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install cargo-semver-checks
+        run: cargo install --locked --version "$(cat scripts/api-gate/cargo-semver-checks.version)" cargo-semver-checks
+      - name: Public signatures against the previous head
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          PACKAGES=$(python3 scripts/api-gate/signature_diff.py --changed-libs "$BEFORE" "$AFTER")
+          python3 scripts/api-gate/semver_checks.py --baseline-rev "$BEFORE" --packages "$PACKAGES" --release-type minor

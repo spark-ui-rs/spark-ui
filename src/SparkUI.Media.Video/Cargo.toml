@@ -1,0 +1,20 @@
+[package]
+publish = false
+name = "spark-ui-media-video"
+description = "Portable video playback sources, players and playback sessions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+[lib]
+path = "lib.rs"
+[dependencies]
+spark-ui-media.workspace = true
+
+[package.metadata.release]
+group = "core"

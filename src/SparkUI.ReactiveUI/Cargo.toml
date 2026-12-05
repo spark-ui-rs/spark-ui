@@ -1,0 +1,33 @@
+[package]
+publish = false
+name = "spark-ui-reactiveui"
+description = "A port of ReactiveUI for spark-ui, in its System.Reactive flavour with the run time of ReactiveUI.Binding: reactive objects, commands, property observation, bindings, view location, activation and routing for MVVM, independent of the user interface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# The unit tests live in their own crate (tests/SparkUI.ReactiveUI.Tests), not as integration test
+# targets.
+autotests = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-system = { workspace = true }
+spark-ui-reactive = { workspace = true }
+spark-ui-splat = { workspace = true }
+uuid = { workspace = true }
+# The names of the accessors that `reactive_properties!` writes (`set_<field>`, the PascalCase
+# property name).
+spark-ui-ident-macros = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "core"

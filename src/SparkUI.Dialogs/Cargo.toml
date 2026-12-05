@@ -1,0 +1,59 @@
+[package]
+publish = false
+name = "spark-ui-dialogs"
+description = "The managed dialogs of spark-ui: the managed file chooser, the managed storage provider and the about dialog"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+# The build script compiles the markup of the crate and exports its type model with it; Cargo hands
+# the path of the file to the build scripts of the crates that depend on this one
+# (`DEP_SPARK_UI_DIALOGS_XAML_XAMLMETA`; docs/porting/xaml.md, 9.5.13 and 9.6.3): the themes, whose
+# documents name the types of the dialogs.
+links = "spark_ui_dialogs_xaml"
+
+# Unit tests live next to the code (`tests/` modules of the library), not as
+# integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+# The compiled markup of the crate calls the typed functions of the declared members, which exist
+# with this feature.
+spark-ui-base = { workspace = true, features = ["markup-functions"] }
+spark-ui-controls = { workspace = true }
+# The runtime library of compiled markup. The crate does not link the run-time XAML loader.
+spark-ui-markup-xaml = { workspace = true }
+# The one-shot channel the dialogs wait on.
+spark-ui-system = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The mounted volumes of the file system (the drive list of the .NET base library); the browser
+# has no mounted volumes.
+sysinfo = { workspace = true }
+
+[build-dependencies]
+# The build script embeds the assets and writes the type model (`build.rs`): the compiler reads
+# the types from the scan of the sources of this crate and from the models the crates it is built on
+# export. It links no crate for its types.
+spark-ui-build = { workspace = true }
+
+[dev-dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+# The URLs the launcher of the tests records (C5 of #423).
+url = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

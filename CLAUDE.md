@@ -8,6 +8,7 @@ Repo: `github.com/spark-ui-rs/spark-ui` (public).
 - Build: `cargo build --workspace`
 - Test: `cargo test --workspace`
 - Lint: `cargo clippy --workspace --all-targets -- -D warnings`
+- Python (`scripts/licence`): test `python3 -m unittest discover -s scripts/licence -p 'test_*.py'` · lint `python3 -W error -m compileall -q -f scripts/licence && python3 -W error -m unittest discover -s scripts/licence -p test_style.py`
 - Format: `cargo fmt --all` (check: `cargo fmt --all -- --check`)
 - Core on wasm: `cargo build -p spark-ui-core --target wasm32-unknown-unknown`
 - Example: `cargo run -p transcript` · snapshots: `cargo run -p transcript -- --snapshot out/`
@@ -27,9 +28,8 @@ a font stack. Text measuring goes through `text::TextMeasure`, and output throug
 
 ## Invariants
 
-1. **Independent of any one app.** This framework was started by the team behind the sparkex
-   coding tool, which is one consumer. Never add sparkex crates, types, token names or
-   app-specific behaviour here. App theming belongs in the app.
+1. **Independent of any one app.** Never add a consumer application's crates, types, token
+   names or app-specific behaviour here. App theming belongs in the app.
 2. **Widgets are stateless.** All state lives in node properties, so bindings, styles and
    inheritance reach it the same way.
 3. **Effects never borrow the tree.** Bindings queue writes; `Tree::apply_pending` drains them at
@@ -38,8 +38,8 @@ a font stack. Text measuring goes through `text::TextMeasure`, and output throug
    over-invalidate: a colour change must never re-measure. Tests assert work counts via `Tree::stats`.
 5. **No `unwrap()`** in library code (clippy `unwrap_used = deny`). `expect` only for internal
    invariants, with a message.
-6. **Prior art is used as ideas only.** Avalonia, Leptos and Xilem: no copied code, so no
-   third-party notices are needed. If code is ever copied, add its licence notice in the same PR.
+6. **Third-party notices in the tree are kept.** Never remove or edit a notice, a licence header or a
+   font licence of a carried file. Code taken from elsewhere ships with its licence notice in the same PR.
 
 ## Known gaps (the M1 backlog)
 

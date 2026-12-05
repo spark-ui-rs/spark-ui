@@ -1,0 +1,20 @@
+# scripts/ci/skia-binaries.toml — SHA-256 pins of the prebuilt Skia archives (ADR-0005 § 7, § 13).
+# Written only by `skia_pin.py record`. recorded_by / confirmed_by are logins of .github/maintainers.toml,
+# checked against the base branch. They are not the confirmation: the Owner confirms each digest in person.
+tag = "0.153.3"
+
+[[archive]]
+target = "x86_64-pc-windows-msvc"
+key = "b7f043e0b1e2a850e702-x86_64-pc-windows-msvc-ganesh-gl-jpegd-jpege-pdf"
+sha256 = "c987ee677432b4966b6ff0754ec6fcc2e76feb5abec829bbb38b109e666ed7a4"
+recorded = "2026-11-26"
+recorded_by = "dotsconnect-hungdl"
+confirmed_by = "dotsconnect-hungdl"
+
+[[archive]]
+target = "x86_64-unknown-linux-gnu"
+key = "b7f043e0b1e2a850e702-x86_64-unknown-linux-gnu-ganesh-gl-jpegd-jpege-pdf-vulkan"
+sha256 = "9ebe4c448cc9f789bad241cbd11739cdf759e27db5719c23a7635e096d5807b3"
+recorded = "2026-11-26"
+recorded_by = "dotsconnect-hungdl"
+confirmed_by = "dotsconnect-hungdl"

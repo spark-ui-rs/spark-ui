@@ -1,0 +1,14 @@
+<Panel xmlns="https://github.com/spark-ui-rs"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       xmlns:d="using:SparkDock.UI.Controls"
+       x:DataType="Panel" x:CompileBindings="True">
+  <Panel.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="sparkres://SparkDock.UI.Themes.Fluent/Accents/Fluent.xaml" />
+        <ResourceInclude Source="sparkres://SparkDock.UI.Themes.Fluent/Controls/DockSelectorOverlay.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Panel.Resources>
+  <d:DockSelectorOverlay IsOpen="True" Mode="All" />
+</Panel>

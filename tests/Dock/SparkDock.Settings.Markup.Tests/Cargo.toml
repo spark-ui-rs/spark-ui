@@ -1,0 +1,30 @@
+[package]
+name = "sparkdock-settings-markup-tests"
+description = "Independent compiled markup consumer of SparkDock settings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkdock-model-ui.workspace = true
+sparkdock-settings.workspace = true
+sparkdock-model.workspace = true
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+
+[build-dependencies]
+spark-ui-build.workspace = true
+
+[dev-dependencies]
+spark-ui-headless = { workspace = true, features = ["testing"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

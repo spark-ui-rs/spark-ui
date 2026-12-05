@@ -1,0 +1,52 @@
+//! The controls of this crate that only the WinUI theme and the themes derived from it (macOS 26,
+//! Material) style (docs/porting/winui-controls.md, section 5.1): the WinUI controls spark-ui ports
+//! as controls, whose templates are ported from WinUI into `spark-ui-themes-winui` and adapted by
+//! the derived themes. The Fluent and the Simple themes have no control theme for them, and their
+//! tests check that they have none; the table of section 5.1 lists the same controls
+//! (`winui_only_tests`).
+
+use crate::{
+    AutoSuggestBox, FontIcon, Frame, GridView, GridViewItem, InfoBadge, InfoBar, ListView,
+    ListViewItem, NavigationView, NavigationViewItem, NavigationViewItemHeader,
+    NavigationViewItemSeparator, NumberBox, PagerControl, PersonPicture, Pivot, PivotHeaderItem,
+    PivotItem, ProgressRing, RadioButtons, RatingControl, RichEditBox, SwipeControl, SymbolIcon,
+    TitleBar,
+};
+use spark_ui_base::TypeInfo;
+
+/// The controls only the WinUI theme and the themes derived from it style, each with the reason.
+pub const WINUI_ONLY_CONTROLS: &[(&TypeInfo, &str)] = &[
+    (FontIcon::TYPE, "WinUI's FontIcon: its text part is in the WinUI-derived themes only"),
+    (SymbolIcon::TYPE, "WinUI's SymbolIcon: its text part is in the WinUI-derived themes only"),
+    (InfoBar::TYPE, "WinUI's InfoBar: its template is converted from InfoBar.xaml into the WinUI theme and its derived themes"),
+    (InfoBadge::TYPE, "WinUI's InfoBadge: its template is converted from InfoBadge_themeresources.xaml into the WinUI theme and its derived themes"),
+    (ProgressRing::TYPE, "WinUI's ProgressRing: its template (arcs for the Lottie player) is in the WinUI-derived themes only"),
+    (NumberBox::TYPE, "WinUI's NumberBox: its template is converted from WinUI's NumberBox.xaml into the WinUI theme and its derived themes"),
+    (AutoSuggestBox::TYPE, "WinUI's AutoSuggestBox: its template is converted from WinUI's DefaultAutoSuggestBoxStyle into the WinUI theme and its derived themes"),
+    (RadioButtons::TYPE, "WinUI's RadioButtons: its template and items panel are converted from WinUI's RadioButtons.xaml into the WinUI theme and its derived themes"),
+    (RatingControl::TYPE, "WinUI's RatingControl: its template is converted from WinUI's RatingControl.xaml into the WinUI theme and its derived themes"),
+    (PersonPicture::TYPE, "WinUI's PersonPicture: its template is converted from WinUI's PersonPicture.xaml into the WinUI theme and its derived themes"),
+    (PagerControl::TYPE, "WinUI's PagerControl: its template is converted from WinUI's PagerControl.xaml into the WinUI theme and its derived themes"),
+    (Frame::TYPE, "WinUI's Frame: its template is converted from the Frame style of WinUI's generic.xaml into the WinUI theme and its derived themes"),
+    (NavigationView::TYPE, "WinUI's NavigationView: its template is converted from WinUI's NavigationView.xaml into the WinUI theme and its derived themes"),
+    (NavigationViewItem::TYPE, "WinUI's NavigationViewItem: its template is converted from NavigationView.xaml with the item presenter styles into the WinUI theme and its derived themes"),
+    (NavigationViewItemHeader::TYPE, "WinUI's NavigationViewItemHeader: its template is converted from WinUI's NavigationView.xaml into the WinUI theme and its derived themes"),
+    (NavigationViewItemSeparator::TYPE, "WinUI's NavigationViewItemSeparator: its template is converted from WinUI's NavigationView.xaml into the WinUI theme and its derived themes"),
+    (RichEditBox::TYPE, "WinUI's RichEditBox: its template is ported from WinUI's RichEditBox_themeresources.xaml into the WinUI theme (docs/porting/winui-rich-text.md, decision D4)"),
+    (TitleBar::TYPE, "WinUI's TitleBar: its template is converted from WinUI's TitleBar.xaml into the WinUI theme and its derived themes"),
+    (ListView::TYPE, "WinUI's ListView: its template is ported from the ListView style of WinUI's generic.xaml into the WinUI theme and its derived themes"),
+    (ListViewItem::TYPE, "WinUI's ListViewItem: its implicit theme is DefaultListViewItemStyle of the WinUI theme and its derived themes"),
+    (GridView::TYPE, "WinUI's GridView: its template is ported from the GridView style of WinUI's generic.xaml into the WinUI theme and its derived themes"),
+    (GridViewItem::TYPE, "WinUI's GridViewItem: its template is ported from WinUI's GridViewItem_themeresources.xaml into the WinUI theme and its derived themes"),
+    (Pivot::TYPE, "WinUI's Pivot: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes"),
+    (PivotItem::TYPE, "WinUI's PivotItem: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes"),
+    (PivotHeaderItem::TYPE, "WinUI's PivotHeaderItem: its template is ported from WinUI's Pivot_themeresources.xaml into the WinUI theme and its derived themes"),
+    (SwipeControl::TYPE, "WinUI's SwipeControl: its template is converted from WinUI's SwipeControl.xaml into the WinUI theme and its derived themes"),
+];
+
+/// Whether only the WinUI theme and the themes derived from it style `control`.
+pub fn is_winui_only(control: &TypeInfo) -> bool {
+    WINUI_ONLY_CONTROLS
+        .iter()
+        .any(|(candidate, _)| std::ptr::eq(*candidate, control))
+}

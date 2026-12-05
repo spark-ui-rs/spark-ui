@@ -1,0 +1,49 @@
+[package]
+name = "sparkdock-reactiveui-sample"
+description = "Original ReactiveUI docking sample port for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_reactiveui_sample_metadata"
+[features]
+default = ["desktop"]
+desktop = ["dep:spark-ui-desktop"]
+[[bin]]
+name = "sparkdock-reactiveui-sample"
+path = "program.rs"
+required-features = ["desktop"]
+[lib]
+path = "lib.rs"
+[dependencies]
+sparkdock-serializer-system-text-json-reactiveui = { path = "../../../src/Dock/SparkDock.Serializer.SystemTextJson.ReactiveUI" }
+sparkdock-serializer-system-text-json = { path = "../../../src/Dock/SparkDock.Serializer.SystemTextJson" }
+sparkdock-model-ui.workspace = true
+sparkdock-model-reactiveui-ui = { path = "../../../src/Dock/SparkDock.Model.ReactiveUI.UI" }
+spark-ui-desktop = { workspace = true, optional = true }
+sparkdock-ui-themes-fluent = { path = "../../../src/Dock/SparkDock.UI.Themes.Fluent" }
+sparkdock-ui-themes-browser = { path = "../../../src/Dock/SparkDock.UI.Themes.Browser" }
+spark-ui-themes-fluent.workspace = true
+spark-ui-reactiveui-controls.workspace = true
+sparkdock-model.workspace = true
+sparkdock-controls-recycling = { path = "../../../src/Dock/SparkDock.Controls.Recycling" }
+sparkdock-model-reactiveui = { path = "../../../src/Dock/SparkDock.Model.ReactiveUI" }
+sparkdock-ui = { path = "../../../src/Dock/SparkDock.UI" }
+sparkdock-ui-diagnostics = { path = "../../../src/Dock/SparkDock.UI.Diagnostics" }
+sparkdock-settings.workspace = true
+spark-ui-base.workspace = true
+spark-ui-fonts-inter.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+spark-ui-system.workspace = true
+spark-ui-reactive.workspace = true
+spark-ui-reactiveui.workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+[build-dependencies]
+spark-ui-build.workspace = true
+[dev-dependencies]
+spark-ui-headless = { workspace = true, features = ["testing"] }

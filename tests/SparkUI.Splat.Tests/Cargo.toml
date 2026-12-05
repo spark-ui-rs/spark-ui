@@ -1,0 +1,21 @@
+[package]
+name = "spark-ui-splat-tests"
+description = "The unit tests of spark-ui-splat, ported from Splat's Splat.Tests, Splat.Logging.Tests and Splat.Builder.Tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-splat = { workspace = true }
+spark-ui-system = { workspace = true }
+# The references of the feature usage tracking sessions (`Uuid::new_v4`).
+uuid = { workspace = true, features = ["v4"] }

@@ -1,0 +1,33 @@
+[package]
+name = "sparkdock-model-ui"
+description = "spark-ui metadata for the original UI-independent Dock model contracts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_model_ui_metadata"
+[lib]
+path = "lib.rs"
+[dependencies]
+spark-ui-reactiveui.workspace = true
+sparkdock-controls-recycling-model-ui.workspace = true
+sparkdock-runtime.workspace = true
+sparkdock-model.workspace = true
+spark-ui-base.workspace = true
+spark-ui-system.workspace = true
+[build-dependencies]
+sparkdock-model.workspace = true
+spark-ui-build-scan.workspace = true
+syn = { version = "2", features = ["full"] }
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[dev-dependencies]
+# The unit tests look types up by name, which needs the tables of types (`type-tables`): without it,
+# testing this crate alone registers none of them.
+spark-ui-base = { workspace = true, features = ["type-tables"] }
+sparkdock-model-reactiveui = { path = "../SparkDock.Model.ReactiveUI" }
+spark-ui-build-scan.workspace = true

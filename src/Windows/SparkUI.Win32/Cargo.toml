@@ -1,0 +1,122 @@
+[package]
+publish = false
+name = "spark-ui-win32"
+description = "The Windows platform backend: windows, the message loop, input, screens and the software surface over the Win32 API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# The build script generates the bindings of the COM interfaces from the interface definition
+# files of the crate (`build.rs`).
+build = "build.rs"
+
+[lib]
+path = "lib.rs"
+
+[features]
+# The default build compiles no C++: the rendering modes of the options go to software rendering. The
+# Skia feature of `spark-ui-desktop` turns on `angle` (ADR-0004).
+default = []
+# OpenGL ES through ANGLE on Direct3D 11, the rendering mode `AngleEgl`
+# (docs/porting/win32-platform.md, section 6.2). ANGLE is the crate `mozangle`, which compiles it
+# from C++ source and links it into the application: building with this feature needs the MSVC
+# C++ tools and libclang (LLVM) where the application is built (a Windows target only; on other
+# targets the feature adds nothing). Without it the mode fails to initialise with a message that
+# says so, and the backend goes on to the next mode of the options: software rendering.
+angle = ["dep:mozangle"]
+native-d3d11 = []
+# The Skia backend with its Vulkan GPU, which draws in the rendering mode `Vulkan` (an application
+# names it in `Win32PlatformOptions::rendering_mode`; the default order, ANGLE then software, does
+# not change). Off by default: no published binary of Skia for Windows has Vulkan beside OpenGL,
+# so with this feature the Skia bindings compile Skia from source where the application is built
+# (LLVM, Python 3, git, ninja and the network, and an hour or more; docs/porting/vulkan.md,
+# section 2). The Vulkan files of the backend need nothing of it: without the feature the mode is
+# passed over with a warning, because the Skia backend would have no GPU for its graphics.
+vulkan = ["dep:spark-ui-skia", "spark-ui-skia/vulkan"]
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+# The EGL the ANGLE rendering mode drives, and the OpenGL contracts of the surfaces of a window.
+spark-ui-opengl.workspace = true
+# The COM runtime of the bindings the build script generates.
+spark-ui-microcom.workspace = true
+# The Vulkan rendering mode (`vulkan/`): the contracts and the platform graphics of Vulkan. Nothing
+# is linked: the loader of the system (`vulkan-1.dll`) is opened at run time.
+spark-ui-vulkan.workspace = true
+bitflags.workspace = true
+# The URLs of the storage items of virtual files (C5 of #423).
+url.workspace = true
+
+# The bindings of the Windows API (docs/porting/win32-platform.md, section 2): declarations only,
+# linked through `windows-link` without import libraries, so the crate is checked for a Windows
+# target on any host. One feature per API namespace the backend calls.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Devices_Display",
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_OpenGL",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_Marshal",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Input_Ime",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_Pointer",
+    "Win32_UI_Input_Touch",
+    "Win32_UI_Shell",
+    "Win32_UI_TextServices",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# ANGLE (BSD-3-Clause): Mozilla's fork as the Servo project packages it. Its `egl` feature builds
+# the EGL and OpenGL ES implementation on Direct3D 11 as static libraries.
+[target.'cfg(windows)'.dependencies.mozangle]
+workspace = true
+features = ["egl"]
+optional = true
+
+# The Skia backend of the feature `vulkan`: only its feature is wanted, so that the renderer of
+# the application has the Vulkan GPU.
+[target.'cfg(windows)'.dependencies.spark-ui-skia]
+workspace = true
+optional = true
+
+[build-dependencies]
+# The port's MicroCom generator: the standard library alone.
+microcom-codegen.workspace = true
+
+[dev-dependencies]
+# The example of a window draws through the render interface of the Vello backend in its CPU
+# mode: a renderer without C or C++ sources, so the example is checked for a Windows target on
+# any host like the crate itself (the Skia backend is not: its bindings are built with a C++
+# toolchain of the target).
+spark-ui-vello.workspace = true
+# The tests of the automation nodes build a window of controls on the windowing platform of the
+# unit tests of the controls.
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+
+[[example]]
+name = "win32_window"
+path = "examples/win32_window.rs"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "platforms"

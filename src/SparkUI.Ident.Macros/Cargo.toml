@@ -1,0 +1,21 @@
+[package]
+publish = false
+name = "spark-ui-ident-macros"
+description = "The macro that joins identifiers inside the declarative macros of spark-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+proc-macro = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "core"

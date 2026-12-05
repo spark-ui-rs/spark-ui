@@ -1,0 +1,27 @@
+[package]
+publish = false
+name = "sparkboard-controls"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+links = "sparkboard_controls_xaml"
+[lib]
+path = "lib.rs"
+[dependencies]
+sparkboard-core-ui = { path = "../SparkBoard.Core.UI" }
+sparkboard-core = { path = "../SparkBoard.Core" }
+spark-ui-system.workspace = true
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+indexmap = "2.14.2"
+url = "2.5.8"
+[dev-dependencies]
+spark-ui-headless.workspace = true
+serde_json = "1.0"
+
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+
+[package.metadata.sparkboard.android]
+java_sources = "java"

@@ -1,0 +1,29 @@
+[package]
+name = "sparkdock-model-reactiveui-ui"
+description = "spark-ui metadata and construction of the original ReactiveUI docking models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_model_reactiveui_ui_metadata"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sparkdock-model-ui = { path = "../SparkDock.Model.UI" }
+sparkdock-model.workspace = true
+sparkdock-model-reactiveui = { path = "../SparkDock.Model.ReactiveUI" }
+sparkdock-controls-recycling = { path = "../SparkDock.Controls.Recycling" }
+spark-ui-base.workspace = true
+spark-ui-reactiveui.workspace = true
+spark-ui-system.workspace = true
+
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

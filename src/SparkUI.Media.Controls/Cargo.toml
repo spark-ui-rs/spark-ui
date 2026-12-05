@@ -1,0 +1,26 @@
+[package]
+publish = false
+name = "spark-ui-media-controls"
+description = "Composited shared-texture presenters for spark-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+links = "spark_ui_media_controls_xaml"
+[lib]
+path = "lib.rs"
+[dependencies]
+spark-ui-base = {workspace=true,features=["markup-functions"]}
+spark-ui-controls.workspace = true
+spark-ui-media.workspace = true
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+[dev-dependencies]
+spark-ui-controls = {workspace=true,features=["testing"]}
+[package.metadata.release]
+group = "controls"

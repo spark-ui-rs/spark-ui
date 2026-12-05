@@ -1,0 +1,89 @@
+//! Port of `ToolTips/ShowToolTipAction.cs`.
+
+use spark_ui_base::data::core::ValueTypes;
+use spark_ui_base::{
+    instantiate, spark_class, spark_class_info, spark_properties, BoxedValue, ElementRef, Nullable,
+    Ref, SparkObjectImpl, SparkProperty, StyledElementImpl, StyledProperty,
+};
+use spark_ui_controls::{Control, ToolTip};
+use spark_ui_xaml_interactivity::{StyledElementAction, StyledElementActionImpl};
+use std::rc::Rc;
+
+/// Shows the [`ToolTip`] of the associated or target control when executed.
+#[repr(C)]
+pub struct ShowToolTipAction {
+    base: StyledElementAction,
+}
+
+spark_class!(ShowToolTipAction: StyledElementAction);
+spark_class_info!(ShowToolTipAction {
+    new: ShowToolTipAction::new,
+    markup: {
+        property_attributes: [
+            TargetControl: [ResolveByName],
+        ],
+    },
+});
+spark_ui_base::spark_impl_classes!(ShowToolTipAction: SparkObjectImpl, StyledElementImpl);
+
+spark_properties! {
+    impl ShowToolTipAction {
+        /// Identifies the `TargetControl` property.
+        ///
+        /// Deviation (DEVIATIONS.md, Behaviors): the action does not own the control, so the value
+        /// is an element reference.
+        pub fn target_control_property() -> StyledProperty<Option<ElementRef<Control>>> {
+            ValueTypes::register_element_ref::<Control>();
+            SparkProperty::register::<ShowToolTipAction, _>("TargetControl", None)
+        }
+    }
+}
+
+impl StyledElementActionImpl for ShowToolTipAction {
+    fn execute(
+        this: &Self,
+        sender: Option<&BoxedValue>,
+        _parameter: Option<&BoxedValue>,
+    ) -> Option<BoxedValue> {
+        if !this.is_enabled() {
+            return Some(Rc::new(false));
+        }
+
+        let control = this
+            .target_control()
+            .or_else(|| crate::part_c::sender_as::<Control>(sender));
+        let Some(control) = control else {
+            return Some(Rc::new(false));
+        };
+
+        ToolTip::set_is_open(&control, true);
+        Some(Rc::new(true))
+    }
+}
+
+impl ShowToolTipAction {
+    /// Creates the class data; see [`spark_ui_base::SparkObject::construct`].
+    pub fn construct() -> Self {
+        Self {
+            base: StyledElementAction::construct(),
+        }
+    }
+
+    /// Creates an action.
+    pub fn new() -> Ref<Self> {
+        instantiate(Self::construct())
+    }
+
+    /// Gets or sets the control whose tooltip will be shown. This is a property of the object
+    /// model; markup resolves a name given for it to the named control.
+    pub fn target_control(&self) -> Option<Ref<Control>> {
+        ElementRef::resolve(&self.get_value(Self::target_control_property()))
+    }
+
+    pub fn set_target_control(&self, value: impl Into<Nullable<Control>>) {
+        self.set_value(
+            Self::target_control_property(),
+            ElementRef::from_nullable(value.into().0),
+        )
+    }
+}

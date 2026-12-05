@@ -1,0 +1,73 @@
+"""Tests of parallel_tests.py: the skip data (ADR-0005 item 4) and the `--doc` run (T-000002 § 2c, G-02)."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import parallel_tests
+
+SKIPS = '''
+[[skip]]
+package = "spark-ui-text"
+test = "layout::wraps_cjk"
+os = ["windows"]
+kind = "test"
+reason = "fixture font absent on the runner"
+upstream = "docs/upstream/ci.md"
+
+[[skip]]
+package = "spark-ui-text"
+test = "src/lib.rs - doc_example (line 3)"
+os = ["macos", "linux"]
+kind = "doc"
+reason = "needs a display"
+upstream = "docs/upstream/ci.md"
+
+[[skip]]
+package = "spark-ui-controls"
+test = "slow::everywhere"
+os = ["linux", "macos", "windows"]
+reason = "default kind is test"
+upstream = "docs/upstream/ci.md"
+'''
+
+
+def load(os_name: str, kind: str) -> dict[str, list[str]]:
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "test-skips.toml"
+        path.write_text(SKIPS, encoding="utf-8")
+        return parallel_tests.load_skips(path, os_name, kind)
+
+
+class SkipTests(unittest.TestCase):
+    def test_skips_filtered_by_os(self):
+        self.assertEqual(load("windows", "test"),
+                         {"spark-ui-text": ["layout::wraps_cjk"], "spark-ui-controls": ["slow::everywhere"]})
+        self.assertEqual(load("linux", "test"), {"spark-ui-controls": ["slow::everywhere"]})
+
+    def test_doc_entries_are_read_by_the_doc_run_only(self):
+        self.assertEqual(load("linux", "doc"), {"spark-ui-text": ["src/lib.rs - doc_example (line 3)"]})
+        self.assertEqual(load("windows", "doc"), {})
+
+    def test_a_missing_file_has_no_skips(self):
+        self.assertEqual(parallel_tests.load_skips(Path("/nonexistent/test-skips.toml"), "linux", "test"), {})
+
+    def test_skip_arguments_name_one_package(self):
+        skips = {"a": ["t1", "t2"], "b": ["t3"]}
+        self.assertEqual(parallel_tests.skip_arguments(skips, "a"), ["--skip", "t1", "--skip", "t2"])
+        self.assertEqual(parallel_tests.skip_arguments(skips, "c"), [])
+
+    def test_doc_command_is_one_cargo_call_with_every_doc_skip(self):
+        command = parallel_tests.doc_command(["--workspace", "--locked"], {"p": ["x"], "q": ["y"]}, "cargo")
+        self.assertEqual(command, ["cargo", "test", "--doc", "--workspace", "--locked",
+                                   "--", "--skip", "x", "--skip", "y"])
+
+    def test_package_name_of_a_package_id(self):
+        self.assertEqual(parallel_tests.package_name("path+file:///r/src/Text#spark-ui-text@0.6.0"), "spark-ui-text")
+        self.assertEqual(parallel_tests.package_name("path+file:///r/src/Text#0.6.0"), "Text")
+
+
+if __name__ == "__main__":
+    unittest.main()

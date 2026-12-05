@@ -1,0 +1,4 @@
+<local:LocatorFactory xmlns="https://github.com/spark-ui-rs"
+    xmlns:local="using:SparkDock.Markup.Tests"
+    DefaultContextLocator="CreateContext"
+    DefaultHostWindowLocator="CreateHost" />

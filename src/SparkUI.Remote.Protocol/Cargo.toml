@@ -1,0 +1,30 @@
+[package]
+publish = false
+name = "spark-ui-remote-protocol"
+description = "The remote protocol of spark-ui: the messages of the previewer and of remote rendering, their BSON serialization and the transports that carry them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+# A leaf library, as the upstream project: nothing of the framework, only the
+# port of the runtime library's types the upstream project uses
+# (`spark-ui-system`: the one-shot channel behind `Task` and
+# `TaskCompletionSource`) and `uuid` for `Guid`. The two key enumerations are
+# compiled in from the sources of the base library (see `lib.rs`), as the
+# upstream project file does.
+[dependencies]
+spark-ui-system = { workspace = true }
+uuid = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "tools"

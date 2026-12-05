@@ -1,0 +1,114 @@
+//! Port of `Actions/ToggleClassAction.cs`.
+
+use super::styled_element_of;
+use spark_ui_base::data::core::ValueTypes;
+use spark_ui_base::{
+    instantiate, spark_class, spark_class_info, spark_properties, BoxedValue, ElementRef, Nullable,
+    Ref, SparkObjectImpl, SparkProperty, StyledElement, StyledElementImpl, StyledProperty,
+};
+use spark_ui_xaml_interactivity::{StyledElementAction, StyledElementActionImpl};
+use std::rc::Rc;
+
+/// Toggles a style class of the [`styled_element`](Self::styled_element), or to the sender when it
+/// is not set.
+#[repr(C)]
+pub struct ToggleClassAction {
+    base: StyledElementAction,
+}
+
+spark_class!(ToggleClassAction: StyledElementAction);
+spark_class_info!(ToggleClassAction {
+    new: ToggleClassAction::new,
+    markup: {
+        property_attributes: [
+            StyledElement: [ResolveByName],
+        ],
+    },
+});
+spark_ui_base::spark_impl_classes!(ToggleClassAction: SparkObjectImpl, StyledElementImpl);
+
+spark_properties! {
+    impl ToggleClassAction {
+        /// Identifies the `ClassName` property.
+        pub fn class_name_property() -> StyledProperty<Option<String>> {
+            SparkProperty::register::<ToggleClassAction, _>("ClassName", None)
+        }
+
+        /// Identifies the `StyledElement` property.
+        ///
+        /// Deviation (DEVIATIONS.md, Behaviors): the action does not own its target, so the value
+        /// is an element reference.
+        pub fn styled_element_property() -> StyledProperty<Option<ElementRef<StyledElement>>> {
+            ValueTypes::register_element_ref::<StyledElement>();
+            SparkProperty::register::<ToggleClassAction, _>("StyledElement", None)
+        }
+    }
+}
+
+impl StyledElementActionImpl for ToggleClassAction {
+    fn execute(
+        this: &Self,
+        sender: Option<&BoxedValue>,
+        _parameter: Option<&BoxedValue>,
+    ) -> Option<BoxedValue> {
+        if !this.is_enabled() {
+            return Some(Rc::new(false));
+        }
+
+        let target = if this.get_value(Self::styled_element_property()).is_some() {
+            this.styled_element()
+        } else {
+            styled_element_of(sender)
+        };
+        let class_name = this
+            .class_name()
+            .filter(|class_name| !class_name.is_empty());
+        let (Some(target), Some(class_name)) = (target, class_name) else {
+            return Some(Rc::new(false));
+        };
+
+        if target.classes().contains(&class_name) {
+            target.classes().remove(&class_name);
+        } else {
+            target.classes().add(&class_name);
+        }
+
+        Some(Rc::new(true))
+    }
+}
+
+impl ToggleClassAction {
+    /// Creates the class data; see [`spark_ui_base::SparkObject::construct`].
+    pub fn construct() -> Self {
+        Self {
+            base: StyledElementAction::construct(),
+        }
+    }
+
+    /// Creates an action.
+    pub fn new() -> Ref<Self> {
+        instantiate(Self::construct())
+    }
+
+    /// Gets or sets the class name to toggle. This is a property of the object model.
+    pub fn class_name(&self) -> Option<String> {
+        self.get_value(Self::class_name_property())
+    }
+
+    pub fn set_class_name(&self, value: Option<String>) {
+        self.set_value(Self::class_name_property(), value)
+    }
+
+    /// Gets or sets the target styled element whose class is toggled. If not set, the
+    /// sender is used. Markup resolves a name given for it to the named element.
+    pub fn styled_element(&self) -> Option<Ref<StyledElement>> {
+        ElementRef::resolve(&self.get_value(Self::styled_element_property()))
+    }
+
+    pub fn set_styled_element(&self, value: impl Into<Nullable<StyledElement>>) {
+        self.set_value(
+            Self::styled_element_property(),
+            ElementRef::from_nullable(value.into().0),
+        )
+    }
+}

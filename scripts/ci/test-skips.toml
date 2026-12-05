@@ -1,0 +1,5 @@
+# Tests an operating system cannot run, read by scripts/ci/parallel_tests.py (ADR-0005 item 4).
+# One [[skip]] per test: package, test (as `--skip` takes it), os (linux | macos | windows),
+# kind ("test", the default, or "doc"), reason.
+# Never a row for spark-ui-inspect or spark-ui-mcp, nor for spark-ui-wayland or spark-ui-freedesktop on linux
+# (keepset.py check, rule (l)).

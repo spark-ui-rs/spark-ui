@@ -1,0 +1,30 @@
+[package]
+name = "sparkdock-controls-proportional-stack-panel"
+description = "Proportional layout panel and splitter controls for SparkDock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_controls_proportional_stack_panel_xaml"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-markup-xaml.workspace = true
+
+[build-dependencies]
+spark-ui-build.workspace = true
+
+[dev-dependencies]
+spark-ui-headless = { workspace = true, features = ["testing"] }
+sparkdock-model.workspace = true
+sparkdock-model-reactiveui = { path = "../SparkDock.Model.ReactiveUI" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

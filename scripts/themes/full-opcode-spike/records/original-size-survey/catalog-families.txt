@@ -1,0 +1,23 @@
+Modules by literal path prefix Counter({'property_store': 2440760, 'styled_property': 1372376, 'direct_property': 615904})
+688852 1568 spark_ui_base::data::core::value_type::nullable_operation
+539960 364 spark_ui_base::property_store::effective_value::EffectiveValue::set_and_raise_core
+491116 509 spark_ui_base::data::core::typed_binding_expression::TypedBindingExpression::update_source
+437096 508 spark_ui_base::data::core::typed_binding_expression::TypedBindingExpression::write_source_value_to_target
+342304 508 spark_ui_base::data::core::typed_binding_expression::TypedBindingExpression::start
+275172 508 spark_ui_base::data::core::typed_binding_expression::TypedClrPropertyInfo::set
+267260 197 spark_ui_base::spark_object::SparkObject::set_value
+259360 508 spark_ui_base::data::core::typed_binding_expression::TypedBindingExpression::dispose
+251404 353 spark_ui_base::styled_property::StyledProperty::route_get_base_value
+251280 308 spark_ui_base::property_store::value_store::ValueStore::set_value
+247676 508 spark_ui_base::data::core::typed_binding_expression::TypedClrPropertyInfo::set_boxed
+243364 353 spark_ui_base::property_store::value_store::ValueStore::create_effective_value
+235616 508 spark_ui_base::data::core::typed_binding_expression::TypedClrPropertyInfo::try_get
+226236 452 spark_ui_base::data::core::typed_binding_expression::TypedBindingExpression::write_value_to_source
+220236 353 spark_ui_base::styled_property::StyledProperty::route_set_value
+203948 508 spark_ui_base::data::core::typed_binding_expression::TypedClrPropertyInfo::try_get_boxed
+198512 277 spark_ui_base::spark_property::SparkProperty::register_with_core
+193060 820 spark_ui_base::data::core::value_type::ValueTypes::register_object::from_object
+188352 271 spark_ui_base::data::core::typed_binding_expression::TypedClrPropertyInfo::value_from_untyped
+184672 231 spark_ui_base::data::core::typed_binding_expression::TypedBindingExpression::attach
+180944 353 spark_ui_base::styled_property::StyledProperty::route_set_current_value
+175628 816 spark_ui_base::data::core::value_type::ValueTypes::register_object::as_object

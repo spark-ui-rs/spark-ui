@@ -1,0 +1,139 @@
+diff --git a/native/SparkUI.Native/src/OSX/SpkTextInputMethod.h b/native/SparkUI.Native/src/OSX/SpkTextInputMethod.h
+index a55c8f31a..19fa0b867 100644
+--- a/native/SparkUI.Native/src/OSX/SpkTextInputMethod.h
++++ b/native/SparkUI.Native/src/OSX/SpkTextInputMethod.h
+@@ -15,7 +15,7 @@
+ #include "spark-native.h"
+ #import "SpkTextInputMethodDelegate.h"
+ 
+-class SpkTextInputMethod: public virtual ComObject, public virtual ISpkTextInputMethod{
++class SpkTextInputMethod: public virtual ComObject, public virtual ISpkTextInputMethod, public virtual ISpkTextInputMethodOptions{
+ private:
+     id<SpkTextInputMethodDelegate> _inputMethodDelegate;
+ public:
+@@ -23,6 +23,7 @@ public:
+     
+     BEGIN_INTERFACE_MAP()
+     INTERFACE_MAP_ENTRY(ISpkTextInputMethod, IID_ISpkTextInputMethod)
++    INTERFACE_MAP_ENTRY(ISpkTextInputMethodOptions, IID_ISpkTextInputMethodOptions)
+     END_INTERFACE_MAP()
+     
+     virtual ~SpkTextInputMethod();
+@@ -40,6 +41,8 @@ public:
+     virtual void SetSurroundingText (char* text, int start, int end) override;
+     
+     virtual void SetSelectionInSurroundingText (int start, int end) override;
++
++    virtual void SetContentType (SpkTextInputContentType contentType) override;
+     
+ public:
+     ComPtr<ISpkTextInputMethodClient> Client;
+diff --git a/native/SparkUI.Native/src/OSX/SpkTextInputMethod.mm b/native/SparkUI.Native/src/OSX/SpkTextInputMethod.mm
+index 063c72b4d..f40203017 100644
+--- a/native/SparkUI.Native/src/OSX/SpkTextInputMethod.mm
++++ b/native/SparkUI.Native/src/OSX/SpkTextInputMethod.mm
+@@ -46,3 +46,7 @@ void SpkTextInputMethod::SetCursorRect(SpkRect rect) {
+ void SpkTextInputMethod::SetSelectionInSurroundingText(int start, int end) {
+     [_inputMethodDelegate setSelection: start:end];
+ }
++
++void SpkTextInputMethod::SetContentType(SpkTextInputContentType contentType) {
++    [_inputMethodDelegate setInputContentType:contentType];
++}
+diff --git a/native/SparkUI.Native/src/OSX/SpkTextInputMethodDelegate.h b/native/SparkUI.Native/src/OSX/SpkTextInputMethodDelegate.h
+index 57533c85b..0131f440f 100644
+--- a/native/SparkUI.Native/src/OSX/SpkTextInputMethodDelegate.h
++++ b/native/SparkUI.Native/src/OSX/SpkTextInputMethodDelegate.h
+@@ -14,6 +14,7 @@
+ -(void) setCursorRect:(SpkRect) cursorRect;
+ -(void) setSelection: (int) start : (int) end;
+ -(void) resetInputMethod;
++-(void) setInputContentType:(SpkTextInputContentType) contentType;
+ 
+ @end
+ 
+diff --git a/native/SparkUI.Native/src/OSX/SpkView.h b/native/SparkUI.Native/src/OSX/SpkView.h
+index ca9068ab2..441dda586 100644
+--- a/native/SparkUI.Native/src/OSX/SpkView.h
++++ b/native/SparkUI.Native/src/OSX/SpkView.h
+@@ -9,7 +9,8 @@
+ @class SpkAccessibilityElement;
+ @protocol IRenderTarget;
+ 
+-@interface SpkView : NSView<NSTextInputClient, NSDraggingDestination, SpkTextInputMethodDelegate, CALayerDelegate>
++@interface SpkView : NSView<NSTextInputClient, NSTextContent, NSDraggingDestination, SpkTextInputMethodDelegate, CALayerDelegate>
++@property (copy, nullable) NSTextContentType contentType;
+ -(SpkView* _Nonnull) initWithParent: (TopLevelImpl* _Nonnull) parent;
+ -(NSEvent* _Nonnull) lastMouseDownEvent;
+ -(SpkPoint) translateLocalPoint:(SpkPoint)pt;
+diff --git a/native/SparkUI.Native/src/OSX/SpkView.mm b/native/SparkUI.Native/src/OSX/SpkView.mm
+index 8165eef41..c37a42156 100644
+--- a/native/SparkUI.Native/src/OSX/SpkView.mm
++++ b/native/SparkUI.Native/src/OSX/SpkView.mm
+@@ -23,6 +23,8 @@
+     bool _keyboardInputSourceComposes;
+ }
+ 
++@synthesize contentType = _contentType;
++
+ - (void)onClosed
+ {
+     @synchronized (self)
+@@ -1215,6 +1217,27 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
+     _selectedRange = NSMakeRange((NSUInteger)start, (NSUInteger)(end - start));
+ }
+ 
++- (void)setInputContentType:(SpkTextInputContentType)contentType
++{
++    NSTextContentType nativeType = nil;
++    // These public semantic types were added in macOS 14. Earlier supported
++    // systems retain the default; no private string constants are invented.
++    if (@available(macOS 14.0, *))
++    {
++        switch (contentType)
++        {
++            case SpkTextInputContentUrl: nativeType = NSTextContentTypeURL; break;
++            case SpkTextInputContentEmailAddress: nativeType = NSTextContentTypeEmailAddress; break;
++            case SpkTextInputContentName: nativeType = NSTextContentTypeName; break;
++            case SpkTextInputContentTelephoneNumber: nativeType = NSTextContentTypeTelephoneNumber; break;
++            default: break;
++        }
++    }
++    // This updates the protocol consumed by AppKit on the existing input
++    // client. It neither replaces its context nor discards its marked text.
++    self.contentType = nativeType;
++}
++
+ - (void) resetInputMethod{
+     auto parent = _parent.tryGet();
+ 
+diff --git a/src/SparkUI.Native/spk.idl b/src/SparkUI.Native/spk.idl
+index 2db5c5618..0b6d8aaa0 100644
+--- a/src/SparkUI.Native/spk.idl
++++ b/src/SparkUI.Native/spk.idl
+@@ -885,6 +885,25 @@ interface ISpkTextInputMethod : IUnknown
+     void SetSelectionInSurroundingText(int start, int end);
+ }
+ 
++enum SpkTextInputContentType
++{
++    SpkTextInputContentNone = 0,
++    SpkTextInputContentUrl = 1,
++    SpkTextInputContentEmailAddress = 2,
++    SpkTextInputContentName = 3,
++    SpkTextInputContentTelephoneNumber = 4
++}
++
++// Optional extension of the text input method, as ISpkAccessibilitySettings: the vtable and IID of
++// ISpkTextInputMethod stay unchanged. The semantic content type of the view (NSTextContent), sent
++// only for a client of the exact-edit connection. A SparkUI addition
++// (docs/porting/winui-rich-text.md, R12).
++[uuid(8b73203e-0e92-493d-b290-fe3fd801fdb8)]
++interface ISpkTextInputMethodOptions : IUnknown
++{
++    void SetContentType(SpkTextInputContentType contentType);
++}
++
+ [uuid(e34ae0f8-18b4-48a3-b09d-2e6b19a3cf5e)]
+ interface ISpkMacOptions : IUnknown
+ {

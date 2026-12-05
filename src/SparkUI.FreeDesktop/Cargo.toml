@@ -1,0 +1,44 @@
+[package]
+publish = false
+name = "spark-ui-freedesktop"
+description = "The FreeDesktop services of spark-ui for Linux desktops: D-Bus input methods, portals, menus, tray icons and accessibility over AT-SPI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+# The one-shot channel of the D-Bus call queue.
+spark-ui-system.workspace = true
+bitflags.workspace = true
+
+# D-Bus (docs/porting/x11-platform.md, section 3). The services of a FreeDesktop session exist on
+# Unix systems only; the crate has only its event type elsewhere.
+[target.'cfg(unix)'.dependencies]
+zbus.workspace = true
+# The file URLs of the results of the file chooser portal (C5 of #423).
+url.workspace = true
+# The random part of the object path of a menu (`Guid.NewGuid`).
+uuid = { workspace = true, features = ["v4"] }
+futures-util.workspace = true
+
+# The tests talk to doubles of the input method services over a socket pair, without a bus.
+[target.'cfg(unix)'.dev-dependencies]
+zbus = { workspace = true, features = ["p2p"] }
+# The tests of accessibility build windows with controls over the mock platform of the controls crate.
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "platforms"

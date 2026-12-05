@@ -1,0 +1,2417 @@
+{
+ "font_licences": [
+  "Apache-2.0",
+  "Bitstream-Vera",
+  "CC-BY-4.0",
+  "MIT",
+  "OFL-1.1"
+ ],
+ "fonts": [
+  {
+   "path": "components/SparkBoard/tests/fixtures/fonts/Inter-Regular.ttf",
+   "sha256": "41ab0f707a2bfab8133ccdfcdab52282f5f79e5751f43a264805451c7bb95fb8",
+   "licence": "OFL-1.1",
+   "notice": "components/SparkBoard/tests/fixtures/fonts/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Headless/SparkUI.Headless/BareMinimum.ttf",
+   "sha256": "f985d19c1dc170972c98f5847ec4cc03c1e7b9520cbf46a1e949978788f8491a",
+   "licence": "MIT",
+   "notice": "src/Headless/SparkUI.Headless/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/AdobeBlank2VF.ttf",
+   "sha256": "0103cde43e2dbc232f74eeeee2f6e2ec1e5ba977bbae57bbf3bdef27d9654424",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/Inter-Bold.ttf",
+   "sha256": "790c108befe859dac2ddbd20af3fbb6917c601b3d544c8a05761519f3b5508fe",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/Inter-Regular.ttf",
+   "sha256": "41ab0f707a2bfab8133ccdfcdab52282f5f79e5751f43a264805451c7bb95fb8",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/InterVariable.ttf",
+   "sha256": "4989b125924991b90d05b2d16e0e388c48f7d5bb8b30539bbf9c755278d0ccaf",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/Manrope-Light.ttf",
+   "sha256": "8d4ec5d9b26f325a2e5e3995f542785ae5a36b68400ba80f1e2cb820796cd9c7",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/NotoMono-Regular.ttf",
+   "sha256": "41fd7ccc82375e2a1e47f0cc2c941c14d7c99ba2f57cf69c9f738d07fb257686",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/NotoSans-Italic.ttf",
+   "sha256": "35600501daadd3e9030ee6ed8098fd3c7f31bfd898ca58da8edf793a3231c48b",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/NotoSansArabic-Regular.ttf",
+   "sha256": "90f50de40af560ad55f2fcf460af8205f842b534b057bd8b8bcf7d3e10d3223a",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/NotoSansDeseret-Regular.ttf",
+   "sha256": "e77e31aaec05492cbe0850db9dab4f2bcc52756adda0739f873502c73e064f9c",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/NotoSansHebrew-Regular.ttf",
+   "sha256": "16093be74b6b1766aa350316e42e62833f45c0cd1c7f4482f29ca2fa5879ed29",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/NotoSansMiao-Regular.ttf",
+   "sha256": "5301baf009f7c980f6fc44efaf4fe2b49f9bade01af47a0937684851cde32edb",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/NotoSansTamil-Regular.ttf",
+   "sha256": "f26d8b66bf6f38dd9af6326a52188fa1a8a0b9b2905c4bd7e07c865f65a85d79",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/SourceSerif4_36pt-Italic.ttf",
+   "sha256": "5218caafdbd16cbf277b7f34b950ee4fa8eb9c23ce502da116bae6c50c5c6850",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/assets/TwitterColorEmoji-SVGinOT.ttf",
+   "sha256": "178846e7886c51ac2afa6094317f285ec0366cd147fe114279ea0f51a7db8acc",
+   "licence": "CC-BY-4.0",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": "Twitter Color Emoji SVGinOT 12.0.1 (assets/TwitterColorEmoji-SVGinOT.ttf), copyright 2019 Brad Erickson and Twitter, Inc., source https://github.com/eosrei/twemoji-color-font, licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/), used without changes."
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/BareMinimum.ttf",
+   "sha256": "f985d19c1dc170972c98f5847ec4cc03c1e7b9520cbf46a1e949978788f8491a",
+   "licence": "MIT",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/CascadiaCode.ttf",
+   "sha256": "54eae6e26961e980eb3e1ec4ee30f6d3ba7a932a2028832baceb91cc65844a65",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/DejaVuSans.ttf",
+   "sha256": "35226ac1e50d1b60af2ff7da5878d8ede0c83bc00fe84713f265cb6ded8f5f9f",
+   "licence": "Bitstream-Vera",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/Inter-Regular.LineGap800.ttf",
+   "sha256": "ddff19daf34f6c50a9c16dcecd3c7a0766fd524daaed205be86e627161f7480b",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/Manrope-Light.ttf",
+   "sha256": "8d4ec5d9b26f325a2e5e3995f542785ae5a36b68400ba80f1e2cb820796cd9c7",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/NotoSansArabic-NoLayout.ttf",
+   "sha256": "2c780b800f09722512c1c95104ae1a1be0a78b06de164dc6c8cff070ebe37019",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/NotoSansJP-Subset.ttf",
+   "sha256": "fafb80b98f5fd01c10fbd5db5d357e3399096c252fecb7b95b59e12c6a9f7454",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/NotoSansSC-Subset.ttf",
+   "sha256": "400a5bd0b92166063ab328bee538f2db2c728ee035c128f3f1920e8809526545",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/test_assets/fonts/TestFontNoCmap412.ttf",
+   "sha256": "756a9fc0e4ad90467df34ab1e1b59591554881fe822cc962da96962582709b44",
+   "licence": "OFL-1.1",
+   "notice": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Base/test_assets/fonts/AdobeBlank2VF.ttf",
+   "sha256": "0103cde43e2dbc232f74eeeee2f6e2ec1e5ba977bbae57bbf3bdef27d9654424",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Base/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Base/test_assets/fonts/Inter-Regular.ttf",
+   "sha256": "41ab0f707a2bfab8133ccdfcdab52282f5f79e5751f43a264805451c7bb95fb8",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Base/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Base/test_assets/fonts/InterVariable.ttf",
+   "sha256": "4989b125924991b90d05b2d16e0e388c48f7d5bb8b30539bbf9c755278d0ccaf",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Base/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Base/test_assets/fonts/WenQuanYiMicroHei-NoHead.ttf",
+   "sha256": "27c8e4d1fbe06e94404bd6cde06073aacc60fe530ba43864449baef0420539ac",
+   "licence": "Apache-2.0",
+   "notice": "src/SparkUI.Base/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Base/test_assets/fonts/WenQuanYiMicroHei-Subset.ttf",
+   "sha256": "a3140fddd13bad4613eb37e0c35b47e50bf9497ed5b44bb71a08490014af4c69",
+   "licence": "Apache-2.0",
+   "notice": "src/SparkUI.Base/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Dialogs/Assets/Roboto-Light.ttf",
+   "sha256": "db02096a91c20ab62d459001a1059bc8d78caa35d637dc91494c4440815a6ac1",
+   "licence": "Apache-2.0",
+   "notice": "src/SparkUI.Dialogs/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Fonts.Inter/Assets/Inter-Bold.ttf",
+   "sha256": "790c108befe859dac2ddbd20af3fbb6917c601b3d544c8a05761519f3b5508fe",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Fonts.Inter/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Fonts.Inter/Assets/Inter-Light.ttf",
+   "sha256": "c44ff7a5fde4816f94fc1e5e232b021a812a411339ddd08b0a475ca6e21db810",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Fonts.Inter/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Fonts.Inter/Assets/Inter-Medium.ttf",
+   "sha256": "10d48331f5b3c7362ca357b00c17ac4863ad35199b13b0eceb0962c8c1ad7dc9",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Fonts.Inter/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Fonts.Inter/Assets/Inter-Regular.ttf",
+   "sha256": "41ab0f707a2bfab8133ccdfcdab52282f5f79e5751f43a264805451c7bb95fb8",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Fonts.Inter/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Fonts.Inter/Assets/Inter-SemiBold.ttf",
+   "sha256": "e8cbc2b88bc4268237ff5e251776d3c54edcb14e015a9e66e4883bde4b55f13f",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Fonts.Inter/NOTICE.md",
+   "attribution": ""
+  },
+  {
+   "path": "src/SparkUI.Fonts.Inter/Assets/Inter-Thin.ttf",
+   "sha256": "b778a52b84f39ba1d3b08553a246643573b33453b5481b4d09c604bccced930d",
+   "licence": "OFL-1.1",
+   "notice": "src/SparkUI.Fonts.Inter/NOTICE.md",
+   "attribution": ""
+  }
+ ],
+ "notices": [
+  {
+   "path": "LICENSE",
+   "sha256": "2b3a10daf2350f7b900bd7b989cdff149b6b4bd07358db9e5c112bd9560b6b46"
+  },
+  {
+   "path": "NOTICE.md",
+   "sha256": "d9156887e096bc62016496dc516f2b29fd5ffca71bb5ae6fb4f5ae6aca7990c9"
+  },
+  {
+   "path": "components/SparkBoard/LICENSE",
+   "sha256": "ef12461367711fc4c32c42e810976c67495a244714d8dc59503504a3d29cfceb"
+  },
+  {
+   "path": "components/SparkBoard/NOTICE",
+   "sha256": "a4fa8f80bee9e37b7a14f0beb827bd5289f844a8d75f71e8564f6e3e77770094"
+  },
+  {
+   "path": "components/SparkBoard/THIRD-PARTY-NOTICES.md",
+   "sha256": "bf37904d85993486de055bac20600c6304b64d0b0823c940f3386b982c85f9c3"
+  },
+  {
+   "path": "components/SparkBoard/reference/ScreenKeyboardControl/LICENSE",
+   "sha256": "ef12461367711fc4c32c42e810976c67495a244714d8dc59503504a3d29cfceb"
+  },
+  {
+   "path": "components/SparkBoard/reference/ScreenKeyboardControl/NOTICE",
+   "sha256": "6dbfb88a08bf3ed7184db40730aa65327a1d48b9561fff4cbdfcbe1a760c5aa5"
+  },
+  {
+   "path": "components/SparkBoard/reference/ScreenKeyboardControl/THIRD-PARTY-NOTICES.md",
+   "sha256": "7ef9ebc0c13924279198d94f6a83ff01e2633a90c5bebec64c80861b204fc4ee"
+  },
+  {
+   "path": "components/SparkBoard/reference/ScreenKeyboardControl/src/ScreenKeyboard.Core/Resources/florisboard/LICENSE",
+   "sha256": "ef12461367711fc4c32c42e810976c67495a244714d8dc59503504a3d29cfceb"
+  },
+  {
+   "path": "components/SparkBoard/reference/dotnet-runtime-collation/LICENSE.TXT",
+   "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+  },
+  {
+   "path": "components/SparkBoard/reference/dotnet-runtime-culture/LICENSE.TXT",
+   "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+  },
+  {
+   "path": "components/SparkBoard/reference/dotnet-runtime-evaluator/LICENSE.TXT",
+   "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+  },
+  {
+   "path": "components/SparkBoard/reference/dotnet-runtime-prediction/LICENSE.TXT",
+   "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+  },
+  {
+   "path": "components/SparkBoard/reference/dotnet-runtime/LICENSE.TXT",
+   "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+  },
+  {
+   "path": "components/SparkBoard/reference/emscripten-6.0.10/LICENSE",
+   "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+  },
+  {
+   "path": "components/SparkBoard/reference/emscripten-6.0.10/system/lib/compiler-rt/LICENSE.TXT",
+   "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+  },
+  {
+   "path": "components/SparkBoard/reference/emscripten-6.0.10/system/lib/libcxx/LICENSE.TXT",
+   "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+  },
+  {
+   "path": "components/SparkBoard/reference/emscripten-6.0.10/system/lib/libcxxabi/LICENSE.TXT",
+   "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+  },
+  {
+   "path": "components/SparkBoard/reference/emscripten-6.0.10/system/lib/libunwind/LICENSE.TXT",
+   "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+  },
+  {
+   "path": "components/SparkBoard/reference/emscripten-6.0.10/system/lib/llvm-libc/LICENSE.TXT",
+   "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+  },
+  {
+   "path": "components/SparkBoard/reference/emscripten-6.0.10/system/lib/mimalloc/LICENSE",
+   "sha256": "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9"
+  },
+  {
+   "path": "components/SparkBoard/reference/icu-78.1/LICENSE",
+   "sha256": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/adler2-2.0.1/LICENSE-0BSD",
+   "sha256": "861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/adler2-2.0.1/LICENSE-APACHE",
+   "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/adler2-2.0.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/aho-corasick-1.1.5/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/aho-corasick-1.1.5/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/arrayvec-0.7.8/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/arrayvec-0.7.8/LICENSE-MIT",
+   "sha256": "4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/ash-0.38.0+1.3.281/LICENSE-APACHE",
+   "sha256": "0e8a410375e1ee5c75c6198b08b534fec6e5edef766cf971bab4a404542636ab"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/ash-0.38.0+1.3.281/LICENSE-MIT",
+   "sha256": "c733ccf8ab25df175a63d9d844677b98e3a5ab8f8de1c1616087e6868a7f948e"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-broadcast-0.7.2/LICENSE-APACHE",
+   "sha256": "e4705ddab847449a2cdcb3c88b005ea10330aa249d9148ca2eef9c84c5d29895"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-broadcast-0.7.2/LICENSE-MIT",
+   "sha256": "24e5860bf589d8501643e6ea51ffb3df66db2867492b09033d486183efbfa970"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-channel-2.5.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-channel-2.5.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-executor-1.14.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-executor-1.14.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-io-2.6.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-io-2.6.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-lock-3.4.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-lock-3.4.2/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-process-2.5.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-process-2.5.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-recursion-1.2.0/LICENSE-APACHE",
+   "sha256": "b8601fc79bdf8d8088f0938bea861ffc63ed0eebbedf25f44ab2cf2e85bd7edc"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-recursion-1.2.0/LICENSE-MIT",
+   "sha256": "cdbd06e25b8c9c5d6019949d2de8123f56d29cee4166396423d2ba8c81700845"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-signal-0.2.14/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-signal-0.2.14/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-task-4.7.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-task-4.7.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-trait-0.1.92/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/async-trait-0.1.92/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/atomic-waker-1.1.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/atomic-waker-1.1.2/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/atomic-waker-1.1.2/LICENSE-THIRD-PARTY",
+   "sha256": "6226d0632e2e1a80c23597e964da9812ae193c535fe058154afb034e94167aa5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/autocfg-1.5.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/autocfg-1.5.1/LICENSE-MIT",
+   "sha256": "27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/bindgen-0.72.1/LICENSE",
+   "sha256": "c23953d9deb0a3312dbeaf6c128a657f3591acee45067612fa68405eaa4525db"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/bitflags-1.3.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/bitflags-1.3.2/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/bitflags-2.13.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/bitflags-2.13.2/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/block-buffer-0.10.4/LICENSE-APACHE",
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/block-buffer-0.10.4/LICENSE-MIT",
+   "sha256": "d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/block2-0.6.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/blocking-1.7.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/blocking-1.7.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/bumpalo-3.20.3/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/bumpalo-3.20.3/LICENSE-MIT",
+   "sha256": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cc-1.9.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cc-1.9.0/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cexpr-0.6.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cexpr-0.6.0/LICENSE-MIT",
+   "sha256": "d9771b8c6cf4426d3846de54c1febe20907f1eeadf7adfb5ade89a83bd9ea77f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cfg-if-1.0.5/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cfg-if-1.0.5/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/clang-sys-1.9.1/LICENSE.txt",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/concurrent-queue-2.5.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/concurrent-queue-2.5.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cpufeatures-0.2.17/LICENSE-APACHE",
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/cpufeatures-0.2.17/LICENSE-MIT",
+   "sha256": "ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/crc32fast-1.5.3/LICENSE-APACHE",
+   "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/crc32fast-1.5.3/LICENSE-MIT",
+   "sha256": "61d383b05b87d78f94d2937e2580cce47226d17823c0430fbcad09596537efcf"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/crossbeam-utils-0.8.23/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/crossbeam-utils-0.8.23/LICENSE-MIT",
+   "sha256": "5734ed989dfca1f625b40281ee9f4530f91b2411ec01cb748223e7eb87e201ab"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/crypto-common-0.1.7/LICENSE-APACHE",
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/crypto-common-0.1.7/LICENSE-MIT",
+   "sha256": "3521672491a3479422d5fe1aca6645dd2984090f85da6e5205abfb18fb7a6897"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/defmt-1.2.0/LICENSE-APACHE",
+   "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/defmt-1.2.0/LICENSE-MIT",
+   "sha256": "2710a622a896bba67356913d4d0492cab5465f61b2ecce6d880aeb483834fb50"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/defmt-macros-1.2.0/LICENSE-APACHE",
+   "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/defmt-macros-1.2.0/LICENSE-MIT",
+   "sha256": "2710a622a896bba67356913d4d0492cab5465f61b2ecce6d880aeb483834fb50"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/defmt-parser-1.1.0/LICENSE-APACHE",
+   "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/defmt-parser-1.1.0/LICENSE-MIT",
+   "sha256": "2710a622a896bba67356913d4d0492cab5465f61b2ecce6d880aeb483834fb50"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/deranged-0.5.9/LICENSE-Apache",
+   "sha256": "edd65bdd88957a205c47d53fa499eed8865a70320f0f03f6391668cb304ea376"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/deranged-0.5.9/LICENSE-MIT",
+   "sha256": "231c837c45eb53f108fb48929e488965bc4fcc14e9ea21d35f50e6b99d98685b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/digest-0.10.7/LICENSE-APACHE",
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/digest-0.10.7/LICENSE-MIT",
+   "sha256": "9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/dispatch2-0.3.1/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/displaydoc-0.2.7/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/displaydoc-0.2.7/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/either-1.19.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/either-1.19.0/LICENSE-MIT",
+   "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/endi-1.1.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/enumflags2-0.7.12/LICENSE-APACHE",
+   "sha256": "41ba8a366e4129d0b7551f8b98211f59635b2e30c0a3c7845e828e2a7ce42064"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/enumflags2-0.7.12/LICENSE-MIT",
+   "sha256": "2e3edd2716fb15616e867bd53f724f0906732242e9ae76bb1faad1d88f7eeebd"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/enumflags2_derive-0.7.12/LICENSE-APACHE",
+   "sha256": "68d7c3ae5b131ec533fb33a9fd63753eb82fac77d7597bb5058a5af07adf9f06"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/enumflags2_derive-0.7.12/LICENSE-MIT",
+   "sha256": "d13669f0eaff9b7015bff0d8637297213b53d9f239826636c07a15633acf7052"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/equivalent-1.0.3/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/equivalent-1.0.3/LICENSE-MIT",
+   "sha256": "7365cc8878a1d7ce155a58c4ca09c3d7a6be413efa5334a80ea842912b669349"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/errno-0.3.14/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/errno-0.3.14/LICENSE-MIT",
+   "sha256": "8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/event-listener-5.4.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/event-listener-5.4.2/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/event-listener-strategy-0.5.4/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/event-listener-strategy-0.5.4/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/fastrand-2.5.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/fastrand-2.5.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/filetime-0.2.29/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/filetime-0.2.29/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/find-msvc-tools-0.1.15/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/find-msvc-tools-0.1.15/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/flate2-1.1.10/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/flate2-1.1.10/LICENSE-MIT",
+   "sha256": "025436edff4cfcdde17a5811fdea78892d8482efd1abdec5a17872d07a4f2112"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/form_urlencoded-1.2.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/form_urlencoded-1.2.2/LICENSE-MIT",
+   "sha256": "20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-core-0.3.34/LICENSE-APACHE",
+   "sha256": "275c491d6d1160553c32fd6127061d7f9606c3ea25abfad6ca3f6ed088785427"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-core-0.3.34/LICENSE-MIT",
+   "sha256": "6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-io-0.3.34/LICENSE-APACHE",
+   "sha256": "275c491d6d1160553c32fd6127061d7f9606c3ea25abfad6ca3f6ed088785427"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-io-0.3.34/LICENSE-MIT",
+   "sha256": "6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-lite-2.6.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-lite-2.6.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-lite-2.6.1/LICENSE-THIRD-PARTY",
+   "sha256": "6226d0632e2e1a80c23597e964da9812ae193c535fe058154afb034e94167aa5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-task-0.3.34/LICENSE-APACHE",
+   "sha256": "275c491d6d1160553c32fd6127061d7f9606c3ea25abfad6ca3f6ed088785427"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-task-0.3.34/LICENSE-MIT",
+   "sha256": "6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-util-0.3.34/LICENSE-APACHE",
+   "sha256": "275c491d6d1160553c32fd6127061d7f9606c3ea25abfad6ca3f6ed088785427"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/futures-util-0.3.34/LICENSE-MIT",
+   "sha256": "6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/generic-array-0.14.7/LICENSE",
+   "sha256": "c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/getrandom-0.3.4/LICENSE-APACHE",
+   "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/getrandom-0.3.4/LICENSE-MIT",
+   "sha256": "29e9fe5074bd27e0e5d5d110394fbbcd841baee2651a3c4b4560a632702cede4"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/getrandom-0.4.3/LICENSE-APACHE",
+   "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/getrandom-0.4.3/LICENSE-MIT",
+   "sha256": "523a42c25d245dde9c015f882cec7f4555aad883382a6cf19b4b7d9b2cd5419b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/gl_generator-0.14.0/LICENSE",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/glob-0.3.4/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/glob-0.3.4/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/harfbuzz-sys-0.8.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/harfbuzz-sys-0.8.0/LICENSE-MIT",
+   "sha256": "62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/harfbuzz-sys-0.8.0/harfbuzz/COPYING",
+   "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/hashbrown-0.17.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/hashbrown-0.17.1/LICENSE-MIT",
+   "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/heck-0.5.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/heck-0.5.0/LICENSE-MIT",
+   "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/hermit-abi-0.5.3/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/hermit-abi-0.5.3/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/hex-0.4.3/LICENSE-APACHE",
+   "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/hex-0.4.3/LICENSE-MIT",
+   "sha256": "f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/icu_collections-2.4.0/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/icu_locale_core-2.4.0/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/icu_normalizer-2.4.0/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/icu_normalizer_data-2.4.0/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/icu_properties-2.4.0/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/icu_properties_data-2.4.0/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/icu_provider-2.4.0/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/idna-1.1.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/idna-1.1.0/LICENSE-MIT",
+   "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/idna_adapter-1.2.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/idna_adapter-1.2.2/LICENSE-MIT",
+   "sha256": "8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/indexmap-2.14.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/indexmap-2.14.2/LICENSE-MIT",
+   "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/itertools-0.13.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/itertools-0.13.0/LICENSE-MIT",
+   "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/itoa-1.0.18/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/itoa-1.0.18/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-0.2.38/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-0.2.38/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-core-0.1.1/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-core-0.1.1/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-static-0.2.38/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-static-0.2.38/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-tzdb-0.1.9/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-tzdb-0.1.9/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-tzdb-platform-0.1.3/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jiff-tzdb-platform-0.1.3/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jni-sys-0.4.1/LICENSE-APACHE",
+   "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jni-sys-0.4.1/LICENSE-MIT",
+   "sha256": "1d85bd754b04ceec93e98e890edd1fa3c6a22e81bcb32135806beeccefa51cd1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jni-sys-macros-0.4.1/LICENSE-APACHE",
+   "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jni-sys-macros-0.4.1/LICENSE-MIT",
+   "sha256": "1d85bd754b04ceec93e98e890edd1fa3c6a22e81bcb32135806beeccefa51cd1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jobserver-0.1.35/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/jobserver-0.1.35/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/js-sys-0.3.106/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/js-sys-0.3.106/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/khronos_api-3.1.0/LICENSE",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/libc-0.2.191/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/libc-0.2.191/LICENSE-MIT",
+   "sha256": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/libloading-0.8.9/LICENSE",
+   "sha256": "b29f8b01452350c20dd1af16ef83b598fea3053578ccc1c7a0ef40e57be2620f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/libz-sys-1.1.30/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/libz-sys-1.1.30/LICENSE-MIT",
+   "sha256": "34c467b6945a22696d060b8fdd2379d464acb3408d4c599d3dc5fe4fa1b4c84f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/linux-raw-sys-0.12.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/linux-raw-sys-0.12.1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+   "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/linux-raw-sys-0.12.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/litemap-0.8.3/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/lock_api-0.4.14/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/lock_api-0.4.14/LICENSE-MIT",
+   "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/log-0.4.34/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/log-0.4.34/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/memchr-2.8.3/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/memchr-2.8.3/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/memoffset-0.9.1/LICENSE",
+   "sha256": "3234ac55816264ee7b6c7ee27efd61cf0a1fe775806870e3d9b4c41ea73c5cb1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/minimal-lexical-0.2.1/LICENSE-APACHE",
+   "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/minimal-lexical-0.2.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/minimal-lexical-0.2.1/LICENSE.md",
+   "sha256": "dbe1fff0fb1314b6af94f161511406275cf01c5a32441fbf24528a57a051d599"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/miniz_oxide-0.9.1/LICENSE",
+   "sha256": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/miniz_oxide-0.9.1/LICENSE-APACHE.md",
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/miniz_oxide-0.9.1/LICENSE-MIT.md",
+   "sha256": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/miniz_oxide-0.9.1/LICENSE-ZLIB.md",
+   "sha256": "0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/mozangle-0.7.1/LICENSE",
+   "sha256": "77af9c9fc2710ee66b8282291a9392a9a61f1d5b3ad6e478d0b6c544de5f9aca"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/nom-7.1.3/LICENSE",
+   "sha256": "4dbda04344456f09a7a588140455413a9ac59b6b26a1ef7cdf9c800c012d87f0"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/num-conv-0.2.2/LICENSE-Apache",
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/num-conv-0.2.2/LICENSE-MIT",
+   "sha256": "e2e245f2b566d0bfafb0f6a04c16b82d710c4e6e7d799e39bb4ef6e541b85b98"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/num-traits-0.2.19/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/num-traits-0.2.19/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-0.6.5/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-core-foundation-0.3.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-encode-4.1.0/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-foundation-0.3.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-io-kit-0.3.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-metal-0.3.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-open-gl-es-0.3.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-quartz-core-0.3.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/objc2-ui-kit-0.3.2/LICENSE.md",
+   "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/once_cell-1.21.4/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/once_cell-1.21.4/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/ordered-stream-0.2.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/ordered-stream-0.2.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/parking-2.2.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/parking-2.2.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/parking-2.2.1/LICENSE-THIRD-PARTY",
+   "sha256": "9a6d7a3c1b8edcc706c4b6c37f8dae9a77f02c7f9051df603f975db136b55419"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/parking_lot-0.12.5/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/parking_lot-0.12.5/LICENSE-MIT",
+   "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/parking_lot_core-0.9.12/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/parking_lot_core-0.9.12/LICENSE-MIT",
+   "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/paste-1.0.15/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/paste-1.0.15/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/percent-encoding-2.3.2/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/percent-encoding-2.3.2/LICENSE-MIT",
+   "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/pin-project-lite-0.2.17/LICENSE-APACHE",
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/pin-project-lite-0.2.17/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/piper-0.2.5/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/piper-0.2.5/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/pkg-config-0.3.34/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/pkg-config-0.3.34/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/polling-3.11.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/polling-3.11.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/portable-atomic-1.15.0/LICENSE-APACHE",
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/portable-atomic-1.15.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/portable-atomic-util-0.2.8/LICENSE-APACHE",
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/portable-atomic-util-0.2.8/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/potential_utf-0.1.6/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/powerfmt-0.2.1/LICENSE-Apache",
+   "sha256": "155420c6403d4e0fca34105e3c03fdd6939b64c393c7ec6f95f5b72c5474eab0"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/powerfmt-0.2.1/LICENSE-MIT",
+   "sha256": "070dbc7dda03a29296f2d58bdb9b7331af90f2abc9f31df22875d1eabaf29852"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/prettyplease-0.2.37/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/prettyplease-0.2.37/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/proc-macro-crate-3.5.0/LICENSE-APACHE",
+   "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/proc-macro-crate-3.5.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/proc-macro2-1.0.107/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/proc-macro2-1.0.107/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/quote-1.0.47/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/quote-1.0.47/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/redox_syscall-0.5.18/LICENSE",
+   "sha256": "efcfee7981ff72431fffb06925cad00a23dce079ed4354f61030ad5abdb78829"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/regex-1.13.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/regex-1.13.1/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/regex-automata-0.4.18/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/regex-automata-0.4.18/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/regex-syntax-0.8.11/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/regex-syntax-0.8.11/LICENSE-MIT",
+   "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/roxmltree-0.20.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/roxmltree-0.20.0/LICENSE-MIT",
+   "sha256": "fffe218c1e349e1d482a05677f2ce850502f88298174d77f6ac7c04821db7899"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rust_decimal-1.43.0/LICENSE",
+   "sha256": "f8218253704e32441cafea1b9b3bcb2c6a3c51c5553cd8513d179290202bccb2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rustc-hash-2.1.3/LICENSE-APACHE",
+   "sha256": "95bd3988beee069fa2848f648dab43cc6e0b2add2ad6bcb17360caf749802bcc"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rustc-hash-2.1.3/LICENSE-MIT",
+   "sha256": "30fefc3a7d6a0041541858293bcbea2dde4caa4c0a5802f996a7f7e8c0085652"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rustix-1.1.5/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rustix-1.1.5/LICENSE-Apache-2.0_WITH_LLVM-exception",
+   "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rustix-1.1.5/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rustversion-1.0.23/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/rustversion-1.0.23/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/same-file-1.0.6/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/same-file-1.0.6/LICENSE-MIT",
+   "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/scopeguard-1.2.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/scopeguard-1.2.0/LICENSE-MIT",
+   "sha256": "fb77f0a9c53e473abe5103c8632ef9f0f2874d4fb3f17cb2d8c661aab9cee9d7"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde-1.0.229/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde-1.0.229/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_core-1.0.229/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_core-1.0.229/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_derive-1.0.229/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_derive-1.0.229/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_json-1.0.154/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_json-1.0.154/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_repr-0.1.21/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_repr-0.1.21/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_spanned-1.1.2/LICENSE-APACHE",
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/serde_spanned-1.1.2/LICENSE-MIT",
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/sha2-0.10.9/LICENSE-APACHE",
+   "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/sha2-0.10.9/LICENSE-MIT",
+   "sha256": "b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/shlex-1.3.0/LICENSE-APACHE",
+   "sha256": "553fffcd9b1cb158bc3e9edc35da85ca5c3b3d7d2e61c883ebcfa8a65814b583"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/shlex-1.3.0/LICENSE-MIT",
+   "sha256": "4455bf75a91154108304cb283e0fea9948c14f13e20d60887cf2552449dea3b1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/shlex-2.0.1/LICENSE-APACHE",
+   "sha256": "553fffcd9b1cb158bc3e9edc35da85ca5c3b3d7d2e61c883ebcfa8a65814b583"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/shlex-2.0.1/LICENSE-MIT",
+   "sha256": "4455bf75a91154108304cb283e0fea9948c14f13e20d60887cf2552449dea3b1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/signal-hook-registry-1.4.8/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/signal-hook-registry-1.4.8/LICENSE-MIT",
+   "sha256": "503558bfefe66ca15e4e3f7955b3cb0ec87fd52f29bf24b336af7bd00e946d5c"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/simd-adler32-0.3.10/LICENSE.md",
+   "sha256": "42a35170233e83e18856792e748de4c1ce4a63b2afce9a370c89ef3fe23f9f2d"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/skia-bindings-0.153.3/LICENSE",
+   "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/skia-bindings-0.153.3/LICENSE_SKIA",
+   "sha256": "5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/skia-safe-0.153.3/LICENSE",
+   "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/slab-0.4.12/LICENSE",
+   "sha256": "8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/smallvec-1.16.3/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/smallvec-1.16.3/LICENSE-MIT",
+   "sha256": "0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/stable_deref_trait-1.2.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/stable_deref_trait-1.2.1/LICENSE-MIT",
+   "sha256": "5e05b024f653a5ce199e77cbbbd42fb5553562ec714b819421ed0c3e552a75d7"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/syn-2.0.119/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/syn-2.0.119/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/syn-3.0.9/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/syn-3.0.9/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/synstructure-0.14.0/LICENSE",
+   "sha256": "219920e865eee70b7dcfc948a86b099e7f4fe2de01bcca2ca9a20c0a033f2b59"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/sys-locale-0.3.2/LICENSE-APACHE",
+   "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/sys-locale-0.3.2/LICENSE-MIT",
+   "sha256": "5cc390ab5e5e6507f467368cbab1297552d64bfd863f4b496c7928508bcfefd8"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/sysinfo-0.37.2/LICENSE",
+   "sha256": "1f14f9ce70a5fdedab449bb32cd7d3f20e6e9d18c2a2b74221fc203db8684d43"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tar-0.4.46/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tar-0.4.46/LICENSE-MIT",
+   "sha256": "8ca6b96cea9e67c6c5c63f452c31bd396db8bd2406231fdea5d48ef462b48077"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tempfile-3.27.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tempfile-3.27.0/LICENSE-MIT",
+   "sha256": "8b427f5bc501764575e52ba4f9d95673cf8f6d80a86d0d06599852e1a9a20a36"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/thiserror-2.0.21/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/thiserror-2.0.21/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/thiserror-impl-2.0.21/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/thiserror-impl-2.0.21/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/time-0.3.55/LICENSE-Apache",
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/time-0.3.55/LICENSE-MIT",
+   "sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/time-core-0.1.9/LICENSE-Apache",
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/time-core-0.1.9/LICENSE-MIT",
+   "sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tinystr-0.8.5/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml-1.1.8+spec-1.1.0/LICENSE-APACHE",
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml-1.1.8+spec-1.1.0/LICENSE-MIT",
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_datetime-1.1.2+spec-1.1.0/LICENSE-APACHE",
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_datetime-1.1.2+spec-1.1.0/LICENSE-MIT",
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_edit-0.25.17+spec-1.1.0/LICENSE-APACHE",
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_edit-0.25.17+spec-1.1.0/LICENSE-MIT",
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_parser-1.1.5+spec-1.1.0/LICENSE-APACHE",
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_parser-1.1.5+spec-1.1.0/LICENSE-MIT",
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_writer-1.1.3+spec-1.1.0/LICENSE-APACHE",
+   "sha256": "249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/toml_writer-1.1.3+spec-1.1.0/LICENSE-MIT",
+   "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tracing-0.1.44/LICENSE",
+   "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tracing-attributes-0.1.31/LICENSE",
+   "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/tracing-core-0.1.36/LICENSE",
+   "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/typenum-1.20.1/LICENSE",
+   "sha256": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/typenum-1.20.1/LICENSE-APACHE",
+   "sha256": "516b24e051bf5630880ebbd55c40a25ce9552ebaf8970a53e8976eb70e522406"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/typenum-1.20.1/LICENSE-MIT",
+   "sha256": "a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/uds_windows-1.2.1/LICENSE",
+   "sha256": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/unicode-ident-1.0.27/LICENSE-APACHE",
+   "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/unicode-ident-1.0.27/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/unicode-ident-1.0.27/LICENSE-UNICODE",
+   "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/url-2.5.8/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/url-2.5.8/LICENSE-MIT",
+   "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/utf8_iter-1.1.0/LICENSE-APACHE",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/utf8_iter-1.1.0/LICENSE-MIT",
+   "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/utf_types-1.0.0/LICENSE-APACHE",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/utf_types-1.0.0/LICENSE-MIT",
+   "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/uuid-1.18.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/uuid-1.18.1/LICENSE-MIT",
+   "sha256": "436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/uuid-1.28.0/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/uuid-1.28.0/LICENSE-MIT",
+   "sha256": "436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/vcpkg-0.2.15/LICENSE-APACHE",
+   "sha256": "60c93a31f490375aadf64098b75f10715010379541021e00261045d7800611d3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/vcpkg-0.2.15/LICENSE-MIT",
+   "sha256": "016d20f335060a70e79d9fcf8dfaa6201114d65d592211f4bdfb8ae9ca2bc1dc"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/version_check-0.9.5/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/version_check-0.9.5/LICENSE-MIT",
+   "sha256": "b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/walkdir-2.5.0/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/walkdir-2.5.0/LICENSE-MIT",
+   "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasip2-1.0.4+wasi-0.2.12/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasip2-1.0.4+wasi-0.2.12/LICENSE-Apache-2.0_WITH_LLVM-exception",
+   "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasip2-1.0.4+wasi-0.2.12/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-0.2.129/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-0.2.129/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-macro-0.2.129/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-macro-0.2.129/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-macro-support-0.2.129/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-macro-support-0.2.129/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-shared-0.2.129/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wasm-bindgen-shared-0.2.129/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/web-sys-0.3.106/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/web-sys-0.3.106/LICENSE-MIT",
+   "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/winapi-util-0.1.11/COPYING",
+   "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/winapi-util-0.1.11/LICENSE-MIT",
+   "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-0.61.3/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-0.61.3/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-collections-0.2.0/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-collections-0.2.0/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-core-0.61.2/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-core-0.61.2/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-future-0.2.1/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-future-0.2.1/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-implement-0.60.2/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-implement-0.60.2/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-interface-0.59.3/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-interface-0.59.3/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-link-0.1.3/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-link-0.1.3/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-link-0.2.1/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-link-0.2.1/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-numerics-0.2.0/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-numerics-0.2.0/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-result-0.3.4/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-result-0.3.4/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-strings-0.4.2/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-strings-0.4.2/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-sys-0.61.2/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-sys-0.61.2/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-threading-0.1.0/license-apache-2.0",
+   "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/windows-threading-0.1.0/license-mit",
+   "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/winnow-1.0.4/LICENSE-MIT",
+   "sha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wit-bindgen-0.57.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wit-bindgen-0.57.1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+   "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/wit-bindgen-0.57.1/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/writeable-0.6.4/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/x11-dl-2.21.0/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/xattr-1.6.1/LICENSE-APACHE",
+   "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/xattr-1.6.1/LICENSE-MIT",
+   "sha256": "8b427f5bc501764575e52ba4f9d95673cf8f6d80a86d0d06599852e1a9a20a36"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/xml-rs-0.8.29/LICENSE",
+   "sha256": "0dc18d924dc0a5f41172a393012843a5eaaef338e795b3645da9cc3b6068220b"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/yoke-0.8.4/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/yoke-derive-0.8.4/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zbus-5.19.0/LICENSE",
+   "sha256": "260e4ff3fc493695880c90774283eb1e3d018f898fabe655bbd52dd2cbd2fcad"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zbus_macros-5.19.0/LICENSE",
+   "sha256": "260e4ff3fc493695880c90774283eb1e3d018f898fabe655bbd52dd2cbd2fcad"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zbus_names-4.3.5/LICENSE",
+   "sha256": "260e4ff3fc493695880c90774283eb1e3d018f898fabe655bbd52dd2cbd2fcad"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zcheapstr-1.1.0/LICENSE",
+   "sha256": "59871bb1612f8a0569655c10b995636827eceab42c6578cebdc45ad2922e0142"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zerofrom-0.1.8/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zerofrom-derive-0.1.8/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zerotrie-0.2.5/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zerovec-0.11.9/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zerovec-derive-0.11.7/LICENSE",
+   "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zlib-rs-0.6.8/LICENSE",
+   "sha256": "e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zmij-1.0.23/LICENSE-MIT",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zvariant-5.15.1/LICENSE",
+   "sha256": "260e4ff3fc493695880c90774283eb1e3d018f898fabe655bbd52dd2cbd2fcad"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zvariant_derive-5.15.1/LICENSE",
+   "sha256": "260e4ff3fc493695880c90774283eb1e3d018f898fabe655bbd52dd2cbd2fcad"
+  },
+  {
+   "path": "components/SparkBoard/reference/rust-dependencies/zvariant_utils-4.2.0/LICENSE",
+   "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+   "path": "components/SparkBoard/reference/spark-ui-licenses/INTER-FONT-NOTICE.md",
+   "sha256": "e8e1d5ab378848ede7c00fe457a466094056f5fc589586409436ee978a6be69f"
+  },
+  {
+   "path": "components/SparkBoard/reference/spark-ui-licenses/LICENSE",
+   "sha256": "2b3a10daf2350f7b900bd7b989cdff149b6b4bd07358db9e5c112bd9560b6b46"
+  },
+  {
+   "path": "components/SparkBoard/reference/spark-ui-licenses/LICENSE.SparkUI.txt",
+   "sha256": "2b3a10daf2350f7b900bd7b989cdff149b6b4bd07358db9e5c112bd9560b6b46"
+  },
+  {
+   "path": "components/SparkBoard/reference/spark-ui-licenses/NATIVE-NOTICE.md",
+   "sha256": "cd495d8ed492a5ae6cf377ddcfb54c846f31591f98fda4fd7825cf338a4b240e"
+  },
+  {
+   "path": "components/SparkBoard/reference/spark-ui-licenses/NOTICE.md",
+   "sha256": "6a871cfe62561edf824f0474dbf56eb25b937aef39ba27065a083b9d349d1da8"
+  },
+  {
+   "path": "components/SparkBoard/reference/spark-ui-licenses/WINUI-LATEST-NOTICE.md",
+   "sha256": "7b7c762b3752e27c58e86e63313a13100cd4b84c77db86feda31c3df9670c1d1"
+  },
+  {
+   "path": "components/SparkBoard/reference/spark-ui-licenses/XAMLX-NOTICE.md",
+   "sha256": "c75bb3226aff9fb78ee2bd989adb02f38b715450cdceacd9d543eff551575855"
+  },
+  {
+   "path": "components/SparkBoard/reference/unicode-16.0.0/LICENSE.txt",
+   "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+  },
+  {
+   "path": "components/SparkBoard/reference/uno-haptics/LICENSE",
+   "sha256": "6db2897a75935879602522668bb2ed4e6e3a35c402b0ae81d4035617f5ef2e8e"
+  },
+  {
+   "path": "components/SparkBoard/reference/uno-haptics/THIRD-PARTY-NOTICES.md",
+   "sha256": "26ea3f20412ec58141fcef01e2a9f6f581068ae6c99d84ebe51058f307341f03"
+  },
+  {
+   "path": "components/SparkBoard/reference/uno-layout/LICENSE",
+   "sha256": "6db2897a75935879602522668bb2ed4e6e3a35c402b0ae81d4035617f5ef2e8e"
+  },
+  {
+   "path": "components/SparkBoard/reference/uno-layout/THIRD-PARTY-NOTICES.md",
+   "sha256": "26ea3f20412ec58141fcef01e2a9f6f581068ae6c99d84ebe51058f307341f03"
+  },
+  {
+   "path": "components/SparkBoard/samples/SparkBoard.Sample/NOTICE.md",
+   "sha256": "52da10b39578cdccea3b076e840f2b07e07b51f99d038efe213ebadbde210018"
+  },
+  {
+   "path": "components/SparkBoard/src/SparkBoard.Controls/NOTICE.md",
+   "sha256": "1cbb424aaec73d34467a67e2c59f61b08d2914eccaa2852eeb795fb1c6b8225b"
+  },
+  {
+   "path": "components/SparkBoard/src/SparkBoard.Core/NOTICE.md",
+   "sha256": "d848728bd00b8f5e491e6a425c33e6caf579e900d502d04729d3d9f8843d8a63"
+  },
+  {
+   "path": "components/SparkBoard/src/SparkBoard.Core/resources/florisboard/LICENSE",
+   "sha256": "ef12461367711fc4c32c42e810976c67495a244714d8dc59503504a3d29cfceb"
+  },
+  {
+   "path": "components/SparkBoard/tests/fixtures/clipboard-time-zones/NOTICE.md",
+   "sha256": "c60b69ab8d87c89b9c883f8231c63ed5213411cf031f90b1df9f31b0f5b0d8bf"
+  },
+  {
+   "path": "components/SparkBoard/tests/fixtures/fonts/NOTICE.md",
+   "sha256": "e8e1d5ab378848ede7c00fe457a466094056f5fc589586409436ee978a6be69f"
+  },
+  {
+   "path": "docs/porting/dock/core-patches/NOTICE.md",
+   "sha256": "9a9589a5c862ab40ba1336c6763fe2276ff858efd8cecb6dca9a940ee735908e"
+  },
+  {
+   "path": "docs/porting/dock/staging/contract/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "docs/porting/dock/staging/controls/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "docs/porting/dock/staging/internal/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "docs/porting/dock/staging/internal/services/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "docs/porting/dock/staging/services/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "docs/porting/winui-repeater/NOTICE.md",
+   "sha256": "bfaafec51099d0897f826d1afab02e258259285567c18fa6ab2131ed2a4b3954"
+  },
+  {
+   "path": "external/XamlX/NOTICE.md",
+   "sha256": "40335a97da6e17f1d30ce091f7545a34bf09826ec022c754ccc29637b34c4ca9"
+  },
+  {
+   "path": "external/rust-skia-bindings/LICENSE",
+   "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a"
+  },
+  {
+   "path": "external/rust-skia-bindings/patches/LICENSE-SKIA",
+   "sha256": "5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd"
+  },
+  {
+   "path": "native/SparkUI.Native/NOTICE.md",
+   "sha256": "cd495d8ed492a5ae6cf377ddcfb54c846f31591f98fda4fd7825cf338a4b240e"
+  },
+  {
+   "path": "samples/Dock/SparkDockReactiveUISample/NOTICE.md",
+   "sha256": "711f27811e5b07934e026e8d9d085d927ae61bc085c9264b59441936d65e4154"
+  },
+  {
+   "path": "scripts/dock/enum-reference/NOTICE.md",
+   "sha256": "711f27811e5b07934e026e8d9d085d927ae61bc085c9264b59441936d65e4154"
+  },
+  {
+   "path": "scripts/dock/factory-markup-reference/NOTICE.md",
+   "sha256": "a8476b4e5526d4d8ef7d0437b4086353415a9356d2d9835741b64cc28b934972"
+  },
+  {
+   "path": "scripts/dock/preview-root-reference/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "src/Behaviors/SparkUI.Xaml.Behaviors.Animations/NOTICE.md",
+   "sha256": "927e170f0999eb4f696e9e20f3b2a73077852b9ece8d9dc58e9e6da62427cfcb"
+  },
+  {
+   "path": "src/Behaviors/SparkUI.Xaml.Interactions.Custom/NOTICE.md",
+   "sha256": "4a1f1ad9852cc6e2c680bb4cd032c643a21abecae37592e2ac2c8f1253ad8ec5"
+  },
+  {
+   "path": "src/Behaviors/SparkUI.Xaml.Interactions/NOTICE.md",
+   "sha256": "6c915e7a640e041415113aa91470a2d456f7c74a908f7e41d9e08fe2a5c040b4"
+  },
+  {
+   "path": "src/Behaviors/SparkUI.Xaml.Interactivity/NOTICE.md",
+   "sha256": "5b9c2a2b90cee937ad25622b07976cc2ef19c5e2f98e46310228998eca6c69e0"
+  },
+  {
+   "path": "src/Dock/NOTICE.md",
+   "sha256": "711f27811e5b07934e026e8d9d085d927ae61bc085c9264b59441936d65e4154"
+  },
+  {
+   "path": "src/Dock/SparkDock.Controls.DeferredContentControl/NOTICE.md",
+   "sha256": "b6ca05eb66b139ac5d27c7be2d27c0581d9944f098ace5fcc58e323a2463a348"
+  },
+  {
+   "path": "src/Dock/SparkDock.Controls.ProportionalStackPanel/NOTICE.md",
+   "sha256": "4950710954f7ceb7ba700251a0c5c2ac6fe1595913ebc5f7cbff7553d26f4f85"
+  },
+  {
+   "path": "src/Dock/SparkDock.Controls.Recycling.Model.UI/NOTICE.md",
+   "sha256": "d4159c71f0032df1dd2fa12c2b7f387f7bd49f59538c63aeaa3a00c61a582e19"
+  },
+  {
+   "path": "src/Dock/SparkDock.Controls.Recycling/NOTICE.md",
+   "sha256": "a8476b4e5526d4d8ef7d0437b4086353415a9356d2d9835741b64cc28b934972"
+  },
+  {
+   "path": "src/Dock/SparkDock.MarkupExtension/NOTICE.md",
+   "sha256": "a8476b4e5526d4d8ef7d0437b4086353415a9356d2d9835741b64cc28b934972"
+  },
+  {
+   "path": "src/Dock/SparkDock.Model.ReactiveUI.Services.UI/NOTICE.md",
+   "sha256": "6b2a608fbe8f11759cfd41c34aff41c0584f922f674447d14e360e30718e8c11"
+  },
+  {
+   "path": "src/Dock/SparkDock.Model.ReactiveUI.UI/NOTICE.md",
+   "sha256": "26d2207b0c584b29b88c6e9e7e90be6cc7cce85fadd39faf4c6c18ac90f8a610"
+  },
+  {
+   "path": "src/Dock/SparkDock.Model.UI/NOTICE.md",
+   "sha256": "f72ad6d15dde3ac3a5a0f2398c68de7e374f972220fd60e1790575e6242c0def"
+  },
+  {
+   "path": "src/Dock/SparkDock.Model/NOTICE.md",
+   "sha256": "a8476b4e5526d4d8ef7d0437b4086353415a9356d2d9835741b64cc28b934972"
+  },
+  {
+   "path": "src/Dock/SparkDock.Serializer.SystemTextJson.Generators.Rust/NOTICE.md",
+   "sha256": "65ff483d66065092232c07e04a0f90f6f4a1e64ae9e41b135292efb06a6e068e"
+  },
+  {
+   "path": "src/Dock/SparkDock.Serializer.SystemTextJson.Generators/NOTICE.md",
+   "sha256": "a8476b4e5526d4d8ef7d0437b4086353415a9356d2d9835741b64cc28b934972"
+  },
+  {
+   "path": "src/Dock/SparkDock.Serializer.SystemTextJson.ReactiveUI/NOTICE.md",
+   "sha256": "a8476b4e5526d4d8ef7d0437b4086353415a9356d2d9835741b64cc28b934972"
+  },
+  {
+   "path": "src/Dock/SparkDock.Serializer.SystemTextJson/NOTICE.md",
+   "sha256": "a8476b4e5526d4d8ef7d0437b4086353415a9356d2d9835741b64cc28b934972"
+  },
+  {
+   "path": "src/Dock/SparkDock.Settings/NOTICE.md",
+   "sha256": "cfa41e5b5e29c29081d7b9830a68185b1141a9d58b39736b727abf7364ae4754"
+  },
+  {
+   "path": "src/Dock/SparkDock.UI.Diagnostics/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "src/Dock/SparkDock.UI.Themes.Browser/NOTICE.md",
+   "sha256": "d876385666abe5eec45fa8859516bed10edd28c02c4a4142febc2cf75c5f31fe"
+  },
+  {
+   "path": "src/Dock/SparkDock.UI.Themes.Fluent/NOTICE.md",
+   "sha256": "d876385666abe5eec45fa8859516bed10edd28c02c4a4142febc2cf75c5f31fe"
+  },
+  {
+   "path": "src/Dock/SparkDock.UI.Themes.Simple/NOTICE.md",
+   "sha256": "3f8a0a437ecaa29e81d6fac69f91c98350d8a5615e0560db05d3b9c9245f34ff"
+  },
+  {
+   "path": "src/Dock/SparkDock.UI/NOTICE.md",
+   "sha256": "e9f87f01d2a983ad2548b8caa6562d7d918d64f1a3ecd0c8c3f51d27a2ca8ea9"
+  },
+  {
+   "path": "src/Headless/SparkUI.Headless/NOTICE.md",
+   "sha256": "00be0cc804327c165a333eaff58a0c86007a660f6f6e08c974a17561a761f524"
+  },
+  {
+   "path": "src/Markup/SparkUI.Markup.Xaml/NOTICE.md",
+   "sha256": "be5812d1612fe861910a7636d53ced2522a6246ed4a5c07ecd494a2baf6139d9"
+  },
+  {
+   "path": "src/Quartz/SparkUI.Quartz/NOTICE.md",
+   "sha256": "e59c0739f1d0dfb729f17e0786fcf9196f8669324e9887e1f28f71295971074c"
+  },
+  {
+   "path": "src/Skia/SparkUI.Skia/NOTICE.md",
+   "sha256": "e87e804e050e51867b6938b0cdeb9d9c39751acdf968d3c85f50449ca13a1b08"
+  },
+  {
+   "path": "src/SparkUI.Base/NOTICE.md",
+   "sha256": "606eceff9d02c6d307e9e30cc1a405b3b847b4c2b02c9a8fd45f17abe3fe223c"
+  },
+  {
+   "path": "src/SparkUI.Base/animation/NOTICE.md",
+   "sha256": "05d9c615188cdb30723fd0989bdb672441f3273bbb44225be0279ce4288c486d"
+  },
+  {
+   "path": "src/SparkUI.Base/media/NOTICE.md",
+   "sha256": "f8efe73ea273d606ae0cf84e704b986974829872cc7931a3671c4d3d58369e70"
+  },
+  {
+   "path": "src/SparkUI.Base/media/fonts/tables/NOTICE.md",
+   "sha256": "d3dd0ff522c484076dbf666febe3185f085c2d88d0d0029960b77fb0c3d82487"
+  },
+  {
+   "path": "src/SparkUI.Base/media/text_formatting/unicode/NOTICE.md",
+   "sha256": "982a844ff5bcfb4970888c997f9aeb556ab34692dfb90a243d5ecbcc4738be46"
+  },
+  {
+   "path": "src/SparkUI.Base/numerics/NOTICE.md",
+   "sha256": "af40dda7a18d910310d4f9fe3600bf29632aed7db3bdde8ecaa1394a6be04b99"
+  },
+  {
+   "path": "src/SparkUI.Base/rendering/composition/server/dirty_rects/NOTICE.md",
+   "sha256": "c9581e541c21bbd36c725b28aa4b23e0d19104dbf4bf828ce013bd9070341a32"
+  },
+  {
+   "path": "src/SparkUI.Base/utilities/NOTICE.md",
+   "sha256": "fa3a390e8f36244ff00dd227a1e11eaf516059d72a1ad6855ab605552b9cb17f"
+  },
+  {
+   "path": "src/SparkUI.Controls.ColorPicker/NOTICE.md",
+   "sha256": "8dafe4a401aa41b95dd4e5cb30996159f60abffb0f3ff5706447a36dee1934ef"
+  },
+  {
+   "path": "src/SparkUI.Controls.Repeater/NOTICE.md",
+   "sha256": "a5e6e5d156d2215b9344f5b33aa95f90fb6b92b4b3807af773b661b78747ab6d"
+  },
+  {
+   "path": "src/SparkUI.Controls/NOTICE.md",
+   "sha256": "ac772420b1222ebaaf312320c40546d866e7894ddaaf8c10a87fc9fbe39f006d"
+  },
+  {
+   "path": "src/SparkUI.Controls/documents/NOTICE.md",
+   "sha256": "1608fa5233091515e1a5b92792388d3b5c9d71e684565d53123f5358277d63c1"
+  },
+  {
+   "path": "src/SparkUI.Designer.Animation/NOTICE.md",
+   "sha256": "759f0cbc9f2457cef1cbaecd78183bf91f360fded7e9c66808d50ba27b41c4eb"
+  },
+  {
+   "path": "src/SparkUI.DesignerSupport/NOTICE.md",
+   "sha256": "39d53b3ce08c9cfd610ca087dd867908c129b84cd28ba9d78ac7de17caa2e0f7"
+  },
+  {
+   "path": "src/SparkUI.Diagnostics/NOTICE.md",
+   "sha256": "b702c94b5af501f2e6c6cfc0d43ed922e1e39619c5d837c902fc4f26d4dcc916"
+  },
+  {
+   "path": "src/SparkUI.Dialogs/NOTICE.md",
+   "sha256": "190d61ec4706593072a5320abf024b59614fb6d73072913d8de8b93bccaa1b8b"
+  },
+  {
+   "path": "src/SparkUI.Fonts.Inter/NOTICE.md",
+   "sha256": "e8e1d5ab378848ede7c00fe457a466094056f5fc589586409436ee978a6be69f"
+  },
+  {
+   "path": "src/SparkUI.FreeDesktop/NOTICE.md",
+   "sha256": "c3213e664d65214331171ae76c3e5e1825467f5171528754e8ece7fe9df91267"
+  },
+  {
+   "path": "src/SparkUI.MicroCom/NOTICE.md",
+   "sha256": "4327f6c544a7b00fad08a90ecfae8cb391124f6ad173f7121a42e21a6e7d4803"
+  },
+  {
+   "path": "src/SparkUI.OpenGL/NOTICE.md",
+   "sha256": "a6173627500ee6ba21135aea1b09b6eb9efe5b9b11cc5c663d344e367c969141"
+  },
+  {
+   "path": "src/SparkUI.Remote.Protocol/NOTICE.md",
+   "sha256": "5ba940d454de7443de71c73ee2908d13190e5418a369fed640631406a3720eef"
+  },
+  {
+   "path": "src/SparkUI.Themes.Fluent/NOTICE.md",
+   "sha256": "1ba34caa1e31eb56614676afb3e684075a232b7110ddf6746511cff1ef728e14"
+  },
+  {
+   "path": "src/SparkUI.Themes.Simple/NOTICE.md",
+   "sha256": "a5d3ef6c8665dd5d377c1d0777aa0b71d4c890036a6091220145b0908ea0adf0"
+  },
+  {
+   "path": "src/SparkUI.Themes.WinUI/NOTICE.md",
+   "sha256": "0034560261588e91e70faee7a8e07e3cb503d6d3a88a6434dfb2785ce2fcb3c2"
+  },
+  {
+   "path": "src/SparkUI.Wayland/NOTICE.md",
+   "sha256": "6b106589d06d5ec40025509c79ce6d5476834929f7aa572e490e57f6529e4a9c"
+  },
+  {
+   "path": "src/SparkUI.X11/NOTICE.md",
+   "sha256": "26c75010dca3472dfff7499552bb5a02b6f5850bce579c8639b41813f0b9b22d"
+  },
+  {
+   "path": "src/TreeDataGrid/SparkUI.Controls.TreeDataGrid/LICENSE",
+   "sha256": "2b3a10daf2350f7b900bd7b989cdff149b6b4bd07358db9e5c112bd9560b6b46"
+  },
+  {
+   "path": "src/TreeDataGrid/SparkUI.Controls.TreeDataGrid/NOTICE.md",
+   "sha256": "9c39f5fbb6973050af793731d187202fdd143e70b6f2527c809c75b8235d52e1"
+  },
+  {
+   "path": "src/TreeDataGrid/SparkUI.TreeDataGrid.Core/LICENSE",
+   "sha256": "2b3a10daf2350f7b900bd7b989cdff149b6b4bd07358db9e5c112bd9560b6b46"
+  },
+  {
+   "path": "src/TreeDataGrid/SparkUI.TreeDataGrid.Core/NOTICE.md",
+   "sha256": "22356875dbf0fd2b48318fafdbd4bbf1d798f4931181e56f7ac08c18e3db63ef"
+  },
+  {
+   "path": "src/Vello/SparkUI.Vello/NOTICE.md",
+   "sha256": "02cd39f995bc695225aaa27910e6e453650fe772e09f871c7d833f2673883f2d"
+  },
+  {
+   "path": "src/Windows/SparkUI.Win32/NOTICE.md",
+   "sha256": "def923b10c69197a3073b71ae625024bccc7adfbe50251a79f824c9a20284e78"
+  },
+  {
+   "path": "src/tools/MicroCom.CodeGenerator/NOTICE.md",
+   "sha256": "fdf33b8169fce065273bbeb0598ccc9b530c46ef2844ca2363b7cd46bce003be"
+  },
+  {
+   "path": "tests/Dock/SparkDock.Markup.Tests/NOTICE.md",
+   "sha256": "65ff483d66065092232c07e04a0f90f6f4a1e64ae9e41b135292efb06a6e068e"
+  },
+  {
+   "path": "tests/Dock/SparkDock.Serializer.Generated.Tests/NOTICE.md",
+   "sha256": "65ff483d66065092232c07e04a0f90f6f4a1e64ae9e41b135292efb06a6e068e"
+  },
+  {
+   "path": "tests/Dock/support/NOTICE.md",
+   "sha256": "65ff483d66065092232c07e04a0f90f6f4a1e64ae9e41b135292efb06a6e068e"
+  },
+  {
+   "path": "tests/SparkUI.RenderTests/NOTICE.md",
+   "sha256": "ae4a200d71697308e838744b850f6b6ebcd4d94f0752d4b393038df97b676a3c"
+  }
+ ],
+ "ms_pl_mentions": []
+}

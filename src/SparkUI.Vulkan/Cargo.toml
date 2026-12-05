@@ -1,0 +1,24 @@
+[package]
+publish = false
+name = "spark-ui-vulkan"
+description = "The Vulkan platform contracts of spark-ui: the instance, the device, the graphics context, the swap chain render target of a surface and the import of external objects"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+ash.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "rendering"

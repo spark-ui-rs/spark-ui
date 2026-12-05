@@ -1,0 +1,139 @@
+<!--
+  The control themes of the WinUI theme (docs/porting/winui-theme.md): one document per SparkUI
+  control, ported from the styles of microsoft-ui-xaml (https://github.com/microsoft/microsoft-ui-xaml,
+  commit 7e4b0c2096be402f51cc8f7d203ebf67cff183d0) that each document names in its header.
+  A document that is embedded but not ready to be part of the theme is listed in
+  Controls/excluded.txt and not included here.
+-->
+<Styles xmlns="https://github.com/spark-ui-rs"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:ClassModifier="internal">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <!-- Foundation: hosts of windows and popups, focus visuals. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/AdornerLayer.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/EmbeddableControlRoot.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/OverlayPopupHost.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/PopupRoot.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ThemeVariantScope.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Window.xaml" />
+        <!-- Foundation: text, buttons, check box, radio button, text box, scrolling. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TextBlock.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Button.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RepeatButton.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ToggleButton.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RevealStyles.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/HyperlinkButton.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/CheckBox.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RadioButton.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Thumb.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ScrollBar.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ScrollViewer.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TextBox.xaml" />
+        <!-- B1: primitives and simple content. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ToolTip.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ProgressBar.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Separator.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/PathIcon.xaml" />
+        <!-- The icons of WinUI that SparkUI ports as controls (docs/porting/winui-controls.md). -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/FontIcon.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/SymbolIcon.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Label.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ItemsControl.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/HeaderedContentControl.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/GroupBox.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/SelectableTextBlock.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TransitioningContentControl.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TextSelectionHandle.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/DataValidationErrors.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/GridSplitter.xaml" />
+        <!-- B6: window decorations, notifications, tables and dialogs. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/WindowDrawnDecorations.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/NotificationCard.xaml" />
+        <!-- The status controls of WinUI that SparkUI ports as controls (docs/porting/winui-controls.md);
+             InfoBar uses InfoBarCloseButtonStyle of NotificationCard.xaml. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/InfoBar.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/InfoBadge.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Pivot.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/SwipeControl.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TitleBar.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ProgressRing.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/WindowNotificationManager.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TableView.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TableViewCell.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TableViewColumnHeader.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TableViewRow.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ManagedFileChooser.xaml" />
+        <!-- B5: navigation, pages, tabs and command bar. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TabStrip.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TabStripItem.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TabControl.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TabItem.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/SplitView.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ContentPage.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TabbedPage.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/NavigationPage.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/DrawerPage.xaml" />
+        <!-- The navigation of WinUI that SparkUI ports as controls (docs/porting/winui-controls.md):
+             Frame, NavigationView and its items; NavigationView uses the styles of DrawerPage.xaml
+             and NavigationPage.xaml. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Frame.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/NavigationView.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Carousel.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/CarouselPage.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/CommandBar.xaml" />
+        <!-- B2: buttons, ranges and expanders. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/DropDownButton.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/SplitButton.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ToggleSwitch.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Slider.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/MediaTransportControls.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/CameraCaptureUI.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/NumericUpDown.xaml" />
+        <!-- An input control of WinUI that SparkUI ports as a control (docs/porting/winui-controls.md). -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/NumberBox.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ButtonSpinner.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Expander.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/PipsPager.xaml" />
+        <!-- An input control of WinUI that SparkUI ports as a control (docs/porting/winui-controls.md). -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RatingControl.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/PersonPicture.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/PagerControl.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RefreshContainer.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RefreshVisualizer.xaml" />
+        <!-- B3: flyouts, menus, lists and selection. -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/FlyoutPresenter.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/MenuScrollViewer.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/MenuFlyoutPresenter.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ContextMenu.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/MenuItem.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/Menu.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ListBoxItem.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ListBox.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ListView.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/GridView.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ComboBoxItem.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/ComboBox.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TreeViewItem.xaml" />
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/TreeView.xaml" />
+        <!-- An input control of WinUI that SparkUI ports as a control (docs/porting/winui-controls.md). -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/AutoSuggestBox.xaml" />
+        <!-- An input control of WinUI that SparkUI ports as a control (docs/porting/winui-controls.md). -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RadioButtons.xaml" />
+        <!-- WinUI's RichEditBox (docs/porting/winui-rich-text.md). -->
+        <MergeResourceInclude Source="sparkres://SparkUI.Themes.WinUI/Controls/RichEditBox.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- The icon of a menu item (MenuItem.Icon, a logical child of the item): unscaled, in the
+       IconRoot Viewbox of 16 of the template of MenuFlyoutItem (DEVIATIONS.md, PI-3). A style of
+       the theme rather than of the control theme of PathIcon, whose nested styles cannot name a
+       parent (the selector MenuItem > ^ there matched every path icon). -->
+  <Style Selector="MenuItem > PathIcon">
+    <Setter Property="Width" Value="NaN" />
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="Template" Value="{StaticResource PathIconUnscaledTemplate}" />
+  </Style>
+</Styles>

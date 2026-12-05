@@ -1,0 +1,24 @@
+[package]
+name = "sparkdock-markup-extension"
+description = "Original Dock Load and Reference markup extensions for spark-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+links = "sparkdock_markup_extension_metadata"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-markup-xaml.workspace = true
+
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

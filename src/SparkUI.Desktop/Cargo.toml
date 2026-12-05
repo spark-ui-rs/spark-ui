@@ -1,0 +1,58 @@
+[package]
+publish = false
+name = "spark-ui-desktop"
+description = "The desktop entry point of spark-ui: platform detection with the default render and text shaping backends"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["vello"]
+# The default renderer, CPU mode, with the HarfBuzz shaper (no GPU stack).
+vello = ["dep:spark-ui-vello", "dep:spark-ui-harfbuzz"]
+# Skia beside it, chosen at start-up with `SPARK_UI_RENDERER=skia`. Its build script downloads native
+# code: build it through `scripts/ci/skia_pin.py fetch`, which verifies the archive first.
+skia = ["dep:spark-ui-skia", "dep:spark-ui-harfbuzz", "spark-ui-win32/angle"]
+# Experimental macOS 13+ system text and drawing backend.
+quartz = ["dep:spark-ui-quartz"]
+quartz-metal = ["quartz", "spark-ui-quartz/metal"]
+quartz-runtime-shaders = ["quartz-metal", "spark-ui-quartz/runtime-shaders"]
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+spark-ui-vello = { workspace = true, optional = true }
+spark-ui-skia = { workspace = true, optional = true }
+spark-ui-harfbuzz = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+spark-ui-native.workspace = true
+spark-ui-quartz = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+spark-ui-win32 = { workspace = true, default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+spark-ui-x11.workspace = true
+
+[dev-dependencies]
+# The example opens a window before the compositing renderer exists and
+# says so; see examples/hello_window.rs.
+spark-ui-controls = { workspace = true, features = ["testing"] }
+
+[[example]]
+name = "hello_window"
+path = "examples/hello_window.rs"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "platforms"

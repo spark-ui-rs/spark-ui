@@ -1,0 +1,13 @@
+<d:PinnedDockWindow xmlns="https://github.com/spark-ui-rs"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:d="using:SparkDock.UI.Controls"
+                    x:DataType="d:PinnedDockWindow" x:CompileBindings="True"
+                    Title="Pinned tools" Width="320" Height="200">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="sparkres://SparkDock.UI.Themes.Fluent/Controls/PinnedDockWindow.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+</d:PinnedDockWindow>

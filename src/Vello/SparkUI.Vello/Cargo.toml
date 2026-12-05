@@ -1,0 +1,112 @@
+[package]
+publish = false
+name = "spark-ui-vello"
+description = "The Vello render backend: the render contracts of the base library on kurbo, peniko and the renderers of the Vello project"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+spark-ui-base.workspace = true
+spark-ui-controls.workspace = true
+kurbo.workspace = true
+peniko.workspace = true
+vello_cpu.workspace = true
+linesweeper.workspace = true
+png.workspace = true
+skrifa.workspace = true
+glifo.workspace = true
+fontique.workspace = true
+zune-core.workspace = true
+zune-jpeg.workspace = true
+zune-bmp.workspace = true
+jpeg-encoder.workspace = true
+gif.workspace = true
+vello_gpu = { workspace = true, optional = true }
+vello = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true }
+# The hybrid mode in a web page (feature `hybrid-webgl`): the OpenGL contracts a platform hands out
+# the surface of a canvas with, and the bindings of the WebGL2 context the renderer draws to.
+spark-ui-opengl = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+web-sys = { workspace = true, optional = true, features = ["HtmlCanvasElement", "WebGl2RenderingContext", "WebGlTexture"] }
+
+# The CPU mode is always built. An application states the GPU modes it uses: each brings its renderer
+# and `wgpu` (docs/porting/vello-backend.md, section 2).
+[features]
+default = []
+# The sparse-strips renderer with the strips drawn on the GPU (`vello_gpu`).
+hybrid = ["dep:vello_gpu", "vello_gpu/wgpu", "wgpu-device"]
+# The same renderer over the WebGL2 context of a canvas of a web page, without `wgpu` (`vello_gpu`
+# with its `webgl` feature): the hybrid mode of the browser platform (gpu_web_gl/).
+hybrid-webgl = ["dep:vello_gpu", "vello_gpu/webgl", "dep:spark-ui-opengl", "dep:wasm-bindgen", "dep:js-sys", "dep:web-sys"]
+# The compute renderer (`vello`).
+gpu = ["dep:vello", "wgpu-device"]
+# What both GPU modes need: `wgpu`, and on macOS the Metal contracts of the platform with the bindings
+# that turn their handles into objects of `wgpu`. Not a feature to state: `hybrid` and `gpu` state it.
+wgpu-device = ["dep:wgpu", "dep:spark-ui-metal", "dep:objc2", "dep:objc2-metal", "dep:x11-dl"]
+
+# The window of the macOS platform is drawn on the Metal device of the platform (gpu/metal.rs). The
+# bindings are the crates `wgpu` itself links for Metal, at the versions it asks for, so that the
+# objects are of the same types.
+# On Linux and Windows the GPU modes draw on a device of the backend's own
+# (gpu/window_surface.rs): `wgpu` with Vulkan and OpenGL (EGL) on Linux, and
+# with Direct3D 12 on Windows; on X11 the surface of a window is made with a connection to the X
+# server of the backend's own, through the Xlib the X11 platform loads too.
+[target.'cfg(target_os = "linux")'.dependencies]
+wgpu = { workspace = true, optional = true, features = ["vulkan", "gles"] }
+x11-dl = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+wgpu = { workspace = true, optional = true, features = ["dx12", "gles"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+spark-ui-metal = { workspace = true, optional = true, features = ["offscreen"] }
+objc2 = { version = "0.6.3", optional = true }
+objc2-metal = { version = "0.3.2", optional = true, default-features = false, features = ["std", "MTLDevice", "MTLCommandQueue", "MTLCommandBuffer", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLEvent"] }
+
+# The windows of a platform whose graphics are OpenGL drawn in the CPU mode
+# and presented through its context (gl_window.rs), on every target but the
+# web, where the canvas is drawn otherwise.
+[target.'cfg(not(target_family = "wasm"))'.dependencies.spark-ui-opengl]
+workspace = true
+
+# The thread pool of the CPU renderer, on every target but the web, where
+# the module is built without threads (docs/porting/vello-backend.md,
+# section 14).
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+vello_cpu = { workspace = true, features = ["multithreading"] }
+
+[dev-dependencies]
+spark-ui-controls = { workspace = true, features = ["testing"] }
+# `url::Url`, the keys and sources of the font collections of the tests (C5 of #423).
+url.workspace = true
+spark-ui-fonts-inter.workspace = true
+spark-ui-harfbuzz.workspace = true
+# The GLSL ES of the library shader effects (`spark_ui_build::shader_effects`), which the tests of the
+# workspace build with the translator.
+spark-ui-build = { workspace = true, features = ["shader-effects"] }
+
+# The example of a window (examples/vello_window.rs) runs on the macOS platform.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+spark-ui-native.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "rendering"
+
+# The documentation with both GPU modes, for the target whose window they draw into.
+[package.metadata.docs.rs]
+features = ["hybrid", "gpu"]
+default-target = "aarch64-apple-darwin"
+targets = ["aarch64-apple-darwin"]

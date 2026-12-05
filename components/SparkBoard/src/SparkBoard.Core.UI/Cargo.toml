@@ -1,0 +1,18 @@
+[package]
+publish = false
+name = "sparkboard-core-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+links = "sparkboard_core_ui_xaml"
+build = "build.rs"
+[lib]
+path = "lib.rs"
+[dependencies]
+sparkboard-core = { path = "../SparkBoard.Core" }
+spark-ui-base.workspace = true
+spark-ui-system.workspace = true
+[build-dependencies]
+spark-ui-build-scan.workspace = true
+[dev-dependencies]
+spark-ui-build-scan.workspace = true

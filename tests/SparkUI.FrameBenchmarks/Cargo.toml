@@ -1,0 +1,57 @@
+[package]
+name = "spark-ui-frame-benchmarks"
+description = "spark-ui's frame benchmarks of the local performance gate: scenes that each do one kind of per-frame work, timed headless and in a desktop window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+autotests = false
+autobenches = false
+autoexamples = false
+autobins = false
+
+[lib]
+path = "lib.rs"
+test = false
+doctest = false
+
+[[bin]]
+name = "frame-benchmarks"
+path = "program.rs"
+test = false
+
+# The scenes in a headless window, timed frame by frame (ignored by default; see `lib.rs`).
+[[test]]
+name = "frames"
+path = "tests/frames.rs"
+
+[dependencies]
+spark-ui-base = { workspace = true }
+spark-ui-controls = { workspace = true }
+spark-ui-themes-fluent = { workspace = true }
+url = { workspace = true }
+
+# The desktop program (`program.rs`) alone uses it; on a device the library is hosted by
+# `tests/SparkUI.FrameBenchmarks.Android` and `tests/SparkUI.FrameBenchmarks.iOS`.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+spark-ui-desktop = { path = "../../src/SparkUI.Desktop", default-features = false }
+
+[dev-dependencies]
+spark-ui-base = { workspace = true, features = ["testing"] }
+spark-ui-controls = { workspace = true, features = ["testing"] }
+spark-ui-skia = { workspace = true }
+spark-ui-harfbuzz = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+spark-ui-native = { workspace = true, optional = true }
+
+[features]
+default = ["skia"]
+skia = ["spark-ui-desktop/skia"]
+quartz = ["spark-ui-desktop/quartz", "dep:spark-ui-native"]
+quartz-metal = ["quartz", "spark-ui-desktop/quartz-metal"]
+# The framework's work counters: `--features counters` prints them per frame.
+counters = ["spark-ui-base/perf-counters"]
