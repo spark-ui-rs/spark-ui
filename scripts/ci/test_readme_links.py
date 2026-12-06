@@ -82,6 +82,10 @@ class PublicTreeTest(unittest.TestCase):
         self.assertEqual(len(readme_links.problems(readme, public, PACKAGES)), 1)
 
 
+@unittest.skipUnless(
+    (ROOT / "scripts/trim/private_only.py").is_file(),
+    "the public tree has no scripts/trim/private_only.py, the list of what it leaves out",
+)
 class RealTreeTest(unittest.TestCase):
     def test_the_readme_holds_on_the_tree_and_on_the_public_tree(self):
         tracked = readme_links.tracked_files(ROOT)
