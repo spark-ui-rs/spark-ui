@@ -6,14 +6,22 @@ not compile. `write` records the baseline from one or more JSON runs: the highes
 A path never names the machine: a build script's OUT_DIR file is `<OUT_DIR:package>/relative`, a toolchain source file
 is `<rust-src>/library/...`. Any other absolute path on a finding, or in a baseline row, is malformed input (exit 2).
 
-The input is `cargo clippy --message-format=json`. Reads files only: no git, no network. Exit 0 = ok, 1 = the gate
-fails, 2 = an input is malformed (stderr: `clippy_gate: <detail>`).
+`run` is `check` for a cargo command it starts itself: it keeps cargo's JSON on stdout, passes cargo's stderr through
+live and, when cargo failed without a compiler message, prints the last lines of that stderr. `--base-rev` reads the base
+baseline from a commit with git.
+
+The input is `cargo clippy --message-format=json`. Reads files (and, for `--base-rev`, git); no network. Exit 0 = ok,
+1 = the gate fails, 2 = an input is malformed or cargo cannot be started (stderr: `clippy_gate: <detail>`).
 """
 
 import argparse
+import collections
 import json
 import re
+import secrets
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HEADER = "lint\tpath\tcount"
@@ -24,6 +32,11 @@ OUT_DIR = re.compile(r"(?:^|/)build/(?P<package>[A-Za-z0-9_.-]+?)[-/][0-9a-f]{16
 RUST_SRC = re.compile(r"(?:/lib/rustlib/src/rust/|^/rustc/[0-9a-f]{40}/)(?P<rest>library/.+)")
 ABSOLUTE = re.compile(r"/|[A-Za-z]:/")
 EPILOGUE = "aborting due to"
+BASE_BASELINE = "scripts/ci/clippy-baseline.tsv"
+REV = re.compile(r"[0-9a-f]{40}")
+TAIL_LINES = 40
+TAIL_LINE_LIMIT = 500
+NO_STDERR = "cargo printed nothing on stderr"
 
 
 class InputError(Exception):
@@ -109,8 +122,11 @@ def add_diagnostic(run, diagnostic):
 
 
 def read_baseline(path):
+    return parse_baseline(read_text(path), path)
+
+
+def parse_baseline(text, path):
     """Parse the baseline strictly: the header, three fields, a positive count, rows sorted and unique."""
-    text = read_text(path)
     if not text.endswith("\n") or "\r" in text:
         raise InputError(f"{path}: needs LF line ends and a final newline")
     lines = text.split("\n")[:-1]
@@ -148,13 +164,71 @@ def error_annotation(path, line, text):
     return f"::error{where}::{escape_data(text)}"
 
 
+def git(*arguments):
+    try:
+        return subprocess.run(["git", *arguments], capture_output=True, check=False)
+    except OSError as error:
+        raise InputError(f"cannot run git: {error}") from error
+
+
+def read_base_rev(rev):
+    """The baseline committed at `rev` (a 40 digit lowercase hex commit id), None when that commit has none.
+
+    A rev git cannot resolve is an error: it is not the same as a commit without a baseline.
+    """
+    if not REV.fullmatch(rev):
+        raise InputError(f"--base-rev {rev!r} is not a 40 digit lowercase hex commit id")
+    if git("rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode != 0:
+        raise InputError(f"--base-rev {rev}: git cannot resolve it to a commit")
+    listed = git("ls-tree", "--name-only", rev, "--", BASE_BASELINE)
+    if listed.returncode != 0:
+        raise InputError(f"--base-rev {rev}: git ls-tree failed: {listed.stderr.decode('utf-8', 'replace').strip()}")
+    if not listed.stdout.strip():
+        return None
+    label = f"{rev}:{BASE_BASELINE}"
+    shown = git("show", label)
+    if shown.returncode != 0:
+        raise InputError(f"{label}: git show failed: {shown.stderr.decode('utf-8', 'replace').strip()}")
+    try:
+        return parse_baseline(shown.stdout.decode("utf-8"), label)
+    except UnicodeDecodeError as error:
+        raise InputError(f"{label}: {error}") from error
+
+
+def run_cargo(command, messages):
+    """Start `command` (an argv list, no shell) with its stdout in the file `messages`.
+
+    Its stderr goes to ours as it arrives. Returns the exit status and the last TAIL_LINES lines of that stderr.
+    """
+    tail = collections.deque(maxlen=TAIL_LINES)
+    try:
+        with open(messages, "wb") as sink, subprocess.Popen(command, stdout=sink, stderr=subprocess.PIPE) as process:
+            for raw in process.stderr:
+                sys.stderr.buffer.write(raw)
+                sys.stderr.buffer.flush()
+                tail.append(raw)
+    except OSError as error:
+        raise InputError(f"cannot run {command[0]!r}: {error}") from error
+    return process.returncode, [raw.decode("utf-8", "replace").rstrip("\r\n")[:TAIL_LINE_LIMIT] for raw in tail]
+
+
+def tail_lines(tail):
+    """The stderr tail as a log group the runner does not parse: stop-commands with a token the stderr cannot know."""
+    token = secrets.token_hex(16)
+    return [f"::group::cargo's stderr, last {TAIL_LINES} lines", f"::stop-commands::{token}", *(tail or [NO_STDERR]),
+            f"::{token}::", "::endgroup::"]
+
+
 def compile_error_lines(run):
     errors = sorted(run.compile_errors, key=lambda error: (error[0] or "", error[1], error[2]))
     return [error_annotation(path, line, f"compile error: {text}") for path, line, text in errors]
 
 
-def check(baseline, run, base, status):
-    """The workflow commands for a run against the baseline, and whether the gate fails."""
+def check(baseline, run, base, status, tail=None):
+    """The workflow commands for a run against the baseline, and whether the gate fails.
+
+    `tail` is the stderr tail of a cargo the gate started: shown when cargo failed without a compiler message.
+    """
     head = run.counts()
     out = compile_error_lines(run)
     for key in sorted(head):
@@ -165,6 +239,8 @@ def check(baseline, run, base, status):
             out.append(error_annotation(None if path == NO_SPAN else path, run.line_of(key, allowed), text))
     if status != 0 and not run.has_error:
         out.append(f"::error::cargo exited {status} and printed no error message")
+        if tail is not None:
+            out.extend(tail_lines(tail))
     failed = bool(out)
     for key in sorted(baseline):
         if head.get(key, 0) < baseline[key]:
@@ -183,6 +259,16 @@ def summary_table(baseline, run):
     return f"\n### Clippy findings against the baseline\n\n| lint | path | head | baseline |\n|---|---|---|---|\n{rows}"
 
 
+def report(baseline, run, base, status, tail, summary_path):
+    out, failed = check(baseline, run, base, status, tail)
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8", newline="") as summary:
+            summary.write(summary_table(baseline, run))
+    for line in out:
+        print(line)
+    return 1 if failed else 0
+
+
 def run_check(args):
     baseline = read_baseline(args.baseline)
     base = read_baseline(args.base_baseline) if args.base_baseline and Path(args.base_baseline).exists() else None
@@ -191,13 +277,20 @@ def run_check(args):
         status = int(args.cargo_status)
     except ValueError as error:
         raise InputError(f"--cargo-status {args.cargo_status!r} is not a number") from error
-    out, failed = check(baseline, run, base, status)
-    if args.summary:
-        with open(args.summary, "a", encoding="utf-8", newline="") as summary:
-            summary.write(summary_table(baseline, run))
-    for line in out:
-        print(line)
-    return 1 if failed else 0
+    return report(baseline, run, base, status, None, args.summary)
+
+
+def run_gate_cargo(args):
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    if not command:
+        raise InputError("run needs the cargo command after `--`")
+    baseline = read_baseline(args.baseline)
+    base = read_base_rev(args.base_rev) if args.base_rev else None
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    with tempfile.TemporaryDirectory() as scratch:
+        messages = args.messages_out or str(Path(scratch) / "messages.json")
+        status, tail = run_cargo(command, messages)
+        return report(baseline, read_run(messages), base, status, tail, args.summary)
 
 
 def run_write(args):
@@ -228,6 +321,13 @@ def parser():
     verify.add_argument("--cargo-status", required=True)
     verify.add_argument("--summary")
     verify.set_defaults(run=run_check)
+    launch = commands.add_parser("run", help="run the cargo command after `--`, then check it like `check`")
+    launch.add_argument("--baseline", required=True)
+    launch.add_argument("--messages-out", help="keep cargo's JSON stream in this file")
+    launch.add_argument("--base-rev", help="the commit whose baseline is the base (40 hex digits)")
+    launch.add_argument("--summary")
+    launch.add_argument("command", nargs=argparse.REMAINDER, help="`--` and the cargo command")
+    launch.set_defaults(run=run_gate_cargo)
     record = commands.add_parser("write", help="record the baseline from JSON runs")
     record.add_argument("--messages", required=True, nargs="+")
     record.add_argument("--output", required=True)

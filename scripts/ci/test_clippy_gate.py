@@ -591,7 +591,7 @@ class RunCargo(GateCase):
         cases = ["HEAD", "main", "abc123", "A" * 40, "g" * 40, "a" * 41, "a" * 40 + "\n", "-p", "--output=x"]
         for rev in cases:
             with self.subTest(rev=rev):
-                code, out, err, _ = self.run_cargo(self.stand_in("pass\n"), extra=["--base-rev", rev])
+                code, out, err, _ = self.run_cargo(self.stand_in("pass\n"), extra=[f"--base-rev={rev}"])
                 self.assertEqual((code, out), (2, ""))
                 self.assertIn("clippy_gate: ", err)
 
