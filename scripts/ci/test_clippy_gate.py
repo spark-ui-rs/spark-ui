@@ -88,7 +88,7 @@ class CheckAgainstBaseline(GateCase):
                                   lines_of(message("clippy::needless_borrow", "a.rs", 3),
                                            message("clippy::needless_borrow", "a.rs", 7)))
         self.assertEqual(code, 1)
-        self.assertIn("::error file=a.rs,line=7::clippy::needless_borrow: 2 findings, baseline 1\n", out)
+        self.assertIn("::error file=a.rs,line=7::clippy::needless_borrow in a.rs: 2 findings, baseline 1\n", out)
 
     def test_equal_or_lower_count_passes_lower_prints_notice(self):
         baseline = baseline_of(("clippy::a", "x.rs", 2), ("clippy::b", "y.rs", 3))
@@ -104,13 +104,13 @@ class CheckAgainstBaseline(GateCase):
         code, out, _ = self.check(baseline, lines_of(message("clippy::a", "x.rs", 1), message("clippy::b", "y.rs", 1),
                                                      message("clippy::b", "y.rs", 2)))
         self.assertEqual(code, 1)
-        self.assertIn("::error file=y.rs,line=2::clippy::b: 2 findings, baseline 1\n", out)
+        self.assertIn("::error file=y.rs,line=2::clippy::b in y.rs: 2 findings, baseline 1\n", out)
         self.assertIn("::notice::", out)
 
     def test_absent_row_counts_zero(self):
         code, out, _ = self.check(baseline_of(("clippy::a", "x.rs", 1)), lines_of(message("clippy::z", "z.rs", 4)))
         self.assertEqual(code, 1)
-        self.assertIn("::error file=z.rs,line=4::clippy::z: 1 findings, baseline 0\n", out)
+        self.assertIn("::error file=z.rs,line=4::clippy::z in z.rs: 1 findings, baseline 0\n", out)
 
     def test_key_is_the_lint_and_path_pair(self):
         baseline = baseline_of(("clippy::a", "x.rs", 1))
@@ -136,12 +136,12 @@ class CheckAgainstBaseline(GateCase):
         second = message("clippy::approx_constant", "m.rs", 9, level="error")
         code, out, _ = self.check(baseline, lines_of(denied, second), status=101)
         self.assertEqual(code, 1)
-        self.assertIn("::error file=m.rs,line=9::clippy::approx_constant: 2 findings, baseline 1\n", out)
+        self.assertIn("::error file=m.rs,line=9::clippy::approx_constant in m.rs: 2 findings, baseline 1\n", out)
 
     def test_rustc_lint_without_the_clippy_prefix_is_keyed_by_its_code(self):
         code, out, _ = self.check(baseline_of(), lines_of(message("unused_imports", "u.rs", 2)))
         self.assertEqual(code, 1)
-        self.assertIn("::error file=u.rs,line=2::unused_imports: 1 findings, baseline 0\n", out)
+        self.assertIn("::error file=u.rs,line=2::unused_imports in u.rs: 1 findings, baseline 0\n", out)
 
     def test_the_same_finding_from_two_targets_counts_once(self):
         twice = [message("clippy::a", "x.rs", 5, text="same"), message("clippy::a", "x.rs", 5, text="same")]
@@ -518,7 +518,7 @@ class RunCargo(GateCase):
         code, out, _, _ = self.run_cargo(self.stand_in(f"import sys\nsys.stdout.write({stream!r})\n"),
                                          baseline_of(("clippy::a", "x.rs", 1)))
         self.assertEqual(code, 1)
-        self.assertIn("::error file=x.rs,line=9::clippy::a: 2 findings, baseline 1\n", out)
+        self.assertIn("::error file=x.rs,line=9::clippy::a in x.rs: 2 findings, baseline 1\n", out)
 
     def test_tail_is_the_last_40_lines(self):
         """SC5: bounded."""
