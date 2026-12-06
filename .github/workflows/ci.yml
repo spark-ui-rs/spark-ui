@@ -149,18 +149,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb dbus libxkbcommon-dev libwayland-dev libfontconfig-dev
       - name: Workspace arguments
         run: echo "ARGS=$(cat scripts/ci/workspace-args.txt)" >> "$GITHUB_ENV"
+      - name: Gate inputs are LF
+        run: python3 scripts/ci/test_gate_inputs.py
       - name: Clippy
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          status=0
-          cargo clippy $ARGS --all-targets --locked --keep-going --message-format=json > "$RUNNER_TEMP/clippy.json" || status=$?
           base=()
-          if [ "$EVENT" = pull_request ] && git show "$BASE_SHA:scripts/ci/clippy-baseline.tsv" > "$RUNNER_TEMP/base-baseline.tsv"; then
-            base=(--base-baseline "$RUNNER_TEMP/base-baseline.tsv")
-          fi
-          python3 scripts/ci/clippy_gate.py check --baseline scripts/ci/clippy-baseline.tsv --messages "$RUNNER_TEMP/clippy.json" "${base[@]}" --cargo-status "$status" --summary "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = pull_request ]; then base=(--base-rev "$BASE_SHA"); fi
+          python3 scripts/ci/clippy_gate.py run --baseline scripts/ci/clippy-baseline.tsv "${base[@]}" --summary "$GITHUB_STEP_SUMMARY" -- cargo clippy $ARGS --all-targets --locked --keep-going --message-format=json
+      # The gate scripts' own tests, on Linux only (they run no cargo); a red test here fails the job after Clippy ran.
+      - name: CI script tests
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
 
   # The Skia crates, built against the pinned prebuilt archive (scripts/ci/skia-binaries.toml): the archive
   # is fetched and its SHA-256 checked before the first cargo call, and the step after the build and tests
@@ -181,6 +183,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           toolchain: 1.94.0
+          components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           shared-key: skia-linux
@@ -198,18 +201,16 @@ jobs:
           find target -path '*/build/skia-bindings-*/output' -type f -print0 | xargs -r -0 cat > "$RUNNER_TEMP/skia-output.txt"
           grep -F "FROM: file://$RUNNER_TEMP/skia/" "$RUNNER_TEMP/skia-output.txt"
           grep -F "DOWNLOAD AND INSTALL SUCCEEDED" "$RUNNER_TEMP/skia-output.txt"
+      - name: Gate inputs are LF
+        run: python3 scripts/ci/test_gate_inputs.py
       - name: Clippy (Skia crates)
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          status=0
-          cargo clippy --locked --all-targets --features skia-tests,spark-ui-skia/prebuilt-only -p spark-ui-desktop -p spark-ui-headless -p spark-ui-designer-support -p spark-ui-skia --keep-going --message-format=json > "$RUNNER_TEMP/clippy.json" || status=$?
           base=()
-          if [ "$EVENT" = pull_request ] && git show "$BASE_SHA:scripts/ci/clippy-baseline.tsv" > "$RUNNER_TEMP/base-baseline.tsv"; then
-            base=(--base-baseline "$RUNNER_TEMP/base-baseline.tsv")
-          fi
-          python3 scripts/ci/clippy_gate.py check --baseline scripts/ci/clippy-baseline.tsv --messages "$RUNNER_TEMP/clippy.json" "${base[@]}" --cargo-status "$status" --summary "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = pull_request ]; then base=(--base-rev "$BASE_SHA"); fi
+          python3 scripts/ci/clippy_gate.py run --baseline scripts/ci/clippy-baseline.tsv "${base[@]}" --summary "$GITHUB_STEP_SUMMARY" -- cargo clippy --locked --all-targets --features skia-tests,spark-ui-skia/prebuilt-only -p spark-ui-desktop -p spark-ui-headless -p spark-ui-designer-support -p spark-ui-skia --keep-going --message-format=json
 
   # A change to scripts/ci/skia-binaries.toml (or to the script) must come from the Owner or a maintainer on
   # record in .github/maintainers.toml of the base branch. The check runs the base branch's script on the head.
