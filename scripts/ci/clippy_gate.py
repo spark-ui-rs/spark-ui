@@ -235,7 +235,8 @@ def check(baseline, run, base, status, tail=None):
         allowed = baseline.get(key, 0)
         if head[key] > allowed:
             lint, path = key
-            text = f"{lint}: {head[key]} findings, baseline {allowed}"
+            where = "" if path == NO_SPAN else f" in {path}"
+            text = f"{lint}{where}: {head[key]} findings, baseline {allowed}"
             out.append(error_annotation(None if path == NO_SPAN else path, run.line_of(key, allowed), text))
     if status != 0 and not run.has_error:
         out.append(f"::error::cargo exited {status} and printed no error message")
