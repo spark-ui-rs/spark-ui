@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import testsupport
+
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "clippy_gate.py"
 COMMITTED = HERE / "clippy-baseline.tsv"
@@ -59,9 +61,9 @@ class GateCase(unittest.TestCase):
         path.write_text(text, encoding="utf-8", newline="")
         return str(path)
 
-    def run_gate(self, *arguments):
+    def run_gate(self, *arguments, cwd=None):
         done = subprocess.run([sys.executable, str(SCRIPT), *arguments], capture_output=True, text=True,
-                              encoding="utf-8", check=False)
+                              encoding="utf-8", check=False, cwd=cwd)
         return done.returncode, done.stdout, done.stderr
 
     def check(self, baseline, messages, status=0, base=None, summary=None):
@@ -470,6 +472,154 @@ class CommittedBaseline(GateCase):
         code, out, err = self.run_gate("check", "--baseline", str(COMMITTED), "--messages", runs[0], "--cargo-status",
                                        os.environ.get("CLIPPY_GATE_REAL_STATUS", "0"))
         self.assertEqual(code, 0, out + err)
+
+
+class RunCargo(GateCase):
+    """`run` spawns the cargo command after `--` and gates its output; the stand-in is a Python script (ADR-0034)."""
+
+    BASE_PATH = "scripts/ci/clippy-baseline.tsv"
+
+    def stand_in(self, body):
+        script = self.file("stand_in.py", body)
+        return [sys.executable, script]
+
+    def run_cargo(self, command, baseline=None, extra=(), cwd=None):
+        messages = self.directory / "run.json"
+        code, out, err = self.run_gate("run", "--baseline", self.file("baseline.tsv", baseline or baseline_of()),
+                                       "--messages-out", str(messages), *extra, "--", *command, cwd=cwd)
+        return code, out, err, (messages.read_bytes() if messages.exists() else None)
+
+    def commit_baseline(self, repo, text):
+        """The base baseline as a blob of LF bytes, whatever the host's newline."""
+        target = repo.dir / self.BASE_PATH
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text.encode("utf-8"))
+        repo.git("add", "-A")
+        repo.git("commit", "-q", "-m", "baseline")
+        return repo.git("rev-parse", "HEAD")
+
+    def test_stand_in_failing_with_stderr_only_prints_tail(self):
+        """AC3-GWT6, SC6: cargo fails with nothing on stdout, the gate fails and shows the stderr."""
+        command = self.stand_in("import sys\nsys.stderr.write(\"error: 'cargo-clippy' is not installed\\n\")\n"
+                                "sys.exit(1)\n")
+        code, out, err, _ = self.run_cargo(command)
+        self.assertEqual(code, 1)
+        self.assertIn("::error::cargo exited 1 and printed no error message\n", out)
+        self.assertIn("error: 'cargo-clippy' is not installed\n", out)
+        self.assertIn("error: 'cargo-clippy' is not installed\n", err)
+
+    def test_stand_in_with_clean_messages_passes_and_keeps_them(self):
+        stream = lines_of()
+        code, out, _, kept = self.run_cargo(self.stand_in(f"import sys\nsys.stdout.write({stream!r})\n"))
+        self.assertEqual((code, out, kept), (0, "", stream.encode("utf-8")))
+
+    def test_stand_in_findings_are_gated_like_check(self):
+        stream = lines_of(message("clippy::a", "x.rs", 3), message("clippy::a", "x.rs", 9))
+        code, out, _, _ = self.run_cargo(self.stand_in(f"import sys\nsys.stdout.write({stream!r})\n"),
+                                         baseline_of(("clippy::a", "x.rs", 1)))
+        self.assertEqual(code, 1)
+        self.assertIn("::error file=x.rs,line=9::clippy::a: 2 findings, baseline 1\n", out)
+
+    def test_tail_is_the_last_40_lines(self):
+        """SC5: bounded."""
+        body = "import sys\nfor n in range(100):\n    sys.stderr.write(f'line {n}\\n')\nsys.exit(1)\n"
+        _, out, _, _ = self.run_cargo(self.stand_in(body))
+        self.assertIn("line 60\n", out)
+        self.assertIn("line 99\n", out)
+        self.assertNotIn("line 59\n", out)
+
+    def test_a_long_line_is_cut(self):
+        """SC5: each line length-capped."""
+        body = "import sys\nsys.stderr.write('x' * 100000 + '\\n')\nsys.exit(1)\n"
+        _, out, _, _ = self.run_cargo(self.stand_in(body))
+        self.assertLess(len(out), 5000)
+
+    def test_empty_stderr_says_so(self):
+        _, out, _, _ = self.run_cargo(self.stand_in("import sys\nsys.exit(1)\n"))
+        self.assertIn("cargo printed nothing on stderr\n", out)
+
+    def test_tail_cannot_issue_workflow_commands(self):
+        """SC5: the spoofed commands are inside a stop-commands block, whose token the stderr cannot know."""
+        body = ("import sys\nsys.stderr.write('::error::spoof\\n::add-mask::x\\n::stop-commands::guess\\n')\n"
+                "sys.exit(1)\n")
+        _, out, _, _ = self.run_cargo(self.stand_in(body))
+        lines = out.splitlines()
+        starts = [at for at, line in enumerate(lines) if line.startswith("::stop-commands::") and "guess" not in line]
+        self.assertEqual(1, len(starts), out)
+        start = starts[0]
+        token = lines[start].removeprefix("::stop-commands::")
+        end = lines.index(f"::{token}::")
+        for spoof in ("::error::spoof", "::add-mask::x", "::stop-commands::guess"):
+            self.assertIn(spoof, lines[start + 1 : end])
+        live = [line for at, line in enumerate(lines) if not start < at < end]
+        self.assertEqual([], [line for line in live if line.startswith(("::add-mask", "::stop-commands::guess"))])
+        self.assertEqual(["::error::cargo exited 1 and printed no error message"],
+                         [line for line in live if line.startswith("::error")])
+
+    def test_argv_is_passed_verbatim_without_a_shell(self):
+        """SC3."""
+        record = self.directory / "argv.json"
+        arguments = ["a b", "$(touch pwned)", ";", "--all-targets", "'quoted'", "x&y"]
+        body = f"import json, sys\nopen({str(record)!r}, 'w').write(json.dumps(sys.argv[1:]))\n"
+        code, _, _, _ = self.run_cargo([*self.stand_in(body), *arguments])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(record.read_text()), arguments)
+        self.assertFalse((Path.cwd() / "pwned").exists())
+
+    def test_no_command_exits_2(self):
+        """SC3."""
+        code, out, err, _ = self.run_cargo([])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("clippy_gate: ", err)
+
+    def test_missing_executable_exits_2(self):
+        """SC3."""
+        code, out, err, _ = self.run_cargo([str(self.directory / "no-such-cargo")])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("clippy_gate: ", err)
+
+    @unittest.skipIf(os.name == "nt", "a signal exit status is a POSIX notion")
+    def test_cargo_killed_by_a_signal_fails_closed(self):
+        """SC6."""
+        body = "import os, signal\nos.kill(os.getpid(), signal.SIGKILL)\n"
+        code, out, _, _ = self.run_cargo(self.stand_in(body))
+        self.assertEqual(code, 1)
+        self.assertIn("::error::cargo exited -9 and printed no error message\n", out)
+
+    def test_a_rev_that_is_not_40_lowercase_hex_exits_2(self):
+        """SC4."""
+        cases = ["HEAD", "main", "abc123", "A" * 40, "g" * 40, "a" * 41, "a" * 40 + "\n", "-p", "--output=x"]
+        for rev in cases:
+            with self.subTest(rev=rev):
+                code, out, err, _ = self.run_cargo(self.stand_in("pass\n"), extra=["--base-rev", rev])
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("clippy_gate: ", err)
+
+    def test_a_rev_git_cannot_resolve_is_an_error(self):
+        """SC4: not the same as a file absent at the rev."""
+        with testsupport.temp_git_repo({"README": "seed\n"}) as repo:
+            code, out, err, _ = self.run_cargo(self.stand_in("pass\n"), extra=["--base-rev", "0" * 40], cwd=repo.dir)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("clippy_gate: ", err)
+
+    def test_a_baseline_absent_at_the_rev_is_no_base(self):
+        """SC4."""
+        with testsupport.temp_git_repo({"README": "seed\n"}) as repo:
+            code, out, _, _ = self.run_cargo(self.stand_in("pass\n"), baseline_of(("clippy::a", "x.rs", 1)),
+                                             extra=["--base-rev", repo.git("rev-parse", "HEAD")], cwd=repo.dir)
+        self.assertEqual(code, 0)
+        self.assertNotIn("::warning::", out)
+
+    def test_the_base_baseline_comes_from_the_rev_not_the_working_tree(self):
+        """SC4: a row above the base's own is flagged as growth."""
+        with testsupport.temp_git_repo({"README": "seed\n"}) as repo:
+            rev = self.commit_baseline(repo, baseline_of(("clippy::a", "x.rs", 1)))
+            (repo.dir / self.BASE_PATH).write_bytes(baseline_of(("clippy::a", "x.rs", 9)).encode("utf-8"))
+            stream = lines_of(message("clippy::a", "x.rs", 1), message("clippy::a", "x.rs", 2))
+            code, out, _, _ = self.run_cargo(self.stand_in(f"import sys\nsys.stdout.write({stream!r})\n"),
+                                             baseline_of(("clippy::a", "x.rs", 2)), ["--base-rev", rev], repo.dir)
+        self.assertEqual(code, 0)
+        self.assertIn("::warning::clippy baseline grew clippy::a x.rs\n", out)
 
 
 if __name__ == "__main__":
