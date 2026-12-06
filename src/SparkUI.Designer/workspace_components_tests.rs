@@ -621,7 +621,7 @@ fn user_control_definition_opens_a_source_tab_without_losing_current_unsaved_wor
         .unwrap();
     let before = workspace.session.borrow().document().source().to_owned();
     let uri = workspace.session.borrow().document_uri().to_owned();
-    workspace.register_component_document("file:///UserControlDefinition.xaml", r#"<UserControl xmlns="https://github.com/spark-ui-rs" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Example.ProductCard"><TextBlock Text="Definition"/></UserControl>"#).unwrap();
+    workspace.register_component_document("file:///C:/UserControlDefinition.xaml", r#"<UserControl xmlns="https://github.com/spark-ui-rs" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Example.ProductCard"><TextBlock Text="Definition"/></UserControl>"#).unwrap();
     let id = workspace
         .components
         .borrow()
@@ -629,7 +629,7 @@ fn user_control_definition_opens_a_source_tab_without_losing_current_unsaved_wor
         .values()
         .find(|asset| {
             asset.kind == ComponentKind::UserControl
-                && asset.origin_uri.as_deref() == Some("file:///UserControlDefinition.xaml")
+                && asset.origin_uri.as_deref() == Some("file:///C:/UserControlDefinition.xaml")
         })
         .unwrap()
         .id

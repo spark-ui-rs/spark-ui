@@ -36,7 +36,7 @@ impl WinUiCompositionUtils {
                 ICompositionEffectSourceParameterFactory,
             >("Windows.UI.Composition.CompositionEffectSourceParameter")?;
 
-        let tint = vec![color / 255.0, color / 255.0, color / 255.0, 255.0 / 255.0];
+        let tint = vec![color / 255.0, color / 255.0, color / 255.0, 1.0];
 
         let tint_color_effect = WinUIEffectBase::new(ColorSourceEffect::new(tint.clone()), &[]);
         let tint_color_effect_source = tint_color_effect.cast::<IGraphicsEffectSource>()?;
