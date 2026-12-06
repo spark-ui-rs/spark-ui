@@ -132,6 +132,12 @@ class BaselineRevTests(unittest.TestCase):
         self.assertIn("No package to check", out)
         self.assertFalse([call for call in self.cargo_calls() if call.startswith(("doc", "semver-checks"))])
 
+    def test_packages_none_of_them_published_pass_without_building(self):
+        code, out = self.run_main("--baseline-rev", self.base, "--packages", "ghost")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Checked (0)", out)
+        self.assertFalse([call for call in self.cargo_calls() if call.startswith(("doc", "semver-checks"))])
+
     def test_baseline_rev_is_a_full_commit_id(self):
         for rev in ("main", "--list", self.base[:12], "0" * 40):
             with self.subTest(rev=rev):
