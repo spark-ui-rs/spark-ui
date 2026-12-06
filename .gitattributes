@@ -6,3 +6,8 @@
 # write, which is LF, also on Windows.
 *.rs text eol=lf
 *.json text eol=lf
+
+# Files a CI gate reads are LF in every checkout, so a Windows leg sees the bytes the gate was written for.
+*.tsv text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
