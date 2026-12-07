@@ -14,6 +14,7 @@ confirmation. Standard library only; the network is `curl` with an argument list
 
 from __future__ import annotations
 
+import argparse
 import ctypes
 import importlib.util
 import os
@@ -222,7 +223,15 @@ def fetch(dest, pin_path: Path, env_file: str | None) -> int:
 
 
 def main(argv=None) -> int:
-    raise NotImplementedError
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("fetch", "version"):
+        commands.add_parser(name).add_argument("--pin", type=Path, default=PIN_PATH)
+    commands.choices["fetch"].add_argument("--dest", required=True)
+    args = parser.parse_args(argv)
+    if args.command == "fetch":
+        return fetch(args.dest, args.pin, os.environ.get("GITHUB_ENV"))
+    return version(args.pin, os.environ.get("LIBCLANG_PATH"), libclang_version)
 
 
 if __name__ == "__main__":
