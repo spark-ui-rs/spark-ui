@@ -44,6 +44,29 @@ struct Tree {
     root: PathBuf,
 }
 
+/// Writes a file the listing hides: by its leading dot, and on Windows by the Hidden attribute,
+/// which is what hides a file there.
+fn write_hidden_file(path: &Path) {
+    #[cfg(windows)]
+    {
+        use std::io::Write;
+        use std::os::windows::fs::OpenOptionsExt;
+
+        const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .attributes(FILE_ATTRIBUTE_HIDDEN)
+            .open(path)
+            .unwrap()
+            .write_all(b"12345")
+            .unwrap();
+    }
+    #[cfg(not(windows))]
+    std::fs::write(path, b"12345").unwrap();
+}
+
 impl Tree {
     fn new(name: &str) -> Self {
         let root =
@@ -51,15 +74,10 @@ impl Tree {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("b_folder")).unwrap();
         std::fs::create_dir_all(root.join("A_folder")).unwrap();
-        for file in [
-            "b.txt",
-            "a.TXT",
-            "c.png",
-            ".hidden.txt",
-            "b_folder/nested.txt",
-        ] {
+        for file in ["b.txt", "a.TXT", "c.png", "b_folder/nested.txt"] {
             std::fs::write(root.join(file), b"12345").unwrap();
         }
+        write_hidden_file(&root.join(".hidden.txt"));
         Self { root }
     }
 
@@ -325,9 +343,7 @@ fn hidden_files_are_shown_on_request() {
 
     model.set_show_hidden_files(true);
 
-    if !cfg!(windows) {
-        assert!(names(&model.items()).contains(&".hidden.txt".to_string()));
-    }
+    assert!(names(&model.items()).contains(&".hidden.txt".to_string()));
     assert!(model.show_hidden_files());
 }
 
