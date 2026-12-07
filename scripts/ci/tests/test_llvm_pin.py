@@ -305,5 +305,23 @@ class MainTests(Fixture):
             llvm_pin.main(["download"])
 
 
+class WorkflowTests(unittest.TestCase):
+    def skia_windows(self) -> str:
+        text = (Path(__file__).resolve().parents[3] / ".github/workflows/baseline.yml").read_text(encoding="utf-8")
+        job = text.split("\n  skia-windows:\n", 1)[1]
+        return job.split("\n  report-failure:\n", 1)[0]
+
+    def test_skia_windows_pins_libclang_before_the_build(self):
+        job = self.skia_windows()
+        fetch = 'run: python3 scripts/ci/llvm_pin.py fetch --dest "$RUNNER_TEMP/llvm"'
+        guard = "run: python3 scripts/ci/llvm_pin.py version"
+        order = [job.index(marker) for marker in
+                 ("- name: Fetch the pinned LLVM (libclang)", fetch, "- name: libclang is the pinned LLVM", guard,
+                  "- name: Build the Skia crates")]
+        self.assertEqual(order, sorted(order))
+        for forbidden in ("choco", "winget", "latest", "continue-on-error"):
+            self.assertNotIn(forbidden, job)
+
+
 if __name__ == "__main__":
     unittest.main()
