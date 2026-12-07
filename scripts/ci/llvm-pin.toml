@@ -1,0 +1,12 @@
+# scripts/ci/llvm-pin.toml — SHA-256 pin of the LLVM release that supplies libclang to the Windows Skia build (ADR-0036).
+# Read by `llvm_pin.py`. recorded_by / confirmed_by are logins of .github/maintainers.toml. They are not the
+# confirmation: the Owner confirms the digest in person, and that message is recorded on the board.
+version = "22.1.8"
+target = "x86_64-pc-windows-msvc"
+sha256 = "d96c2cc1736f4eb7fa43cb9bbdf56d93551a9ae0a9aadb9c99c3c3b2b712a234"
+archive_bytes = 862053924
+member_max_bytes = 268435456
+extract_max_bytes = 536870912
+recorded = "2026-12-07"
+recorded_by = "dotsconnect-hungdl"
+confirmed_by = "dotsconnect-hungdl"

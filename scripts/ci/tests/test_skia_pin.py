@@ -160,6 +160,7 @@ class FetchTests(Fixture):
         argv = self.calls.read_text().split()
         for expected in ("--proto", "=https", "--tlsv1.2", "-fsSL", "--retry", "3"):
             self.assertIn(expected, argv)
+        self.assertNotIn("--max-filesize", argv)
 
     def test_fetch_refuses_a_missing_entry_or_a_malformed_digest_before_downloading(self):
         dest = self.empty_dest()

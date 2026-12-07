@@ -14,15 +14,27 @@ confirmation. Standard library only; the network is `curl` with an argument list
 
 from __future__ import annotations
 
+import ctypes
 import importlib.util
+import os
+import re
+import shutil
 import sys
 import tarfile
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PIN_PATH = SCRIPT_DIR / "llvm-pin.toml"
 SIZE_KEYS = ("archive_bytes", "member_max_bytes", "extract_max_bytes")
+TARGET = "x86_64-pc-windows-msvc"
+VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+DIGEST_RE = re.compile(r"[0-9a-f]{64}")
+URL_TEMPLATE = "https://github.com/llvm/llvm-project/releases/download/llvmorg-{v}/clang%2Bllvm-{v}-{t}.tar.xz"
+ARCHIVE_NAME = "llvm.tar.xz"
+NAME_MARKS = ("\\", ":", "\0")
+DEST_MARKS = ("\n", "\r", "<<")
 
 
 def load_skia_pin():
@@ -37,6 +49,7 @@ def load_skia_pin():
 
 skia_pin = load_skia_pin()
 PinError = skia_pin.PinError
+FAILURES = (PinError, OSError, tarfile.TarError)
 
 
 @dataclass(frozen=True)
@@ -48,29 +61,164 @@ class Pin:
     member_max_bytes: int
     extract_max_bytes: int
 
+    @property
+    def top(self) -> str:
+        return f"clang+llvm-{self.version}-{self.target}"
+
+    @property
+    def major(self) -> str:
+        return self.version.split(".")[0]
+
 
 def read_pin(path: Path) -> Pin:
-    raise NotImplementedError
+    try:
+        with open(path, "rb") as handle:
+            data = tomllib.load(handle)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise PinError(f"{path}: unreadable ({error.__class__.__name__})") from error
+    version, target, digest = data.get("version"), data.get("target"), data.get("sha256")
+    if not (isinstance(version, str) and VERSION_RE.fullmatch(version)):
+        raise PinError("version is not an exact MAJOR.MINOR.PATCH")
+    if target != TARGET:
+        raise PinError(f"target is not {TARGET}")
+    if not (isinstance(digest, str) and DIGEST_RE.fullmatch(digest)):
+        raise PinError("sha256 is not 64 lowercase hex digits")
+    sizes = {}
+    for key in SIZE_KEYS:
+        value = data.get(key)
+        if type(value) is not int or value <= 0:
+            raise PinError(f"{key} is not a positive integer")
+        sizes[key] = value
+    return Pin(version, target, digest, **sizes)
 
 
 def url(pin: Pin) -> str:
-    raise NotImplementedError
+    return URL_TEMPLATE.format(v=pin.version, t=pin.target)
 
 
 def check_version(reported: str, expected: str) -> bool:
-    raise NotImplementedError
+    return re.fullmatch(rf"clang version {re.escape(expected)}(?: [^\n]*)?", reported) is not None
+
+
+class CXString(ctypes.Structure):
+    _fields_ = [("data", ctypes.c_void_p), ("private_flags", ctypes.c_uint)]
 
 
 def libclang_version(dll: Path) -> str:
-    raise NotImplementedError
+    library = ctypes.CDLL(str(dll))
+    library.clang_getClangVersion.restype = CXString
+    library.clang_getCString.argtypes = [CXString]
+    library.clang_getCString.restype = ctypes.c_char_p
+    library.clang_disposeString.argtypes = [CXString]
+    handle = library.clang_getClangVersion()
+    try:
+        return library.clang_getCString(handle).decode("utf-8", "replace")
+    finally:
+        library.clang_disposeString(handle)
 
 
 def version(pin_path: Path, libclang_dir: str | None, load=libclang_version) -> int:
-    raise NotImplementedError
+    try:
+        pin = read_pin(pin_path)
+        if not libclang_dir or not Path(libclang_dir).is_absolute():
+            raise PinError("LIBCLANG_PATH is not an absolute directory")
+        dll = Path(libclang_dir) / "libclang.dll"
+        if not dll.is_file():
+            raise PinError(f"{dll} is not a file")
+        reported = load(dll)
+        if not check_version(reported, pin.version):
+            raise PinError(f"{dll} reports {reported!r}, the pin says {pin.version}")
+    except (PinError, OSError) as error:
+        print(f"llvm_pin: {error}", file=sys.stderr)
+        return 1
+    print(f"libclang {dll}: {reported}")
+    return 0
+
+
+def member_path(name: str, top: str) -> str:
+    """The path of an archive member below the top directory; any other shape of name is refused."""
+    parts = name.split("/")
+    if any(mark in name for mark in NAME_MARKS) or parts[0] != top or any(part in ("", ".", "..") for part in parts):
+        raise PinError(f"member name {name!r} is not a plain path below {top}")
+    return "/".join(parts[1:])
+
+
+def wanted(relative: str, major: str) -> bool:
+    return relative == "bin/libclang.dll" or relative.startswith(f"lib/clang/{major}/include/")
+
+
+def extract(archive: Path, dest: Path, pin: Pin) -> None:
+    """The allow-listed regular files of the archive into dest, under the size caps; anything odd stops it."""
+    seen: set[str] = set()
+    total = 0
+    with tarfile.open(archive, "r:xz") as tar:
+        for member in tar:
+            if not (member.isreg() or member.isdir()):
+                raise PinError(f"member {member.name!r} is not a regular file or a directory")
+            relative = member_path(member.name, pin.top)
+            if member.name in seen:
+                raise PinError(f"member {member.name} is named twice")
+            seen.add(member.name)
+            if not (member.isreg() and wanted(relative, pin.major)):
+                continue
+            if member.size > pin.member_max_bytes:
+                raise PinError(f"member {member.name} is {member.size} bytes, cap {pin.member_max_bytes}")
+            total += member.size
+            if total > pin.extract_max_bytes:
+                raise PinError(f"extracted size passes {total} bytes, cap {pin.extract_max_bytes}")
+            tar.extract(member.replace(name=relative, deep=False), path=dest, filter="data")
+    for required in ("bin/libclang.dll", f"lib/clang/{pin.major}/include/stddef.h"):
+        if f"{pin.top}/{required}" not in seen:
+            raise PinError(f"missing member {pin.top}/{required}")
+
+
+def clear(directory: Path) -> None:
+    for entry in directory.iterdir():
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+
+
+def export(libclang_dir: Path, env_file: str | None) -> None:
+    print(f"LIBCLANG_PATH was: {os.environ.get('LIBCLANG_PATH') or 'unset'}")
+    if env_file:
+        with open(env_file, "a", encoding="utf-8") as handle:
+            handle.write(f"LIBCLANG_PATH={libclang_dir}\n")
+    else:
+        print(f"export LIBCLANG_PATH={libclang_dir}")
 
 
 def fetch(dest, pin_path: Path, env_file: str | None) -> int:
-    raise NotImplementedError
+    dest = Path(dest)
+    archive = dest / ARCHIVE_NAME
+    try:
+        if not hasattr(tarfile, "data_filter"):
+            raise PinError("tarfile has no data filter (Python 3.12 or newer is needed); refusing to extract")
+        if not dest.is_absolute() or any(mark in str(dest) for mark in DEST_MARKS):
+            raise PinError(f"--dest {dest} is not an absolute path on one line without '<<'")
+        if dest.exists() and any(dest.iterdir()):
+            raise PinError(f"--dest {dest} is not empty")
+        pin = read_pin(pin_path)
+        dest.mkdir(parents=True, exist_ok=True)
+        try:
+            skia_pin.download(url(pin), archive, pin.archive_bytes)
+            size = archive.stat().st_size
+            if size != pin.archive_bytes:
+                raise PinError(f"the archive is {size} bytes, the pin says {pin.archive_bytes}")
+            actual = skia_pin.sha256_of(archive)
+            if actual != pin.sha256:
+                raise PinError(f"sha256 of the archive is {actual}, the pin says {pin.sha256}")
+            extract(archive, dest, pin)
+        except FAILURES:
+            clear(dest)
+            raise
+        archive.unlink()
+    except FAILURES as error:
+        print(f"llvm_pin: {error}", file=sys.stderr)
+        return 1
+    export(dest / "bin", env_file)
+    return 0
 
 
 def main(argv=None) -> int:
