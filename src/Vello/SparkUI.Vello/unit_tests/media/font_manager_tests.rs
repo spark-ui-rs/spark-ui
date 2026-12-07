@@ -786,18 +786,14 @@ fn should_get_regular_font_after_matching_italic_font() {
 
     assert_eq!(FontStyle::Normal, regular_typeface.style());
 
-    // A family with an italic face answers the italic request with it; one without (the family of
-    // the runners of Windows) answers with its regular face, which is then the regular match too.
-    let italic_has_a_face_of_its_own =
-        italic_typeface.glyph_typeface().style() != FontStyle::Normal;
+    // Yu Gothic UI ships no italic face: the italic request is answered with its regular face (the
+    // style of the request stays on the match), which is then the regular match too.
+    assert_eq!(FontStyle::Normal, italic_typeface.glyph_typeface().style());
 
-    assert_eq!(
-        !italic_has_a_face_of_its_own,
-        same_font(
-            &**italic_typeface.glyph_typeface().platform_typeface(),
-            &**regular_typeface.glyph_typeface().platform_typeface()
-        )
-    );
+    assert!(same_font(
+        &**italic_typeface.glyph_typeface().platform_typeface(),
+        &**regular_typeface.glyph_typeface().platform_typeface()
+    ));
 }
 
 #[test]

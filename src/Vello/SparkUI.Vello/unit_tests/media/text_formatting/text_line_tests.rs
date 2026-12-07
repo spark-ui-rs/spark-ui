@@ -2477,9 +2477,10 @@ fn should_get_text_bounds_for_clustered_zero_width_characters() {
     assert_eq!(1, first_run_bounds.length());
 }
 
-/// The overhangs are measured from the outlines of the glyphs of an embedded font, so they are the
-/// same on every platform. The upstream values were measured with Skia and differ from these by a
-/// pixel.
+/// The overhangs are measured from the ink bounds of the glyph run (`GlyphRunImpl::bounds`): the
+/// outline bounds that skrifa reads from the embedded Source Serif 4 36pt at 64 px, rounded out to
+/// whole pixels plus one pixel on every side (`pixel_bounds`). They are the same on every platform.
+/// The upstream values come from the mask bounds of Skia and differ from these by a pixel.
 #[test]
 fn should_produce_overhang() {
     let symbols_font = "resm:SparkUI.Vello.UnitTests.Assets?assembly=spark-ui-vello#Source Serif";
