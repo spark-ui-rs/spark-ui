@@ -84,7 +84,7 @@ jobs:
           path: baseline-${{ matrix.os }}.json
           if-no-files-found: error
 
-  # The Windows Skia build, from the pinned archive of that target.
+  # The Windows Skia build, from the pinned archive of that target and the pinned libclang (ADR-0036).
   skia-windows:
     name: Skia (windows-2025)
     needs: visibility
@@ -107,6 +107,10 @@ jobs:
           save-if: false
       - name: Fetch the pinned Skia archive
         run: python3 scripts/ci/skia_pin.py fetch --target x86_64-pc-windows-msvc --dest "$RUNNER_TEMP/skia"
+      - name: Fetch the pinned LLVM (libclang)
+        run: python3 scripts/ci/llvm_pin.py fetch --dest "$RUNNER_TEMP/llvm"
+      - name: libclang is the pinned LLVM
+        run: python3 scripts/ci/llvm_pin.py version
       - name: Build the Skia crates
         run: cargo build -p spark-ui-skia -p spark-ui-desktop --no-default-features --features spark-ui-desktop/skia,spark-ui-skia/prebuilt-only --locked
       - name: Test the Skia crates

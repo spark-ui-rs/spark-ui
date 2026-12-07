@@ -28,6 +28,7 @@ default = []
 # C++ tools and libclang (LLVM) where the application is built (a Windows target only; on other
 # targets the feature adds nothing). Without it the mode fails to initialise with a message that
 # says so, and the backend goes on to the next mode of the options: software rendering.
+# CI pins libclang through scripts/ci/llvm-pin.toml (Clang 22 or newer for the MSVC 14.5x headers).
 angle = ["dep:mozangle"]
 native-d3d11 = []
 # The Skia backend with its Vulkan GPU, which draws in the rendering mode `Vulkan` (an application
