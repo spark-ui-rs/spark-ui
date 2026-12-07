@@ -3,3 +3,52 @@
 # kind ("test", the default, or "doc"), reason.
 # Never a row for spark-ui-inspect or spark-ui-mcp, nor for spark-ui-wayland or spark-ui-freedesktop on linux
 # (keepset.py check, rule (l)).
+
+[[skip]]
+package = "spark-ui-controls"
+test = "property_defaults_tests::property_defaults_match_the_snapshot"
+os = ["windows"]
+kind = "test"
+reason = "the default of TextBox.NewLine is the newline of the platform, CRLF on Windows; the snapshot records LF"
+
+[[skip]]
+package = "spark-ui-vello"
+test = "unit_tests::media::font_manager_tests::should_get_regular_font_after_matching_italic_font"
+os = ["windows"]
+kind = "test"
+reason = "the italic and the regular face of the family on the Windows runner are one font file"
+
+[[skip]]
+package = "spark-ui-vello"
+test = "unit_tests::media::text_formatting::text_line_tests::should_produce_overhang"
+os = ["windows"]
+kind = "test"
+reason = "the overhang of the glyph is -9 on the fonts of the Windows runner, the test expects -8"
+
+[[skip]]
+package = "spark-ui-dialogs"
+test = "tests::view_model_tests::hidden_files_are_shown_on_request"
+os = ["windows"]
+kind = "test"
+reason = "a file is hidden by the Hidden attribute on Windows, not by a leading dot, which these tests create"
+
+[[skip]]
+package = "spark-ui-dialogs"
+test = "tests::view_model_tests::open_navigates_to_the_suggested_location_with_folders_first_sorted_ignoring_case"
+os = ["windows"]
+kind = "test"
+reason = "a file is hidden by the Hidden attribute on Windows, not by a leading dot, which these tests create"
+
+[[skip]]
+package = "spark-ui-dialogs"
+test = "tests::view_model_tests::the_all_files_pattern_shows_every_file"
+os = ["windows"]
+kind = "test"
+reason = "a file is hidden by the Hidden attribute on Windows, not by a leading dot, which these tests create"
+
+[[skip]]
+package = "spark-ui-dialogs"
+test = "tests::view_model_tests::the_first_filter_is_selected_and_applies_to_files_only"
+os = ["windows"]
+kind = "test"
+reason = "a file is hidden by the Hidden attribute on Windows, not by a leading dot, which these tests create"
