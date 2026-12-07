@@ -6,6 +6,8 @@ Test code only: no script imports this module. The tests in `scripts/ci` and `sc
 from __future__ import annotations
 
 import json
+import os
+import stat
 import subprocess
 import tempfile
 from collections.abc import Iterator
@@ -38,6 +40,39 @@ class FakeGh:
         if isinstance(answer, Failure):
             return subprocess.CompletedProcess(argv, 1, "", f"gh: error (HTTP {answer.status})\n")
         return subprocess.CompletedProcess(argv, 0, json.dumps(answer), "")
+
+
+CURL_SCRIPT = (
+    '#!/bin/sh\necho "$@" >> "$FAKE_CURL_LOG"\n'
+    'while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done\n'
+    '[ -n "$FAKE_CURL_FAIL" ] && exit "${FAKE_CURL_EXIT:-22}"\n'
+    'if [ -n "$FAKE_CURL_FILE" ]; then cp "$FAKE_CURL_FILE" "$out"; else printf %s "$FAKE_CURL_BODY" > "$out"; fi\n')
+
+
+class FakeCurl:
+    """A `curl` first on PATH: logs each argv, writes the body (a string, or a file to copy) to its `-o` file.
+
+    It fails, with `FAKE_CURL_EXIT` (default 22), while `FAKE_CURL_FAIL` is set in the environment.
+    """
+
+    def __init__(self, directory: Path, body: str | Path = "") -> None:
+        self.bin = directory / "bin"
+        self.bin.mkdir()
+        self.log = directory / "curl.log"
+        self.body = body
+        script = self.bin / "curl"
+        script.write_text(CURL_SCRIPT)
+        script.chmod(script.stat().st_mode | stat.S_IEXEC)
+
+    def environ(self) -> dict[str, str]:
+        body = {"FAKE_CURL_FILE": str(self.body)} if isinstance(self.body, Path) else {"FAKE_CURL_BODY": self.body}
+        return {"PATH": f"{self.bin}:{os.environ['PATH']}", "FAKE_CURL_LOG": str(self.log), **body}
+
+    def downloads(self) -> int:
+        return len(self.log.read_text().splitlines()) if self.log.exists() else 0
+
+    def argv(self) -> list[str]:
+        return self.log.read_text().split()
 
 
 class Repo:
