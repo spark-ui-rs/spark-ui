@@ -286,5 +286,24 @@ class FetchTests(Fixture):
         self.assertTrue((stale / "kept").is_dir())
 
 
+class MainTests(Fixture):
+    def test_main_fetch_and_version_use_the_environment_of_the_runner(self):
+        pin = self.pin_file()
+        os.environ["GITHUB_ENV"] = str(self.env_file)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(llvm_pin.main(["fetch", "--dest", str(self.dest), "--pin", str(pin)]), 0)
+        self.assertEqual(self.env_file.read_text(), f"LIBCLANG_PATH={self.dest / 'bin'}\n")
+        os.environ["LIBCLANG_PATH"] = str(self.dest / "bin")
+        out = io.StringIO()
+        with mock.patch.object(llvm_pin, "libclang_version", return_value=f"clang version {VERSION}"), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(llvm_pin.main(["version", "--pin", str(pin)]), 0)
+        self.assertIn(f"clang version {VERSION}", out.getvalue())
+
+    def test_main_refuses_a_command_it_does_not_know(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            llvm_pin.main(["download"])
+
+
 if __name__ == "__main__":
     unittest.main()
