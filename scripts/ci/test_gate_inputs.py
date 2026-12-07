@@ -19,6 +19,7 @@ GATE_DIRECTORIES = ("scripts/ci/", "scripts/licence_public/", ".github/")
 GATE_EXTENSIONS = (".tsv", ".toml", ".txt")
 TEST_DATA_DIRECTORIES = frozenset({"tests", "fixtures"})
 PINNED = "eol=lf"
+BYTE_COMPARED_EXTENSIONS = (".xaml", ".xamlmeta", ".ts", ".html", ".js")
 EOL_ENTRY = re.compile(r"i/(?P<index>\S*)\s+w/(?P<work>\S*)\s+attr/(?P<attrs>[^\t]*?)\s*\t(?P<path>.+)")
 NO_INPUT = "no gate input found: the selection is broken"
 
@@ -70,6 +71,13 @@ class GateInputs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home:
             paths = {entry.path for entry in tracked(ROOT, Path(home)) if is_gate_input(entry.path)}
         self.assertIn("scripts/ci/clippy-baseline.tsv", paths)
+
+    def test_the_sources_that_tests_compare_byte_for_byte_are_pinned_to_lf(self):
+        """The compiled XAML and the designer web page are checked against digests of their sources (Windows leg)."""
+        with tempfile.TemporaryDirectory() as home:
+            unpinned = [entry.path for entry in tracked(ROOT, Path(home))
+                        if entry.path.endswith(BYTE_COMPARED_EXTENSIONS) and PINNED not in entry.attributes.split()]
+        self.assertEqual([], unpinned)
 
 
 class Fixture(unittest.TestCase):
