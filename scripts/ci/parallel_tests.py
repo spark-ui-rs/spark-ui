@@ -116,7 +116,7 @@ def package_environment(binary):
         LIBRARIES = library_directories()
     environment = dict(os.environ)
     directories = [os.path.dirname(binary["executable"]), *LIBRARIES]
-    for variable in ("LD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"):
+    for variable in ("LD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH", "PATH"):
         environment[variable] = os.pathsep.join(
             directories + ([environment[variable]] if environment.get(variable) else []))
     directory = os.path.dirname(binary["manifest"])
