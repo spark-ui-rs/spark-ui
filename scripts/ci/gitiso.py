@@ -5,7 +5,8 @@ and an explicit GIT_DIR and GIT_WORK_TREE. It refuses a repository that is, or s
 caller's own (the repository GIT_DIR or GIT_WORK_TREE names, the one the process stands in, or the one holding this
 module), so a fixture can never write there.
 
-Test code only: no script imports this module. Python 3.9 or later.
+Test code, and `clippy_gate.py` for its read-only git (`read`): no other script imports this module.
+Python 3.9 or later.
 """
 
 from __future__ import annotations

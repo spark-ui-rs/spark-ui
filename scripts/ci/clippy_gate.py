@@ -16,6 +16,7 @@ The input is `cargo clippy --message-format=json`. Reads files (and, for `--base
 
 import argparse
 import collections
+import functools
 import json
 import re
 import secrets
@@ -23,6 +24,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import gitiso
 
 HEADER = "lint\tpath\tcount"
 COUNT = re.compile(r"[1-9][0-9]*")
@@ -164,13 +167,6 @@ def error_annotation(path, line, text):
     return f"::error{where}::{escape_data(text)}"
 
 
-def git(*arguments):
-    try:
-        return subprocess.run(["git", *arguments], capture_output=True, check=False)
-    except OSError as error:
-        raise InputError(f"cannot run git: {error}") from error
-
-
 def read_base_rev(rev):
     """The baseline committed at `rev` (a 40 digit lowercase hex commit id), None when that commit has none.
 
@@ -178,15 +174,21 @@ def read_base_rev(rev):
     """
     if not REV.fullmatch(rev):
         raise InputError(f"--base-rev {rev!r} is not a 40 digit lowercase hex commit id")
-    if git("rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode != 0:
-        raise InputError(f"--base-rev {rev}: git cannot resolve it to a commit")
-    listed = git("ls-tree", "--name-only", rev, "--", BASE_BASELINE)
-    if listed.returncode != 0:
-        raise InputError(f"--base-rev {rev}: git ls-tree failed: {listed.stderr.decode('utf-8', 'replace').strip()}")
-    if not listed.stdout.strip():
-        return None
-    label = f"{rev}:{BASE_BASELINE}"
-    shown = git("show", label)
+    with tempfile.TemporaryDirectory() as home:
+        git = functools.partial(gitiso.read, Path.cwd(), home=Path(home), capture_output=True, check=False)
+        try:
+            if git(["rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"]).returncode != 0:
+                raise InputError(f"--base-rev {rev}: git cannot resolve it to a commit")
+            listed = git(["ls-tree", "--name-only", rev, "--", BASE_BASELINE])
+            if listed.returncode != 0:
+                raise InputError(
+                    f"--base-rev {rev}: git ls-tree failed: {listed.stderr.decode('utf-8', 'replace').strip()}")
+            if not listed.stdout.strip():
+                return None
+            label = f"{rev}:{BASE_BASELINE}"
+            shown = git(["show", label])
+        except OSError as error:
+            raise InputError(f"cannot run git: {error}") from error
     if shown.returncode != 0:
         raise InputError(f"{label}: git show failed: {shown.stderr.decode('utf-8', 'replace').strip()}")
     try:
