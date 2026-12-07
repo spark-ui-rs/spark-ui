@@ -202,7 +202,11 @@ def run_cargo(command, messages):
     """
     tail = collections.deque(maxlen=TAIL_LINES)
     try:
-        with open(messages, "wb") as sink, subprocess.Popen(command, stdout=sink, stderr=subprocess.PIPE) as process:
+        sink = open(messages, "wb")
+    except OSError as error:
+        raise InputError(f"cannot open {messages!r} for cargo's messages: {error}") from error
+    try:
+        with sink, subprocess.Popen(command, stdout=sink, stderr=subprocess.PIPE) as process:
             for raw in process.stderr:
                 sys.stderr.buffer.write(raw)
                 sys.stderr.buffer.flush()
