@@ -306,9 +306,10 @@ class MainTests(Fixture):
 
 
 class WorkflowTests(unittest.TestCase):
+    text = (Path(__file__).resolve().parents[3] / ".github/workflows/baseline.yml").read_text(encoding="utf-8")
+
     def skia_windows(self) -> str:
-        text = (Path(__file__).resolve().parents[3] / ".github/workflows/baseline.yml").read_text(encoding="utf-8")
-        job = text.split("\n  skia-windows:\n", 1)[1]
+        job = self.text.split("\n  skia-windows:\n", 1)[1]
         return job.split("\n  report-failure:\n", 1)[0]
 
     def test_skia_windows_pins_libclang_before_the_build(self):
@@ -321,6 +322,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         for forbidden in ("choco", "winget", "latest", "continue-on-error"):
             self.assertNotIn(forbidden, job)
+
+    def test_baseline_keeps_its_read_only_surface(self):
+        self.assertNotIn("pull_request", self.text)
+        self.assertIn("\npermissions:\n  contents: read\n", self.text)
+        self.assertIn("persist-credentials: false", self.skia_windows())
 
 
 if __name__ == "__main__":
