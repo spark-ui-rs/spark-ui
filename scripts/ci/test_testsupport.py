@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import testsupport
 
@@ -45,6 +48,32 @@ class FakeGhTest(unittest.TestCase):
             with self.subTest(argv):
                 with self.assertRaises(AssertionError):
                     fake(argv, capture_output=True, text=True, check=False)
+
+
+class FakeCurlTest(unittest.TestCase):
+    def run_curl(self, fake, *argv):
+        with mock.patch.dict(os.environ, fake.environ()):
+            return subprocess.run(["curl", *argv], capture_output=True, text=True, check=False)
+
+    def test_u12_logs_each_argv_and_writes_the_body_to_the_output_file(self):
+        with tempfile.TemporaryDirectory() as root:
+            fake = testsupport.FakeCurl(Path(root), "the body")
+            out = Path(root) / "out"
+            self.assertEqual(self.run_curl(fake, "-fsSL", "-o", str(out), "https://x.invalid/a").returncode, 0)
+            self.assertEqual(out.read_text(), "the body")
+            self.assertEqual(fake.downloads(), 1)
+            self.assertEqual(fake.argv()[-1], "https://x.invalid/a")
+
+    def test_u12_copies_a_file_body_and_fails_with_the_requested_exit_code(self):
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root) / "source"
+            source.write_bytes(b"\x00\xfd binary")
+            fake = testsupport.FakeCurl(Path(root), source)
+            out = Path(root) / "out"
+            self.run_curl(fake, "-o", str(out), "https://x.invalid/a")
+            self.assertEqual(out.read_bytes(), b"\x00\xfd binary")
+            with mock.patch.dict(os.environ, {"FAKE_CURL_FAIL": "1", "FAKE_CURL_EXIT": "63"}):
+                self.assertEqual(self.run_curl(fake, "-o", str(Path(root) / "x"), "https://x.invalid/b").returncode, 63)
 
 
 class TempGitRepoTest(unittest.TestCase):
