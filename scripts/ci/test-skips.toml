@@ -3,17 +3,3 @@
 # kind ("test", the default, or "doc"), reason.
 # Never a row for spark-ui-inspect or spark-ui-mcp, nor for spark-ui-wayland or spark-ui-freedesktop on linux
 # (keepset.py check, rule (l)).
-
-[[skip]]
-package = "spark-ui-vello"
-test = "unit_tests::media::font_manager_tests::should_get_regular_font_after_matching_italic_font"
-os = ["windows"]
-kind = "test"
-reason = "the italic and the regular face of the family on the Windows runner are one font file"
-
-[[skip]]
-package = "spark-ui-vello"
-test = "unit_tests::media::text_formatting::text_line_tests::should_produce_overhang"
-os = ["windows"]
-kind = "test"
-reason = "the overhang of the glyph is -9 on the fonts of the Windows runner, the test expects -8"

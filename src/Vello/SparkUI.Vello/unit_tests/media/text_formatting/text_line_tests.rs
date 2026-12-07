@@ -2477,15 +2477,17 @@ fn should_get_text_bounds_for_clustered_zero_width_characters() {
     assert_eq!(1, first_run_bounds.length());
 }
 
+/// The overhangs are measured from the outlines of the glyphs of an embedded font, so they are the
+/// same on every platform. The upstream values were measured with Skia and differ from these by a
+/// pixel.
 #[test]
-#[cfg_attr(not(windows), ignore = "Values depend on the Skia platform backend")]
 fn should_produce_overhang() {
     let symbols_font = "resm:SparkUI.Vello.UnitTests.Assets?assembly=spark-ui-vello#Source Serif";
 
     for (text, leading, trailing, after) in [
-        ("y", -8.0, -1.304, -5.44),
-        ("f", -12.0, -11.824, -4.44),
-        ("a", 1.0, -0.232, -20.44),
+        ("y", -9.0, -1.304, -4.44),
+        ("f", -13.0, -12.824, -3.44),
+        ("a", 0.0, -0.232, -19.44),
     ] {
         let _scope = start();
 
