@@ -1,0 +1,290 @@
+"""Tests of llvm_pin.py: the pinned LLVM archive that supplies libclang to the Windows Skia build (ADR-0036; T-000027).
+
+A small `.tar.xz` fixture, a fake `curl` on PATH and no network. Only the DLL load is left to the runner.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import io
+import json
+import os
+import tarfile
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import llvm_pin
+import testsupport
+
+VERSION = "22.1.8"
+TARGET = "x86_64-pc-windows-msvc"
+TOP = f"clang+llvm-{VERSION}-{TARGET}"
+RELEASE_DIGEST = "d96c2cc1736f4eb7fa43cb9bbdf56d93551a9ae0a9aadb9c99c3c3b2b712a234"
+RELEASE_BYTES = 862053924
+RELEASE_URL = f"https://github.com/llvm/llvm-project/releases/download/llvmorg-{VERSION}/clang%2Bllvm-{VERSION}-{TARGET}.tar.xz"
+MEMBER_MAX = 256 << 20
+EXTRACT_MAX = 512 << 20
+DLL = b"the dll"
+GOOD = {
+    "bin/libclang.dll": DLL,
+    "lib/clang/22/include/stddef.h": b"stddef",
+    "lib/clang/22/include/sub/avx.h": b"avx",
+    "bin/clang.exe": b"not extracted",
+    "include/clang-c/Index.h": b"not extracted",
+    "lib/libclang.dll": b"a second libclang.dll, not extracted",
+}
+
+
+def toml_text(**values) -> str:
+    """A pin file; a value of None leaves its key out."""
+    defaults = {"version": VERSION, "target": TARGET, "sha256": RELEASE_DIGEST, "archive_bytes": RELEASE_BYTES,
+                "member_max_bytes": MEMBER_MAX, "extract_max_bytes": EXTRACT_MAX, "recorded": "2026-12-07",
+                "recorded_by": "octo-owner", "confirmed_by": "octo-owner"}
+    merged = {**defaults, **values}
+    return "".join(f"{key} = {json.dumps(value)}\n" for key, value in merged.items() if value is not None)
+
+
+def add_member(tar: tarfile.TarFile, name: str, data: bytes = b"", kind: bytes = tarfile.REGTYPE, link: str = "") -> None:
+    info = tarfile.TarInfo(name)
+    info.type = kind
+    info.mode = 0o644
+    info.linkname = link
+    info.size = len(data) if kind == tarfile.REGTYPE else 0
+    tar.addfile(info, io.BytesIO(data) if kind == tarfile.REGTYPE else None)
+
+
+def build_archive(path: Path, members: dict[str, bytes] | None = None, extra=()) -> None:
+    """A `.tar.xz` of members (names under the top directory) and extra (name, data, kind, link) as given."""
+    with tarfile.open(path, "w:xz") as tar:
+        for name, data in (GOOD if members is None else members).items():
+            add_member(tar, f"{TOP}/{name}", data)
+        for member in extra:
+            add_member(tar, *member)
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.archive = self.dir / "llvm.tar.xz"
+        build_archive(self.archive)
+        self.curl = testsupport.FakeCurl(self.dir, self.archive)
+        patcher = mock.patch.dict(os.environ, {**self.curl.environ(), "HOME": self.tmp.name}, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.dest = self.dir / "llvm"
+        self.dest.mkdir()
+        self.env_file = self.dir / "env"
+
+    def pin_file(self, **values) -> Path:
+        """A pin of the fixture archive as it is now; `values` override keys."""
+        body = self.archive.read_bytes()
+        pinned = {"sha256": hashlib.sha256(body).hexdigest(), "archive_bytes": len(body)}
+        path = self.dir / "pin.toml"
+        path.write_text(toml_text(**{**pinned, **values}), encoding="utf-8")
+        return path
+
+    def fetch(self, pin: Path | None = None, dest=None, env_file="default") -> tuple[int, str]:
+        out = io.StringIO()
+        env = self.env_file if env_file == "default" else env_file
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = llvm_pin.fetch(self.dest if dest is None else dest, pin or self.pin_file(), env)
+        return code, out.getvalue()
+
+    def extracted(self) -> list[str]:
+        return sorted(path.relative_to(self.dest).as_posix() for path in self.dest.rglob("*") if path.is_file())
+
+
+class PinTests(Fixture):
+    def test_pin_refuses_floating_or_malformed_values_before_downloading(self):
+        bad = {
+            "version": ["latest", "22.1.8-rc1", "22.1.8/../x", "22.1", "22.1.8\n", ""],
+            "target": [f"{TARGET}/x", "aarch64-pc-windows-msvc", "../x", f"{TARGET}\n"],
+            "sha256": [RELEASE_DIGEST.upper(), RELEASE_DIGEST[:63], "g" * 64, f"{RELEASE_DIGEST}\n"],
+        }
+        for key, values in bad.items():
+            for value in values:
+                with self.subTest(key=key, value=value):
+                    pin = self.pin_file(**{key: value})
+                    with self.assertRaises(llvm_pin.PinError):
+                        llvm_pin.read_pin(pin)
+                    self.assertEqual(self.fetch(pin)[0], 1)
+                    self.assertEqual(self.curl.downloads(), 0)
+                    self.assertFalse(self.env_file.exists())
+
+    def test_pin_refuses_missing_or_non_positive_caps(self):
+        for key in llvm_pin.SIZE_KEYS:
+            for value in (None, 0, -1, "862053924", True, 1.5):
+                with self.subTest(key=key, value=value):
+                    pin = self.pin_file(**{key: value})
+                    with self.assertRaises(llvm_pin.PinError):
+                        llvm_pin.read_pin(pin)
+                    self.assertEqual(self.fetch(pin)[0], 1)
+                    self.assertEqual(self.curl.downloads(), 0)
+
+    def test_the_recorded_pin_names_the_reviewed_release_and_a_constant_url(self):
+        pin = llvm_pin.read_pin(llvm_pin.PIN_PATH)
+        self.assertEqual((pin.version, pin.target, pin.sha256, pin.archive_bytes), (VERSION, TARGET, RELEASE_DIGEST, RELEASE_BYTES))
+        self.assertEqual(llvm_pin.url(pin), RELEASE_URL)
+
+
+class VersionTests(unittest.TestCase):
+    def test_check_version_accepts_only_the_pinned_version(self):
+        for reported in (f"clang version {VERSION}", f"clang version {VERSION} (https://github.com/llvm/llvm-project)"):
+            with self.subTest(reported=reported):
+                self.assertTrue(llvm_pin.check_version(reported, VERSION))
+        for reported in ("clang version 22.1.80", "clang version 22.1.8-rc1", "clang version 22.1.7", "clang version 23.1.7",
+                         "clang version 22.1.8x", "Apple clang version 22.1.8", f" clang version {VERSION}", ""):
+            with self.subTest(reported=reported):
+                self.assertFalse(llvm_pin.check_version(reported, VERSION))
+
+    def test_version_loads_only_an_absolute_libclang_path_from_the_environment(self):
+        with tempfile.TemporaryDirectory() as root:
+            pin = Path(root) / "pin.toml"
+            pin.write_text(toml_text(), encoding="utf-8")
+            bin_dir = Path(root) / "bin"
+            bin_dir.mkdir()
+            dll = bin_dir / "libclang.dll"
+            dll.write_bytes(DLL)
+            loaded: list[Path] = []
+
+            def load(path: Path) -> str:
+                loaded.append(path)
+                return f"clang version {VERSION} (fixture)"
+
+            for unusable in (None, "", "bin", str(Path(root) / "missing")):
+                with self.subTest(libclang_dir=unusable), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(llvm_pin.version(pin, unusable, load), 1)
+            self.assertEqual(loaded, [])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(llvm_pin.version(pin, str(bin_dir), load), 0)
+            self.assertEqual(loaded, [dll])
+            self.assertEqual(out.getvalue(), f"libclang {dll}: clang version {VERSION} (fixture)\n")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(llvm_pin.version(pin, str(bin_dir), lambda path: "clang version 22.1.7"), 1)
+
+
+class FetchTests(Fixture):
+    def test_mismatch_deletes_the_archive_and_exports_nothing(self):
+        code, output = self.fetch(self.pin_file(sha256="0" * 64))
+        self.assertEqual(code, 1)
+        self.assertIn("sha256", output)
+        self.assertEqual(list(self.dest.iterdir()), [])
+        self.assertFalse(self.env_file.exists())
+        self.assertEqual(self.curl.downloads(), 1)
+
+    def test_match_exports_libclang_path_and_uses_hardened_curl(self):
+        code, _ = self.fetch()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.env_file.read_text(), f"LIBCLANG_PATH={self.dest / 'bin'}\n")
+        argv = self.curl.argv()
+        for expected in ("--proto", "=https", "--tlsv1.2", "-fsSL", "--retry", "3", "--max-filesize", str(self.archive.stat().st_size), RELEASE_URL):
+            self.assertIn(expected, argv)
+        self.assertEqual(self.curl.downloads(), 1)
+
+    def test_download_cap_and_size_mismatch_fail_before_hashing(self):
+        with mock.patch.object(llvm_pin.skia_pin, "sha256_of") as digest:
+            code, output = self.fetch(self.pin_file(archive_bytes=self.archive.stat().st_size + 1))
+            self.assertEqual(code, 1)
+            self.assertIn(str(self.archive.stat().st_size), output)
+            digest.assert_not_called()
+        self.assertEqual(list(self.dest.iterdir()), [])
+        os.environ.update({"FAKE_CURL_FAIL": "1", "FAKE_CURL_EXIT": "63"})
+        self.assertEqual(self.fetch()[0], 1)
+        self.assertFalse(self.env_file.exists())
+
+    def test_extracts_only_libclang_and_its_headers(self):
+        self.assertEqual(self.fetch()[0], 0)
+        self.assertEqual(self.extracted(), ["bin/libclang.dll", "lib/clang/22/include/stddef.h", "lib/clang/22/include/sub/avx.h"])
+        self.assertEqual((self.dest / "bin/libclang.dll").read_bytes(), DLL)
+
+    def test_refuses_an_unsafe_or_foreign_member_and_writes_nothing_outside_dest(self):
+        include = f"{TOP}/lib/clang/22/include"
+        bad = {
+            "parent": (f"{TOP}/../x", b"x", tarfile.REGTYPE, ""),
+            "inside the allow-list": (f"{include}/../../../../x", b"x", tarfile.REGTYPE, ""),
+            "absolute": ("/x", b"x", tarfile.REGTYPE, ""),
+            "drive letter": ("C:\\x", b"x", tarfile.REGTYPE, ""),
+            "backslash": (f"{TOP}\\bin\\libclang.dll", b"x", tarfile.REGTYPE, ""),
+            "other top directory": ("other/bin/libclang.dll", b"x", tarfile.REGTYPE, ""),
+            "symlink": (f"{include}/link.h", b"", tarfile.SYMTYPE, "/etc/passwd"),
+            "hardlink": (f"{include}/hard.h", b"", tarfile.LNKTYPE, f"{TOP}/bin/clang.exe"),
+            "device": (f"{include}/dev.h", b"", tarfile.CHRTYPE, ""),
+            "fifo": (f"{TOP}/bin/libclang.dll", b"", tarfile.FIFOTYPE, ""),
+        }
+        for label, member in bad.items():
+            with self.subTest(label):
+                build_archive(self.archive, extra=[member])
+                code, _ = self.fetch(self.pin_file())
+                self.assertEqual(code, 1)
+                self.assertEqual(list(self.dest.iterdir()), [])
+                self.assertFalse(self.env_file.exists())
+                self.assertFalse((self.dir / "x").exists())
+
+    def test_refuses_a_member_named_twice(self):
+        build_archive(self.archive, extra=[(f"{TOP}/bin/libclang.dll", b"again", tarfile.REGTYPE, "")])
+        self.assertEqual(self.fetch(self.pin_file())[0], 1)
+        self.assertEqual(list(self.dest.iterdir()), [])
+
+    def test_missing_required_member_fails_names_it_and_leaves_dest_empty(self):
+        for missing in ("bin/libclang.dll", "lib/clang/22/include/stddef.h"):
+            with self.subTest(missing):
+                build_archive(self.archive, {name: data for name, data in GOOD.items() if name != missing})
+                code, output = self.fetch(self.pin_file())
+                self.assertEqual(code, 1)
+                self.assertIn(f"missing member {TOP}/{missing}", output)
+                self.assertEqual(list(self.dest.iterdir()), [])
+                self.assertFalse(self.env_file.exists())
+
+    def test_member_or_total_over_cap_fails_and_deletes_partial_output(self):
+        for label, caps, expected in (("member", {"member_max_bytes": len(DLL) - 1}, f"member {TOP}/bin/libclang.dll is {len(DLL)} bytes, cap {len(DLL) - 1}"),
+                                      ("total", {"extract_max_bytes": len(DLL) + 1}, "bytes, cap")):
+            with self.subTest(label):
+                code, output = self.fetch(self.pin_file(**caps))
+                self.assertEqual(code, 1)
+                self.assertIn(expected, output)
+                self.assertEqual(list(self.dest.iterdir()), [])
+                self.assertFalse(self.env_file.exists())
+
+    def test_overwrites_and_reports_a_previous_libclang_path(self):
+        os.environ["LIBCLANG_PATH"] = "C:\\image\\llvm\\bin"
+        code, output = self.fetch()
+        self.assertEqual(code, 0)
+        self.assertTrue(output.startswith("LIBCLANG_PATH was: C:\\image\\llvm\\bin\n"), output)
+        self.assertEqual(self.env_file.read_text(), f"LIBCLANG_PATH={self.dest / 'bin'}\n")
+        del os.environ["LIBCLANG_PATH"]
+        other = self.dir / "other"
+        other.mkdir()
+        code, output = self.fetch(dest=other, env_file=None)
+        self.assertEqual(code, 0)
+        self.assertTrue(output.startswith("LIBCLANG_PATH was: unset\n"), output)
+        self.assertIn(f"export LIBCLANG_PATH={other / 'bin'}", output)
+
+    def test_refuses_without_the_tarfile_data_filter(self):
+        with mock.patch.object(llvm_pin, "tarfile", types.SimpleNamespace()):
+            code, output = self.fetch()
+        self.assertEqual(code, 1)
+        self.assertIn("data filter", output)
+        self.assertEqual(self.curl.downloads(), 0)
+        self.assertFalse(self.env_file.exists())
+
+    def test_sc5_refuses_an_unsafe_or_non_empty_dest_and_leaves_the_env_file_alone(self):
+        stale = self.dir / "stale"
+        (stale / "kept").mkdir(parents=True)
+        for label, dest in (("relative", Path("relative")), ("newline", self.dir / "a\nb"), ("heredoc", self.dir / "a<<b"),
+                            ("non-empty", stale)):
+            with self.subTest(label):
+                self.assertEqual(self.fetch(dest=dest)[0], 1)
+                self.assertEqual(self.curl.downloads(), 0)
+                self.assertFalse(self.env_file.exists())
+        self.assertTrue((stale / "kept").is_dir())
+
+
+if __name__ == "__main__":
+    unittest.main()
