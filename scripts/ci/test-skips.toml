@@ -5,13 +5,6 @@
 # (keepset.py check, rule (l)).
 
 [[skip]]
-package = "spark-ui-controls"
-test = "property_defaults_tests::property_defaults_match_the_snapshot"
-os = ["windows"]
-kind = "test"
-reason = "the default of TextBox.NewLine is the newline of the platform, CRLF on Windows; the snapshot records LF"
-
-[[skip]]
 package = "spark-ui-vello"
 test = "unit_tests::media::font_manager_tests::should_get_regular_font_after_matching_italic_font"
 os = ["windows"]
