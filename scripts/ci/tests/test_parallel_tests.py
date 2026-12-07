@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -86,6 +87,16 @@ class PartsTests(unittest.TestCase):
     def test_a_binary_whose_names_fit_is_split_into_the_jobs_it_always_was(self):
         names = [f"t{number}" for number in range(800)]
         self.assertEqual(len(self.split(names)), 4)
+
+
+class EnvironmentTests(unittest.TestCase):
+    def test_a_test_binary_finds_its_libraries_through_the_path_on_windows(self):
+        binary = {"executable": os.path.join("target", "deps", "x"), "manifest": "m/Cargo.toml",
+                  "package": "path+file:///r#a@1.0.0"}
+        with mock.patch.object(parallel_tests, "LIBRARIES", ["lib1", "lib2"]), \
+                mock.patch.dict(os.environ, {"PATH": "old"}):
+            _, environment = parallel_tests.package_environment(binary)
+        self.assertEqual(environment["PATH"].split(os.pathsep), [os.path.join("target", "deps"), "lib1", "lib2", "old"])
 
 
 if __name__ == "__main__":
