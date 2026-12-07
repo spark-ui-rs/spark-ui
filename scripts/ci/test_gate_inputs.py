@@ -19,6 +19,7 @@ GATE_DIRECTORIES = ("scripts/ci/", "scripts/licence_public/", ".github/")
 GATE_EXTENSIONS = (".tsv", ".toml", ".txt")
 TEST_DATA_DIRECTORIES = frozenset({"tests", "fixtures"})
 PINNED = "eol=lf"
+VERBATIM = "-text"
 BYTE_COMPARED_EXTENSIONS = (".xaml", ".xamlmeta", ".ts", ".html", ".js")
 EOL_ENTRY = re.compile(r"i/(?P<index>\S*)\s+w/(?P<work>\S*)\s+attr/(?P<attrs>[^\t]*?)\s*\t(?P<path>.+)")
 NO_INPUT = "no gate input found: the selection is broken"
@@ -73,10 +74,20 @@ class GateInputs(unittest.TestCase):
         self.assertIn("scripts/ci/clippy-baseline.tsv", paths)
 
     def test_the_sources_that_tests_compare_byte_for_byte_are_pinned_to_lf(self):
-        """The compiled XAML and the designer web page are checked against digests of their sources (Windows leg)."""
+        """The compiled XAML and the designer web page are checked against digests of their sources (Windows leg).
+
+        Every tracked file of those kinds is pinned, wherever it lies. The one exemption is a file marked `-text`:
+        git converts no line ends of it, so the bytes of its checkout are the committed bytes on every host (the
+        verbatim copies of other projects under components/*/reference/). A path filter is no exemption.
+        """
         with tempfile.TemporaryDirectory() as home:
-            unpinned = [entry.path for entry in tracked(ROOT, Path(home))
-                        if entry.path.startswith("src/") and entry.path.endswith(BYTE_COMPARED_EXTENSIONS) and PINNED not in entry.attributes.split()]
+            unpinned = [
+                entry.path
+                for entry in tracked(ROOT, Path(home))
+                if entry.path.endswith(BYTE_COMPARED_EXTENSIONS)
+                and PINNED not in entry.attributes.split()
+                and VERBATIM not in entry.attributes.split()
+            ]
         self.assertEqual([], unpinned)
 
 
