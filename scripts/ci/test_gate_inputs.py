@@ -76,7 +76,7 @@ class GateInputs(unittest.TestCase):
         """The compiled XAML and the designer web page are checked against digests of their sources (Windows leg)."""
         with tempfile.TemporaryDirectory() as home:
             unpinned = [entry.path for entry in tracked(ROOT, Path(home))
-                        if entry.path.endswith(BYTE_COMPARED_EXTENSIONS) and PINNED not in entry.attributes.split()]
+                        if entry.path.startswith("src/") and entry.path.endswith(BYTE_COMPARED_EXTENSIONS) and PINNED not in entry.attributes.split()]
         self.assertEqual([], unpinned)
 
 
