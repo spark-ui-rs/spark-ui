@@ -578,6 +578,14 @@ class RunCargo(GateCase):
         self.assertEqual((code, out), (2, ""))
         self.assertIn("clippy_gate: ", err)
 
+    def test_a_messages_file_that_cannot_be_opened_is_not_reported_as_a_cargo_that_cannot_run(self):
+        """SC3: the message names the file."""
+        missing = self.directory / "no-such-directory" / "run.json"
+        code, out, err, _ = self.run_cargo(self.stand_in("pass\n"), extra=["--messages-out", str(missing)])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn(f"clippy_gate: cannot open {str(missing)!r} for cargo's messages", err)
+        self.assertNotIn("cannot run", err)
+
     @unittest.skipIf(os.name == "nt", "a signal exit status is a POSIX notion")
     def test_cargo_killed_by_a_signal_fails_closed(self):
         """SC6."""
