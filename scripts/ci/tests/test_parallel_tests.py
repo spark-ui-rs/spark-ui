@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import parallel_tests
 
@@ -67,6 +69,47 @@ class SkipTests(unittest.TestCase):
     def test_package_name_of_a_package_id(self):
         self.assertEqual(parallel_tests.package_name("path+file:///r/src/Text#spark-ui-text@0.6.0"), "spark-ui-text")
         self.assertEqual(parallel_tests.package_name("path+file:///r/src/Text#0.6.0"), "Text")
+
+
+class PartsTests(unittest.TestCase):
+    def split(self, names, jobs=4, split=150):
+        binary = {"label": "b", "executable": "b.exe"}
+        with mock.patch.object(parallel_tests, "list_tests", return_value=names):
+            return parallel_tests.parts(binary, [], jobs, split)
+
+    def test_every_part_fits_the_command_line_of_windows(self):
+        names = [f"module::submodule::{'a' * 180}_{number}" for number in range(800)]
+        runs = self.split(names)
+        for _, arguments in runs:
+            self.assertLess(sum(len(argument) + 1 for argument in arguments), 30000)
+        self.assertEqual(sorted(name for _, arguments in runs for name in arguments[1:]), sorted(names))
+
+    def test_a_binary_whose_names_fit_is_split_into_the_jobs_it_always_was(self):
+        names = [f"t{number}" for number in range(800)]
+        self.assertEqual(len(self.split(names)), 4)
+
+
+class EnvironmentTests(unittest.TestCase):
+    def test_a_test_binary_finds_its_libraries_through_the_path_on_windows(self):
+        binary = {"executable": str(Path("target", "deps", "x")), "manifest": "m/Cargo.toml",
+                  "package": "path+file:///r#a@1.0.0"}
+        with mock.patch.object(parallel_tests, "LIBRARIES", ["lib1", "lib2"]), \
+                mock.patch.object(parallel_tests.sys, "platform", "win32"), \
+                mock.patch.dict(os.environ, {"PATH": "old"}):
+            _, environment = parallel_tests.package_environment(binary)
+        self.assertEqual(environment["PATH"].split(os.pathsep), [str(Path("target", "deps")), "lib1", "lib2", "old"])
+
+    def test_the_path_is_left_alone_off_windows(self):
+        binary = {"executable": str(Path("target", "deps", "x")), "manifest": "m/Cargo.toml",
+                  "package": "path+file:///r#a@1.0.0"}
+        for platform in ("linux", "darwin"):
+            with self.subTest(platform=platform), \
+                    mock.patch.object(parallel_tests, "LIBRARIES", ["lib1"]), \
+                    mock.patch.object(parallel_tests.sys, "platform", platform), \
+                    mock.patch.dict(os.environ, {"PATH": "old"}):
+                _, environment = parallel_tests.package_environment(binary)
+            self.assertEqual(environment["PATH"], "old")
+            self.assertEqual(environment["LD_LIBRARY_PATH"].split(os.pathsep), [str(Path("target", "deps")), "lib1"])
 
 
 if __name__ == "__main__":

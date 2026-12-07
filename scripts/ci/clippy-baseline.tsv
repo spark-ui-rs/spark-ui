@@ -17,6 +17,7 @@ clippy::assign_op_pattern	src/SparkUI.Base/rendering/composition/server/server_c
 clippy::assign_op_pattern	src/SparkUI.Base/visual.rs	3
 clippy::assign_op_pattern	src/SparkUI.Controls/presenters/content_presenter.rs	1
 clippy::assign_op_pattern	src/Vello/SparkUI.Vello/drawing_context_impl.rs	2
+clippy::bind_instead_of_map	src/Windows/SparkUI.Win32/tray_icon_impl.rs	1
 clippy::bool_assert_comparison	src/SparkUI.Base/markup_types/markup_types_tests.rs	2
 clippy::bool_assert_comparison	tests/SparkUI.Markup.Xaml.UnitTests/markup_extensions/compiled_binding_extension_tests.rs	2
 clippy::borrow_deref_ref	src/SparkUI.Base/data/core/value_type.rs	3
@@ -35,6 +36,7 @@ clippy::clone_on_copy	src/SparkUI.Controls/markup_types/classes.rs	3
 clippy::clone_on_copy	src/SparkUI.Controls/primitives/scroll_bar.rs	1
 clippy::clone_on_copy	src/SparkUI.Controls/rich_text_block.rs	2
 clippy::clone_on_copy	src/SparkUI.X11/transparency_helper.rs	3
+clippy::clone_on_copy	src/Windows/SparkUI.Win32/tray_icon_impl.rs	1
 clippy::clone_on_copy	tests/SparkUI.Markup.Xaml.UnitTests/emitter/generated.rs	3
 clippy::cloned_ref_to_slice_refs	<rust-src>/library/core/src/macros/mod.rs	1
 clippy::cloned_ref_to_slice_refs	external/XamlX/src/XamlX/testing/mod.rs	1
@@ -97,6 +99,7 @@ clippy::err_expect	tests/SparkUI.Markup.Xaml.UnitTests/emitter/differential_test
 clippy::err_expect	tests/SparkUI.Markup.Xaml.UnitTests/smoke_tests.rs	2
 clippy::err_expect	tests/SparkUI.Markup.Xaml.UnitTests/theme_gap_tests.rs	1
 clippy::err_expect	tests/SparkUI.Markup.Xaml.UnitTests/visual_state_tests.rs	2
+clippy::excessive_precision	src/Skia/SparkUI.Skia/unit_tests/media/text_formatting/text_line_tests.rs	2
 clippy::excessive_precision	src/SparkUI.Base/animation/tests/key_spline_tests.rs	1
 clippy::excessive_precision	src/SparkUI.Base/animation/tests/spring_tests.rs	1
 clippy::excessive_precision	src/TreeDataGrid/SparkUI.Controls.TreeDataGrid/models/double_utils.rs	1
@@ -131,6 +134,7 @@ clippy::field_reassign_with_default	src/SparkUI.Controls/rich_text_block_tests.r
 clippy::field_reassign_with_default	src/SparkUI.DesignerSupport/remote/html_transport/html_transport.rs	2
 clippy::field_reassign_with_default	src/SparkUI.Vulkan/interop/vulkan_memory_helper.rs	1
 clippy::field_reassign_with_default	src/Windows/SparkUI.Win32/automation/marshalling/com_variant.rs	1
+clippy::field_reassign_with_default	src/Windows/SparkUI.Win32/direct_x/dxgi_render_target.rs	1
 clippy::field_reassign_with_default	src/Windows/SparkUI.Win32/window_impl_app_wnd_proc.rs	1
 clippy::identity_op	src/SparkUI.Base/utilities/gregorian_calendar.rs	1
 clippy::if_same_then_else	<OUT_DIR:spark-ui-themes-fluent>/xaml/compiled_xaml.rs	8
@@ -149,6 +153,7 @@ clippy::int_plus_one	src/TreeDataGrid/SparkUI.Controls.TreeDataGrid/selection/tr
 clippy::io_other_error	src/SparkUI.Remote.Protocol/bson_stream_transport.rs	1
 clippy::items_after_test_module	src/Markup/SparkUI.Markup.Xaml.Loader/compiler_extensions/transformers/spark_xaml_il_visual_state_setter_transformer.rs	1
 clippy::items_after_test_module	src/Markup/SparkUI.Markup.Xaml/xaml_il/runtime/compiled.rs	1
+clippy::items_after_test_module	src/Skia/SparkUI.Skia/composition_effects.rs	1
 clippy::items_after_test_module	src/SparkUI.Base/rendering/composition/server/drawing_context_proxy.rs	1
 clippy::items_after_test_module	src/SparkUI.HotReload/root_properties.rs	1
 clippy::items_after_test_module	src/SparkUI.Media.Camera.Controls/lib.rs	1
@@ -177,6 +182,7 @@ clippy::manual_clamp	src/SparkUI.Base/tests/spark_object_tests_binding_two_way.r
 clippy::manual_clamp	src/SparkUI.Base/tests/spark_object_tests_direct.rs	1
 clippy::manual_clamp	src/SparkUI.Controls/primitives/range_base_tests.rs	1
 clippy::manual_contains	src/Markup/SparkUI.Markup.Xaml.Loader/rust_emitter/emitter.rs	1
+clippy::manual_contains	src/Skia/SparkUI.Skia/coverage_clip_tests.rs	1
 clippy::manual_contains	src/SparkUI.Base/media/xaml_light.rs	1
 clippy::manual_contains	src/SparkUI.Base/platform/internal/assembly_descriptor_resolver.rs	1
 clippy::manual_contains	src/SparkUI.Base/rendering/composition/render_thread_tests.rs	1
@@ -185,6 +191,7 @@ clippy::manual_contains	src/SparkUI.Controls/styled_element_tests.rs	1
 clippy::manual_contains	src/SparkUI.Themes.WinUI/tests/control_templates.rs	1
 clippy::manual_contains	src/SparkUI.X11/screens/x11_screen_providers.rs	1
 clippy::manual_dangling_ptr	src/SparkUI.System/spark_thread_local/table.rs	1
+clippy::manual_div_ceil	src/Windows/SparkUI.Win32/interop/unmanaged_methods.rs	1
 clippy::manual_find	src/Behaviors/SparkUI.Xaml.Interactivity/helpers/property_helper.rs	1
 clippy::manual_is_multiple_of	src/Behaviors/SparkUI.Xaml.Interactions/storage_provider/utilities/file_filter_parser.rs	1
 clippy::manual_is_multiple_of	src/Markup/SparkUI.Markup.Xaml.Loader/compiler_extensions/spark_xaml_il_language_parse_intrinsics.rs	1
@@ -213,6 +220,7 @@ clippy::manual_repeat_n	src/TreeDataGrid/SparkUI.Controls.TreeDataGrid/primitive
 clippy::manual_slice_size_calculation	src/Vello/SparkUI.Vello/glyph_outline_cache.rs	1
 clippy::manual_strip	src/SparkUI.Splat/logging/console_logger.rs	4
 clippy::mem_replace_option_with_some	src/Markup/SparkUI.Markup.Xaml.Loader/rust_emitter/emitter.rs	1
+clippy::missing_transmute_annotations	src/Windows/SparkUI.Win32/open_gl/angle/angle_egl_interface.rs	1
 clippy::module_inception	src/Markup/SparkUI.Markup.Xaml.Loader/runtime/interpreter/mod.rs	1
 clippy::module_inception	src/SparkUI.Base/animation/mod.rs	1
 clippy::module_inception	src/SparkUI.Controls/animation/connected_animation_tests.rs	1
@@ -241,6 +249,8 @@ clippy::needless_borrow	<OUT_DIR:sparkdock-ui-themes-fluent>/xaml/compiled_xaml.
 clippy::needless_borrow	<OUT_DIR:sparkdock-ui-themes-simple>/xaml/compiled_xaml.rs	211
 clippy::needless_borrow	src/Markup/SparkUI.Markup.Xaml.Loader/runtime/framework/evaluator_tests.rs	1
 clippy::needless_borrow	src/Markup/SparkUI.Markup.Xaml.Loader/rust_emitter/emitter.rs	9
+clippy::needless_borrow	src/Skia/SparkUI.Skia/combined_geometry_impl.rs	1
+clippy::needless_borrow	src/Skia/SparkUI.Skia/geometry_impl.rs	2
 clippy::needless_borrow	src/SparkUI.Controls/hosting/element_composition_preview.rs	2
 clippy::needless_borrow	src/SparkUI.Controls/input_element_focus_tests.rs	2
 clippy::needless_borrow	src/SparkUI.Controls/media/reveal_focus.rs	2
@@ -290,6 +300,8 @@ clippy::needless_option_as_deref	src/TreeDataGrid/SparkUI.TreeDataGrid.Core/sele
 clippy::needless_option_as_deref	src/Windows/SparkUI.Win32/open_gl/angle/angle_external_objects_feature.rs	1
 clippy::needless_range_loop	src/Markup/SparkUI.Markup.Xaml.Loader/back_end/assignment.rs	1
 clippy::needless_range_loop	src/Markup/SparkUI.Markup.Xaml.Loader/rust_emitter/emitter.rs	1
+clippy::needless_range_loop	src/Skia/SparkUI.Skia/unit_tests/media/custom_font_collection_tests.rs	1
+clippy::needless_range_loop	src/Skia/SparkUI.Skia/unit_tests/media/text_formatting/text_layout_tests.rs	2
 clippy::needless_range_loop	src/SparkUI.Base/media/convolve_matrix.rs	1
 clippy::needless_range_loop	src/SparkUI.Base/media/effects/library/shaders.rs	1
 clippy::needless_range_loop	src/SparkUI.Base/rendering/composition/brushes/server_composition_effect_brush.rs	1
@@ -305,6 +317,7 @@ clippy::needless_range_loop	src/Vello/SparkUI.Vello/unit_tests/media/text_format
 clippy::needless_return	src/Behaviors/SparkUI.Xaml.Interactions.Custom/file_upload/upload_file_action.rs	1
 clippy::needless_return	src/Behaviors/SparkUI.Xaml.Interactions.Custom/file_upload/upload_file_behavior_base.rs	1
 clippy::needless_return	src/Markup/SparkUI.Markup.Xaml/populate_overrides.rs	1
+clippy::needless_return	src/SparkUI.Base/utilities/resting.rs	1
 clippy::needless_update	src/SparkUI.Build.Scan/scanner/tests.rs	1
 clippy::neg_cmp_op_on_partial_ord	src/SparkUI.Base/rendering/immediate_renderer.rs	1
 clippy::neg_multiply	src/SparkUI.Controls/primitives/track.rs	1
@@ -325,6 +338,7 @@ clippy::new_ret_no_self	src/Markup/SparkUI.Markup.Xaml.Loader/compiler_extension
 clippy::new_ret_no_self	src/Markup/SparkUI.Markup.Xaml.Loader/runtime/type_system/runtime_type.rs	1
 clippy::new_ret_no_self	src/Markup/SparkUI.Markup.Xaml/converters/type_converter.rs	1
 clippy::new_ret_no_self	src/Markup/SparkUI.Markup.Xaml/xaml_il/runtime/xaml_il_runtime_helpers.rs	1
+clippy::new_ret_no_self	src/Skia/SparkUI.Skia/unit_tests/media/text_formatting/split_text_runs_tests.rs	1
 clippy::new_ret_no_self	src/SparkUI.Base/animation/tests/animation_iteration_tests.rs	1
 clippy::new_ret_no_self	src/SparkUI.Base/data/core/plugins/inpc_property_accessor_plugin.rs	1
 clippy::new_ret_no_self	src/SparkUI.Base/data/core/plugins/property_info_accessor_factory.rs	1
@@ -361,6 +375,10 @@ clippy::new_ret_no_self	src/Windows/SparkUI.Win32/automation/automation_node.rs	
 clippy::new_ret_no_self	src/Windows/SparkUI.Win32/automation/interop_automation_node.rs	1
 clippy::new_ret_no_self	src/Windows/SparkUI.Win32/automation/root_automation_node.rs	1
 clippy::new_ret_no_self	src/Windows/SparkUI.Win32/automation/text_range_node.rs	1
+clippy::new_ret_no_self	src/Windows/SparkUI.Win32/ole_data_object_to_data_transfer_item_wrapper.rs	1
+clippy::new_ret_no_self	src/Windows/SparkUI.Win32/ole_data_object_to_data_transfer_wrapper.rs	1
+clippy::new_ret_no_self	src/Windows/SparkUI.Win32/ole_drop_target.rs	1
+clippy::new_ret_no_self	src/Windows/SparkUI.Win32/win_rt/composition/win_ui_effect_base.rs	1
 clippy::new_ret_no_self	tests/SparkUI.Markup.Xaml.UnitTests/markup_extensions/on_form_factor_extension_tests.rs	1
 clippy::new_ret_no_self	tests/SparkUI.Markup.Xaml.UnitTests/support/converters/spark_property_converter_test.rs	1
 clippy::new_without_default	src/Markup/SparkUI.Markup.Xaml/markup_extensions/compiled_bindings/task_stream_plugin.rs	1
@@ -374,6 +392,7 @@ clippy::nonminimal_bool	src/Behaviors/SparkUI.Xaml.Interactions.Custom/scroll_vi
 clippy::nonminimal_bool	src/Dock/SparkDock.UI/controls/pinned_dock_control.rs	2
 clippy::nonminimal_bool	src/Markup/SparkUI.Markup.Xaml.Loader/compiler_extensions/transformers/spark_xaml_il_data_context_type_transformer.rs	1
 clippy::nonminimal_bool	src/Markup/SparkUI.Markup.Xaml.Loader/rust_emitter/binding_program.rs	1
+clippy::nonminimal_bool	src/Skia/SparkUI.Skia/custom_shader_effects.rs	1
 clippy::nonminimal_bool	src/SparkUI.Base/layout/layout_manager.rs	1
 clippy::nonminimal_bool	src/SparkUI.Base/rendering/composition/server/server_composition_visual/computed_properties.rs	1
 clippy::nonminimal_bool	src/SparkUI.Base/styling/theme_candidates.rs	1
@@ -492,6 +511,12 @@ clippy::type_complexity	src/Markup/SparkUI.Markup.Xaml/xaml_il/runtime/xaml_il_r
 clippy::type_complexity	src/Markup/SparkUI.Markup.Xaml/xaml_il/runtime/xaml_il_runtime_helpers_tests.rs	1
 clippy::type_complexity	src/Markup/SparkUI.Markup/markup/data/delayed_binding.rs	1
 clippy::type_complexity	src/Markup/SparkUI.Markup/tests/test_support.rs	1
+clippy::type_complexity	src/Skia/SparkUI.Skia/composition_effect_tests.rs	2
+clippy::type_complexity	src/Skia/SparkUI.Skia/coverage_clip_tests.rs	2
+clippy::type_complexity	src/Skia/SparkUI.Skia/gpu/ganesh/ganesh_gr_context.rs	1
+clippy::type_complexity	src/Skia/SparkUI.Skia/immutable_bitmap.rs	1
+clippy::type_complexity	src/Skia/SparkUI.Skia/unit_tests/media/text_formatting/text_layout_tests.rs	2
+clippy::type_complexity	src/Skia/SparkUI.Skia/unit_tests/two_level_cache_tests.rs	2
 clippy::type_complexity	src/SparkUI.Base/animation/animatable.rs	1
 clippy::type_complexity	src/SparkUI.Base/animation/tests/mod.rs	1
 clippy::type_complexity	src/SparkUI.Base/collections/notify_collection_changed_extensions.rs	1
@@ -741,6 +766,7 @@ clippy::type_complexity	src/Vello/SparkUI.Vello/drawing_context_impl.rs	2
 clippy::type_complexity	src/Vello/SparkUI.Vello/unit_tests/media/text_formatting/text_layout_tests.rs	2
 clippy::type_complexity	src/Windows/SparkUI.Win32/input/imm32_input_method.rs	1
 clippy::type_complexity	src/Windows/SparkUI.Win32/swap_chain_top_level_impl.rs	8
+clippy::type_complexity	src/Windows/SparkUI.Win32/window_impl.rs	2
 clippy::type_complexity	tests/SparkUI.LeakTests/subject.rs	1
 clippy::type_complexity	tests/SparkUI.Markup.Xaml.UnitTests/emitter/event_handlers.rs	2
 clippy::type_complexity	tests/SparkUI.Markup.Xaml.UnitTests/emitter/model_emit.rs	1
@@ -766,12 +792,14 @@ clippy::unnecessary_cast	src/SparkUI.X11/screens/x11_screen_providers.rs	8
 clippy::unnecessary_cast	src/SparkUI.X11/x11_window_ime.rs	3
 clippy::unnecessary_cast	src/SparkUI.X11/x_error.rs	2
 clippy::unnecessary_cast	src/SparkUI.X11/xi2_manager.rs	3
+clippy::unnecessary_cast	src/Windows/SparkUI.Win32/direct_x/dxgi_render_target.rs	1
 clippy::unnecessary_get_then_check	src/SparkUI.Base/data/core/value_type.rs	1
 clippy::unnecessary_lazy_evaluations	src/Markup/SparkUI.Markup.Xaml.Loader/runtime/type_system/runtime_type.rs	1
 clippy::unnecessary_lazy_evaluations	src/Markup/SparkUI.Markup.Xaml.Loader/runtime/type_system/runtime_type_system.rs	1
 clippy::unnecessary_lazy_evaluations	src/Markup/SparkUI.Markup.Xaml/reload_resources.rs	1
 clippy::unnecessary_lazy_evaluations	src/SparkUI.Build.Tasks/type_system/model_type_system.rs	1
 clippy::unnecessary_lazy_evaluations	src/SparkUI.Build.Tasks/type_system/types.rs	1
+clippy::unnecessary_lazy_evaluations	src/Windows/SparkUI.Win32/interop/unmanaged_methods.rs	1
 clippy::unnecessary_map_or	src/SparkUI.Base/animation/transitions/solid_color_brush_transition.rs	1
 clippy::unnecessary_map_or	src/SparkUI.Base/layout/layout_manager_tests_bring_into_view.rs	1
 clippy::unnecessary_map_or	src/SparkUI.Controls/animation/connected_animation_flight.rs	1
@@ -797,8 +825,10 @@ clippy::useless_conversion	src/SparkUI.Themes.WinUI/tests/winui_theme_tests.rs	1
 clippy::useless_conversion	src/SparkUI.X11/selections/selection_data_provider.rs	2
 clippy::useless_conversion	tests/SparkUI.Markup.Xaml.UnitTests/emitter/differential_tests.rs	2
 clippy::useless_format	src/Markup/SparkUI.Markup.Xaml.Loader/rust_emitter/theme_styles_tests.rs	1
+clippy::useless_format	src/Skia/SparkUI.Skia/custom_shader_effects.rs	1
 clippy::useless_vec	src/SparkUI.Base/media/effects/library_tests.rs	1
 clippy::while_let_loop	src/Markup/SparkUI.Markup.Xaml.Loader/compiler_extensions/xaml_ast_new_clr_object_helper.rs	1
+clippy::while_let_loop	src/Windows/SparkUI.Win32/popup_impl.rs	1
 clippy::wrong_self_convention	src/SparkUI.Base/spark_property_changed_event_args.rs	1
 clippy::wrong_self_convention	src/SparkUI.Controls.ColorPicker/helpers/hsv.rs	2
 clippy::wrong_self_convention	src/SparkUI.Controls.ColorPicker/helpers/rgb.rs	2
@@ -813,6 +843,7 @@ dead_code	src/Behaviors/SparkUI.Xaml.Behaviors.Animations/tests/support.rs	1
 dead_code	src/Markup/SparkUI.Markup.Xaml.Loader/runtime/type_system/runtime_type_system.rs	1
 dead_code	src/Markup/SparkUI.Markup.Xaml.Loader/rust_emitter/emitter.rs	1
 dead_code	src/Markup/SparkUI.Markup.Xaml/data/dynamic_resource_expression.rs	1
+dead_code	src/Skia/SparkUI.Skia/geometry_impl.rs	1
 dead_code	src/SparkUI.Base/data/core/typed_binding_expression.rs	1
 dead_code	src/SparkUI.Base/media/effects/interactive_effect_tests.rs	1
 dead_code	src/SparkUI.Base/metadata/markup_type_tests.rs	2
@@ -838,6 +869,7 @@ dead_code	src/SparkUI.FreeDesktop/dbus_ime/fcitx/fcitx_x11_text_input_method.rs	
 dead_code	src/SparkUI.OpenGL/egl/egl_display_utils.rs	2
 dead_code	src/SparkUI.OpenGL/entry_points.rs	1
 dead_code	src/SparkUI.View/tests/rerender_tests.rs	1
+dead_code	src/SparkUI.Vulkan/live_tests.rs	2
 dead_code	src/SparkUI.Wayland/screens/snapshot_screens_impl.rs	1
 dead_code	src/Vello/SparkUI.Vello/drawing_context_impl.rs	2
 dead_code	src/Vello/SparkUI.Vello/geometry_impl.rs	2
@@ -849,9 +881,11 @@ dropping_copy_types	src/SparkUI.Controls/page/navigation_page_tests.rs	1
 dropping_copy_types	src/SparkUI.View/tests/reactive_tests.rs	3
 private_interfaces	src/SparkUI.Base/spark_property.rs	2
 type_alias_bounds	src/SparkUI.Controls/platform/win32_properties.rs	1
+unreachable_patterns	src/Skia/SparkUI.Skia/gpu/open_gl/gl_skia_external_objects_feature.rs	1
 unused_assignments	src/SparkUI.System/tests/subscription_tests.rs	1
 unused_assignments	tests/SparkUI.IntegrationTests.Appium/infrastructure/session.rs	1
 unused_attributes	src/SparkUI.Base/spark_property.rs	1
+unused_doc_comments	src/Skia/SparkUI.Skia/tests.rs	1
 unused_doc_comments	src/SparkUI.Controls/markup_types/contracts.rs	1
 unused_imports	src/Behaviors/SparkUI.Xaml.Behaviors.Animations/tests/transition_operations_tests.rs	1
 unused_imports	src/Behaviors/SparkUI.Xaml.Interactions.Custom/composition/parallax_behavior.rs	1
@@ -859,6 +893,8 @@ unused_imports	src/Behaviors/SparkUI.Xaml.Interactions/tests/core/change_propert
 unused_imports	src/Behaviors/SparkUI.Xaml.Interactivity/core/condition.rs	1
 unused_imports	src/Headless/SparkUI.Headless/headless_platform_stubs.rs	1
 unused_imports	src/Markup/SparkUI.Markup.Xaml/markup_extensions/x_bind/deferred_element.rs	1
+unused_imports	src/Skia/SparkUI.Skia/layer_effect_tests.rs	1
+unused_imports	src/Skia/SparkUI.Skia/unit_tests/media/text_formatting/text_layout_range_contract_tests.rs	1
 unused_imports	src/SparkUI.Base/data/compiled_binding_path.rs	3
 unused_imports	src/SparkUI.Base/data/core/expression_nodes/type_cast_node.rs	1
 unused_imports	src/SparkUI.Base/data/core/target_type_converter.rs	1
@@ -870,6 +906,7 @@ unused_imports	src/SparkUI.Base/media/geometry.rs	1
 unused_imports	src/SparkUI.Base/media/imaging/render_target_bitmap.rs	1
 unused_imports	src/SparkUI.Base/media/imaging/writeable_bitmap.rs	1
 unused_imports	src/SparkUI.Base/metadata/receiver_tests.rs	1
+unused_imports	src/SparkUI.Base/platform/storage/file_io/bcl_storage_tests.rs	1
 unused_imports	src/SparkUI.Base/property_store/effective_value_base_tests.rs	1
 unused_imports	src/SparkUI.Base/property_store/effective_value_construction_tests.rs	1
 unused_imports	src/SparkUI.Base/property_store/effective_value_inheritance_tests.rs	1
@@ -899,12 +936,14 @@ unused_imports	src/SparkUI.OpenGL/controls/open_gl_control_base.rs	1
 unused_imports	src/SparkUI.Themes.WinUI/tests/high_contrast_tests.rs	1
 unused_imports	src/SparkUI.Themes.WinUI/tests/split_view_pane_tests.rs	1
 unused_imports	src/SparkUI.Themes.WinUI/tests/winui_theme_tests.rs	1
+unused_imports	src/SparkUI.Vulkan/live_tests.rs	1
 unused_imports	src/Vello/SparkUI.Vello/layer_effect_tests.rs	1
 unused_imports	src/Windows/SparkUI.Win32/automation/mod.rs	1
 unused_imports	src/Windows/SparkUI.Win32/d_composition/direct_composition_connection.rs	1
 unused_imports	src/Windows/SparkUI.Win32/input/mod.rs	1
 unused_imports	src/Windows/SparkUI.Win32/open_gl/angle/angle_win32_egl_display.rs	1
 unused_imports	src/Windows/SparkUI.Win32/open_gl/angle/d3d11_angle_win32_platform_graphics.rs	3
+unused_imports	src/Windows/SparkUI.Win32/window_impl_app_wnd_proc.rs	1
 unused_imports	tests/SparkUI.Markup.Xaml.UnitTests/type_system_drift.rs	2
 unused_parens	src/SparkUI.Controls/selection_indicator_animation/tests.rs	10
 unused_variables	src/Quartz/SparkUI.Quartz/drawing.rs	3

@@ -821,6 +821,7 @@ fn register_types_lists_every_type_declared_in_the_sources() {
             }
             if !name.ends_with(".rs")
                 || name.ends_with("_tests.rs")
+                || name.contains("_tests_")
                 || name.contains("test_support")
             {
                 continue;

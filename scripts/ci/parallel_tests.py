@@ -12,8 +12,8 @@ ends with 1 when a binary failed, like `cargo test --no-fail-fast`.
 
 A binary with many tests is split: its tests are listed (`--list`) and run in up to `--jobs` parts
 of at least `--split` tests each (`--exact` with the names of the part, dealt out in turn so that a
-slow module is spread over the parts), each part a process of its own. The catalog alone (about a
-thousand tests) took longer than all the other binaries together.
+slow module is spread over the parts, and more parts when the names would not fit one command line), each part a
+process of its own. The catalog alone (about a thousand tests) took longer than all the other binaries together.
 
     scripts/ci/parallel_tests.py [--jobs N] [-- <arguments of the test binaries>] <cargo test arguments>
 
@@ -36,6 +36,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 SKIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test-skips.toml")
 OS_NAMES = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}
+ARGUMENT_BUDGET = 20000  # characters of the test names of one process: Windows ends a command line at 32767
 
 
 def load_skips(path, os_name, kind):
@@ -115,7 +116,8 @@ def package_environment(binary):
         LIBRARIES = library_directories()
     environment = dict(os.environ)
     directories = [os.path.dirname(binary["executable"]), *LIBRARIES]
-    for variable in ("LD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"):
+    # Windows looks for the DLLs of a binary through PATH; the other systems have their own variables.
+    for variable in ("LD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH", *(["PATH"] if sys.platform == "win32" else [])):
         environment[variable] = os.pathsep.join(
             directories + ([environment[variable]] if environment.get(variable) else []))
     directory = os.path.dirname(binary["manifest"])
@@ -141,6 +143,7 @@ def parts(binary, test_args, jobs, split):
     count = min(jobs, len(names) // split) if names else 0
     if count < 2:
         return [(binary["label"], test_args)]
+    count = max(count, -(-sum(len(name) + 1 for name in names) // ARGUMENT_BUDGET))
     return [(f"{binary['label']} [{index + 1}/{count}]", ["--exact", *names[index::count], *test_args])
             for index in range(count)]
 

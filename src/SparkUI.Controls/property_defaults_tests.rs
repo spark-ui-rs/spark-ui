@@ -47,12 +47,19 @@ fn short_type_name(name: &str) -> String {
 }
 
 /// The text of a default value: a string quoted, null as `(null)`, otherwise the display form
-/// the bindings use (the member name of an enumeration, the type name of an object).
+/// the bindings use (the member name of an enumeration, the type name of an object). The newline
+/// of the platform (`TextBox.NewLine`, CRLF on Windows) is recorded as LF, so one snapshot holds
+/// on every host.
 fn display(value: &BoxedValue) -> String {
     let Some(value) = ValueTypes::normalize(value.clone()) else {
         return "(null)".to_string();
     };
     if let Some(text) = value.downcast_ref::<String>() {
+        let text = if cfg!(windows) {
+            text.replace("\r\n", "\n")
+        } else {
+            text.clone()
+        };
         return format!("{text:?}");
     }
     ValueTypes::to_display_string(Some(&value)).replace('\n', "\\n")

@@ -6,3 +6,14 @@
 # write, which is LF, also on Windows.
 *.rs text eol=lf
 *.json text eol=lf
+# The compiled XAML is compared with its documents, and the web page of the designer with the digest of its sources.
+*.xaml text eol=lf
+*.xamlmeta text eol=lf
+*.ts text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+
+# Files a CI gate reads are LF in every checkout, so a Windows leg sees the bytes the gate was written for.
+*.tsv text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf

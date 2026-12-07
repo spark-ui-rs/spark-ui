@@ -5,7 +5,7 @@ use spark_ui_controls::TextBox;
 
 const SOURCE: &str = r##"<UserControl xmlns="https://github.com/spark-ui-rs" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><UserControl.Resources><SolidColorBrush x:Key="Accent" Color="#FF6599DD"/><ControlTemplate x:Key="CardTemplate" TargetType="Button"><Border x:Name="Frame" Background="{TemplateBinding Background}"><ContentPresenter Content="{TemplateBinding Content}"/></Border></ControlTemplate><ControlTheme x:Key="ActionTheme" TargetType="Button"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Padding" Value="12,6"/></ControlTheme></UserControl.Resources><StackPanel><Button x:Name="Action" Content="Continue"/><Button x:Name="Secondary" Content="Cancel"/></StackPanel></UserControl>"##;
 fn workspace() -> Rc<DesignerWorkspace> {
-    DesignerWorkspace::with_uri(SOURCE, "file:///Components.xaml".into()).unwrap()
+    DesignerWorkspace::with_uri(SOURCE, "file:///C:/Components.xaml".into()).unwrap()
 }
 fn node(workspace: &DesignerWorkspace, key: &str) -> NodeId {
     workspace
@@ -621,7 +621,7 @@ fn user_control_definition_opens_a_source_tab_without_losing_current_unsaved_wor
         .unwrap();
     let before = workspace.session.borrow().document().source().to_owned();
     let uri = workspace.session.borrow().document_uri().to_owned();
-    workspace.register_component_document("file:///UserControlDefinition.xaml", r#"<UserControl xmlns="https://github.com/spark-ui-rs" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Example.ProductCard"><TextBlock Text="Definition"/></UserControl>"#).unwrap();
+    workspace.register_component_document("file:///C:/UserControlDefinition.xaml", r#"<UserControl xmlns="https://github.com/spark-ui-rs" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Example.ProductCard"><TextBlock Text="Definition"/></UserControl>"#).unwrap();
     let id = workspace
         .components
         .borrow()
@@ -629,7 +629,7 @@ fn user_control_definition_opens_a_source_tab_without_losing_current_unsaved_wor
         .values()
         .find(|asset| {
             asset.kind == ComponentKind::UserControl
-                && asset.origin_uri.as_deref() == Some("file:///UserControlDefinition.xaml")
+                && asset.origin_uri.as_deref() == Some("file:///C:/UserControlDefinition.xaml")
         })
         .unwrap()
         .id

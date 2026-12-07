@@ -266,6 +266,9 @@ def main(argv):
     print(f"Not in the baseline ({len(skipped)}): {' '.join(skipped) or '-'}")
     if "--list" in argv:
         return 0
+    if not checked:
+        print("No published library crate to check.")
+        return 0
 
     baseline = baseline_docs(rev, checked)
     if "--baseline-only" in argv:
