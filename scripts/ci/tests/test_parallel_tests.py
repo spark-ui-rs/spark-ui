@@ -91,16 +91,16 @@ class PartsTests(unittest.TestCase):
 
 class EnvironmentTests(unittest.TestCase):
     def test_a_test_binary_finds_its_libraries_through_the_path_on_windows(self):
-        binary = {"executable": os.path.join("target", "deps", "x"), "manifest": "m/Cargo.toml",
+        binary = {"executable": str(Path("target", "deps", "x")), "manifest": "m/Cargo.toml",
                   "package": "path+file:///r#a@1.0.0"}
         with mock.patch.object(parallel_tests, "LIBRARIES", ["lib1", "lib2"]), \
                 mock.patch.object(parallel_tests.sys, "platform", "win32"), \
                 mock.patch.dict(os.environ, {"PATH": "old"}):
             _, environment = parallel_tests.package_environment(binary)
-        self.assertEqual(environment["PATH"].split(os.pathsep), [os.path.join("target", "deps"), "lib1", "lib2", "old"])
+        self.assertEqual(environment["PATH"].split(os.pathsep), [str(Path("target", "deps")), "lib1", "lib2", "old"])
 
     def test_the_path_is_left_alone_off_windows(self):
-        binary = {"executable": os.path.join("target", "deps", "x"), "manifest": "m/Cargo.toml",
+        binary = {"executable": str(Path("target", "deps", "x")), "manifest": "m/Cargo.toml",
                   "package": "path+file:///r#a@1.0.0"}
         for platform in ("linux", "darwin"):
             with self.subTest(platform=platform), \
@@ -109,7 +109,7 @@ class EnvironmentTests(unittest.TestCase):
                     mock.patch.dict(os.environ, {"PATH": "old"}):
                 _, environment = parallel_tests.package_environment(binary)
             self.assertEqual(environment["PATH"], "old")
-            self.assertEqual(environment["LD_LIBRARY_PATH"].split(os.pathsep), [os.path.join("target", "deps"), "lib1"])
+            self.assertEqual(environment["LD_LIBRARY_PATH"].split(os.pathsep), [str(Path("target", "deps")), "lib1"])
 
 
 if __name__ == "__main__":

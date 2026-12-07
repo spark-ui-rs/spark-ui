@@ -204,7 +204,7 @@ def run_cargo(command, messages):
     """
     tail = collections.deque(maxlen=TAIL_LINES)
     try:
-        sink = open(messages, "wb")
+        sink = Path(messages).open("wb")
     except OSError as error:
         raise InputError(f"cannot open {messages!r} for cargo's messages: {error}") from error
     try:
@@ -269,7 +269,7 @@ def summary_table(baseline, run):
 def report(baseline, run, base, status, tail, summary_path):
     out, failed = check(baseline, run, base, status, tail)
     if summary_path:
-        with open(summary_path, "a", encoding="utf-8", newline="") as summary:
+        with Path(summary_path).open("a", encoding="utf-8", newline="") as summary:
             summary.write(summary_table(baseline, run))
     for line in out:
         print(line)
