@@ -7,8 +7,8 @@ A path never names the machine: a build script's OUT_DIR file is `<OUT_DIR:packa
 is `<rust-src>/library/...`. Any other absolute path on a finding, or in a baseline row, is malformed input (exit 2).
 
 `run` is `check` for a cargo command it starts itself: it keeps cargo's JSON on stdout, passes cargo's stderr through
-live and, when cargo failed without a compiler message, prints the last lines of that stderr. `--base-rev` reads the base
-baseline from a commit with git.
+live and, when cargo failed without a compiler message, prints the last lines of that stderr. `--base-rev` reads the
+base baseline from a commit with git.
 
 The input is `cargo clippy --message-format=json`. Reads files (and, for `--base-rev`, git); no network. Exit 0 = ok,
 1 = the gate fails, 2 = an input is malformed or cargo cannot be started (stderr: `clippy_gate: <detail>`).

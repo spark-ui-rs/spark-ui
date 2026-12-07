@@ -12,8 +12,8 @@ ends with 1 when a binary failed, like `cargo test --no-fail-fast`.
 
 A binary with many tests is split: its tests are listed (`--list`) and run in up to `--jobs` parts
 of at least `--split` tests each (`--exact` with the names of the part, dealt out in turn so that a
-slow module is spread over the parts, and more parts when the names would not fit one command line), each part a process of its own. The catalog alone (about a
-thousand tests) took longer than all the other binaries together.
+slow module is spread over the parts, and more parts when the names would not fit one command line), each part a
+process of its own. The catalog alone (about a thousand tests) took longer than all the other binaries together.
 
     scripts/ci/parallel_tests.py [--jobs N] [-- <arguments of the test binaries>] <cargo test arguments>
 

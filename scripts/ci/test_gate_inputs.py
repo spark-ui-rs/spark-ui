@@ -43,7 +43,8 @@ def tracked(root: Path, home: Path) -> list[Tracked]:
 
 def is_gate_input(path: str) -> bool:
     parts = PurePosixPath(path).parts
-    return path.startswith(GATE_DIRECTORIES) and path.endswith(GATE_EXTENSIONS) and not TEST_DATA_DIRECTORIES & set(parts)
+    in_gate_directory = path.startswith(GATE_DIRECTORIES) and path.endswith(GATE_EXTENSIONS)
+    return in_gate_directory and not TEST_DATA_DIRECTORIES & set(parts)
 
 
 def problems(root: Path, home: Path) -> list[str]:

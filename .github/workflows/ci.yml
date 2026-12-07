@@ -158,7 +158,9 @@ jobs:
         run: |
           base=()
           if [ "$EVENT" = pull_request ]; then base=(--base-rev "$BASE_SHA"); fi
-          python3 scripts/ci/clippy_gate.py run --baseline scripts/ci/clippy-baseline.tsv "${base[@]}" --summary "$GITHUB_STEP_SUMMARY" -- cargo clippy $ARGS --all-targets --locked --keep-going --message-format=json
+          python3 scripts/ci/clippy_gate.py run --baseline scripts/ci/clippy-baseline.tsv "${base[@]}" \
+            --summary "$GITHUB_STEP_SUMMARY" -- \
+            cargo clippy $ARGS --all-targets --locked --keep-going --message-format=json
       # The gate scripts' own tests, on Linux only (they run no cargo); a red test here fails the job after Clippy ran.
       - name: CI script tests
         if: ${{ !cancelled() && runner.os == 'Linux' }}
@@ -210,7 +212,11 @@ jobs:
         run: |
           base=()
           if [ "$EVENT" = pull_request ]; then base=(--base-rev "$BASE_SHA"); fi
-          python3 scripts/ci/clippy_gate.py run --baseline scripts/ci/clippy-baseline.tsv "${base[@]}" --summary "$GITHUB_STEP_SUMMARY" -- cargo clippy --locked --all-targets --features skia-tests,spark-ui-skia/prebuilt-only -p spark-ui-desktop -p spark-ui-headless -p spark-ui-designer-support -p spark-ui-skia --keep-going --message-format=json
+          python3 scripts/ci/clippy_gate.py run --baseline scripts/ci/clippy-baseline.tsv "${base[@]}" \
+            --summary "$GITHUB_STEP_SUMMARY" -- \
+            cargo clippy --locked --all-targets --features skia-tests,spark-ui-skia/prebuilt-only \
+            -p spark-ui-desktop -p spark-ui-headless -p spark-ui-designer-support -p spark-ui-skia \
+            --keep-going --message-format=json
 
   # A change to scripts/ci/skia-binaries.toml (or to the script) must come from the Owner or a maintainer on
   # record in .github/maintainers.toml of the base branch. The check runs the base branch's script on the head.
