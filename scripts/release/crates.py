@@ -222,7 +222,7 @@ def check(packages):
 
 def next_preview(version):
     """The preview after `version`: `0.6.0-preview.1` -> `0.6.0-preview.2`. Only a preview has a next one."""
-    match = PREVIEW.match(version)
+    match = PREVIEW.fullmatch(version)
     if not match:
         raise ValueError(f"{version!r} is not a preview (for example 0.6.0-preview.1): only a preview has a next preview")
     return f"{match.group('core')}-preview.{int(match.group('counter')) + 1}"
