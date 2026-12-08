@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+
+import crates
+import gh_write
+import maintainers
 
 MAIN_REF = "refs/heads/main"
 
@@ -16,16 +21,36 @@ class ReleaseError(Exception):
 
 
 def valid_version(version: str) -> str:
-    return version
+    """`version` itself when it is a preview (`X.Y.Z-preview.N`); the version of every name this run forms."""
+    if isinstance(version, str) and crates.PREVIEW.fullmatch(version):
+        return version
+    stable = isinstance(version, str) and crates.VERSION.fullmatch(version) and "-" not in version
+    raise ReleaseError("stable releases are out of scope (T-000028)" if stable else f"{str(version)[:60]!r} is not a preview version (X.Y.Z-preview.N)")
 
 
 def valid_sha(sha: str) -> str:
-    return sha
+    if isinstance(sha, str) and gh_write.SHA_RE.fullmatch(sha):
+        return sha
+    raise ReleaseError(f"{str(sha)[:60]!r} is not a full lowercase commit id")
+
+
+def check_ref(ref: str) -> None:
+    if ref != MAIN_REF:
+        raise ReleaseError(f"the release runs only from {MAIN_REF}")
 
 
 def guard(ref: str, actor: str, owner: str) -> None:
-    return None
+    check_ref(ref)
+    if not (isinstance(actor, str) and isinstance(owner, str) and actor and actor.casefold() == owner.casefold()):
+        raise ReleaseError("the triggering actor is not the owner of .github/maintainers.toml")
 
 
-def run_guard(environ, load_owner) -> None:
-    return None
+def run_guard(environ: Mapping[str, str], load_owner: Callable[[str], str]) -> None:
+    """The ref first (no record is read for another ref), then the owner of the record at the commit."""
+    check_ref(environ.get("GITHUB_REF"))
+    sha = valid_sha(environ.get("GITHUB_SHA"))
+    try:
+        owner = load_owner(sha)
+    except maintainers.MaintainersError as error:
+        raise ReleaseError(f"cannot read the owner: {str(error).splitlines()[0]}") from error
+    guard(environ.get("GITHUB_REF"), environ.get("GITHUB_TRIGGERING_ACTOR"), owner)
