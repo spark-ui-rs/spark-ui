@@ -42,6 +42,40 @@ class FakeGh:
         return subprocess.CompletedProcess(argv, 0, json.dumps(answer), "")
 
 
+@dataclass(frozen=True)
+class ApiCall:
+    """One `gh api` call a FakeGhApi saw: the HTTP method, the path (the last argument) and the stdin text, if any."""
+
+    method: str
+    path: str
+    stdin: str | None
+
+
+class FakeGhApi:
+    """Stands in for `subprocess.run` when `gh_write` or `gh_get` runs `gh api`: any method, answers by (method, path).
+
+    An answer is JSON, `None` (an empty body), a `Failure`, or a function of the stdin text. An unknown call is a 404.
+    """
+
+    def __init__(self, responses: dict[tuple[str, str], Any]) -> None:
+        self.responses = responses
+        self.calls: list[ApiCall] = []
+
+    def writes(self) -> list[ApiCall]:
+        return [call for call in self.calls if call.method != "GET"]
+
+    def __call__(self, argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess:
+        assert argv[:2] == ["gh", "api"], f"not gh api: {argv}"
+        call = ApiCall(argv[argv.index("-X") + 1], argv[-1], kwargs.get("input"))
+        self.calls.append(call)
+        answer = self.responses.get((call.method, call.path), Failure(404))
+        if callable(answer):
+            answer = answer(call.stdin)
+        if isinstance(answer, Failure):
+            return subprocess.CompletedProcess(argv, 1, "", f"gh: error (HTTP {answer.status})\n")
+        return subprocess.CompletedProcess(argv, 0, "" if answer is None else json.dumps(answer), "")
+
+
 CURL_SCRIPT = (
     '#!/bin/sh\necho "$@" >> "$FAKE_CURL_LOG"\n'
     'while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done\n'
