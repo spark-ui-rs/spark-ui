@@ -497,6 +497,46 @@ class BumpTest(unittest.TestCase):
                 self.assertEqual(commands.calls, [])
 
 
+class BumpOnGitTest(unittest.TestCase):
+    """The bump against a real repository and a bare remote: the one commit, the one branch, `.git/config` as it was."""
+
+    def run_bump(self, repo, sha):
+        def runner(argv, **kwargs):
+            if argv[0] == "git":
+                return subprocess.run(argv, **kwargs)
+            (repo.dir / "Cargo.toml").write_text("two\n")
+            return subprocess.CompletedProcess(argv, 0, "", "")
+
+        release.bump(sha, VERSION, environ=dict(os.environ), run=runner, cwd=repo.dir)
+
+    def test_gwt8_the_pushed_branch_is_one_commit_on_h_touching_only_the_manifest(self):
+        with testsupport.temp_git_repo({"Cargo.toml": "one\n", "Cargo.lock": "lock\n", "README.md": "readme\n"}) as repo:
+            head = repo.git("rev-parse", "HEAD")
+            config = (repo.dir / ".git" / "config").read_text()
+            self.run_bump(repo, head)
+            repo.git("fetch", "-q", "origin")
+            self.assertEqual(repo.git("rev-parse", f"origin/{BRANCH}^"), head)
+            self.assertEqual(repo.git("diff", "--name-only", head, f"origin/{BRANCH}").splitlines(), ["Cargo.toml"])
+            self.assertEqual(repo.git("log", "-1", "--format=%an|%s", f"origin/{BRANCH}"), f"github-actions[bot]|chore(release): raise the workspace to {NEXT}")
+            self.assertEqual(repo.git("rev-parse", "origin/main"), head)
+            self.assertEqual(repo.git("branch", "-r", "--list", "origin/*").split(), ["origin/main", f"origin/{BRANCH}"])
+            self.assertEqual((repo.dir / ".git" / "config").read_text(), config)
+
+    def test_gwt11_a_branch_already_there_is_a_failed_push_that_changes_nothing(self):
+        with testsupport.temp_git_repo({"Cargo.toml": "one\n", "Cargo.lock": "lock\n"}) as repo:
+            head = repo.git("rev-parse", "HEAD")
+            repo.git("checkout", "-q", "-b", "side")
+            taken = repo.commit({"x.txt": "x\n"}, "side")
+            repo.git("push", "-q", "origin", f"side:refs/heads/{BRANCH}")
+            repo.git("checkout", "-q", "main")
+            with self.assertRaises(release.ReleaseError) as caught:
+                self.run_bump(repo, head)
+            self.assertTrue(str(caught.exception).startswith("bump: push: "), str(caught.exception))
+            repo.git("fetch", "-q", "origin")
+            self.assertEqual(repo.git("rev-parse", f"origin/{BRANCH}"), taken)
+            self.assertEqual(repo.git("rev-parse", "origin/main"), head)
+
+
 class MainTest(unittest.TestCase):
     def main(self, argv, env, **injected):
         out, err = io.StringIO(), io.StringIO()
