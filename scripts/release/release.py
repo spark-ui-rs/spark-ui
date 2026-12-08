@@ -259,3 +259,7 @@ def undo(repo: str, sha: str, tag: str, release_id: int | None, gh: Callable[...
     except gh_read.GhError as error:
         left.append(f"undo the tag {tag}: {first_line(str(error), 'failed')}")
     return left
+
+
+def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..., Any] = subprocess.run, summary: Path | None = None) -> None:
+    return None

@@ -7,6 +7,7 @@ import io
 import json
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -377,6 +378,123 @@ class PublishTest(unittest.TestCase):
                 with self.assertRaises(release.ReleaseError):
                     release.publish(REPO, sha, version, changelog_text=text, gh=gh)
                 self.assertEqual(gh.calls, [])
+
+
+NEXT = "0.6.0-preview.2"
+BRANCH = f"release/bump-{NEXT}"
+BUMPED = "d" * 40
+PUSH_ARGV = ["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "push", "origin", f"HEAD:refs/heads/{BRANCH}"]
+BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
+CHANGED = " M Cargo.toml\n M Cargo.lock\n"
+
+
+class FakeCommands:
+    """Stands in for `subprocess.run` for the bump: answers by the git subcommand or the script name, (exit, stdout, stderr)."""
+
+    def __init__(self, **answers):
+        self.answers = {"rev-parse": [(0, SHA + "\n", ""), (0, BUMPED + "\n", "")], "status": (0, CHANGED, "")}
+        self.answers.update(answers)
+        self.calls = []
+
+    @staticmethod
+    def key(argv):
+        words = list(argv[1:]) if argv[0] == "git" else [Path(argv[0]).name]
+        while argv[0] == "git" and words[0] == "-c":
+            del words[:2]
+        return words[0]
+
+    def __call__(self, argv, **kwargs):
+        self.calls.append((list(argv), kwargs))
+        answer = self.answers.get(self.key(argv), (0, "", ""))
+        if isinstance(answer, list):
+            answer = answer.pop(0)
+        return subprocess.CompletedProcess(argv, answer[0], answer[1], answer[2])
+
+    def keys(self):
+        return [self.key(argv) for argv, _ in self.calls]
+
+
+class BumpTest(unittest.TestCase):
+    def bump(self, commands, summary=None, version=VERSION, sha=SHA, **environment):
+        environ = {"GH_TOKEN": "ghs_secretvalue", "GITHUB_TOKEN": "ghs_secretvalue", "PATH": "/bin", **environment}
+        return release.bump(sha, version, environ=environ, run=commands, summary=summary)
+
+    def test_gwt8_bump_pushes_only_release_bump_branch_from_h_opens_no_pr_never_main(self):
+        commands = FakeCommands()
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / "summary.md"
+            self.bump(commands, summary)
+            text = summary.read_text()
+        self.assertEqual(commands.keys(), ["rev-parse", "set-version.sh", "status", "add", "commit", "rev-parse", "push"])
+        argvs = {commands.key(argv): argv for argv, _ in commands.calls}
+        self.assertEqual(argvs["set-version.sh"][1:], [NEXT])
+        self.assertEqual(argvs["add"], ["git", "add", "-u"])
+        self.assertEqual(argvs["commit"], ["git", *BOT, "commit", "-m", f"chore(release): raise the workspace to {NEXT}"])
+        self.assertEqual(argvs["push"], PUSH_ARGV)
+        self.assertEqual(text.count(BRANCH), 2)
+        self.assertIn(BUMPED, text)
+        self.assertIn(f'gh pr create --head {BRANCH} --base main --title "chore(release): raise the workspace to {NEXT}"', text)
+        for argv, _ in commands.calls:
+            self.assertNotIn("pr", argv[:2])
+            self.assertNotIn("config", argv)
+
+    def test_sc11_push_refspec_no_force_no_token_in_config(self):
+        commands = FakeCommands()
+        self.bump(commands)
+        pushes = [(argv, kwargs) for argv, kwargs in commands.calls if commands.key(argv) == "push"]
+        self.assertEqual(len(pushes), 1)
+        argv, kwargs = pushes[0]
+        self.assertEqual(argv[-2:], ["origin", f"HEAD:refs/heads/{BRANCH}"])
+        self.assertFalse([word for word in argv if word.startswith(("-f", "--force", "+")) or word.endswith("main")])
+        self.assertEqual(kwargs["env"]["GH_TOKEN"], "ghs_secretvalue")
+        self.assertEqual(kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
+        for other, other_kwargs in commands.calls:
+            if other is not argv:
+                self.assertNotIn("GH_TOKEN", other_kwargs["env"])
+                self.assertNotIn("GITHUB_TOKEN", other_kwargs["env"])
+            self.assertNotIn("ghs_secretvalue", " ".join(other))
+
+    def test_gwt11_branch_push_failure_keeps_tag_and_release_and_names_the_step(self):
+        commands = FakeCommands(push=(1, "", "! [rejected] HEAD -> release/bump (non-fast-forward)\nsecond line\n"))
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / "summary.md"
+            with self.assertRaises(release.ReleaseError) as caught:
+                self.bump(commands, summary)
+            self.assertFalse(summary.exists())
+        self.assertTrue(str(caught.exception).startswith("bump: push: "), str(caught.exception))
+        self.assertEqual(len(str(caught.exception).splitlines()), 1)
+        self.assertNotIn("delete", " ".join(commands.keys()))
+
+    def test_gwt8_bump_refuses_files_other_than_the_two_manifests_before_any_commit(self):
+        for status in (" M Cargo.toml\n M README.md\n", "?? new.txt\n", " M crates/a/Cargo.toml\n", "", "R  Cargo.toml -> x\n"):
+            with self.subTest(status):
+                commands = FakeCommands(status=(0, status, ""))
+                with self.assertRaises(release.ReleaseError) as caught:
+                    self.bump(commands)
+                self.assertTrue(str(caught.exception).startswith("bump: changed files"), str(caught.exception))
+                self.assertEqual(commands.keys(), ["rev-parse", "set-version.sh", "status"])
+
+    def test_gwt8_bump_stops_on_the_first_step_that_fails_and_names_it(self):
+        cases = (
+            ("rev-parse", {"rev-parse": (0, "e" * 40 + "\n", "")}, "bump: head"),
+            ("set-version.sh", {"set-version.sh": (1, "", "error: boom\nmore\n")}, "bump: set-version: error: boom"),
+            ("commit", {"commit": (1, "", "nothing to commit\n")}, "bump: commit"),
+        )
+        for name, answers, message in cases:
+            with self.subTest(name):
+                commands = FakeCommands(**answers)
+                with self.assertRaises(release.ReleaseError) as caught:
+                    self.bump(commands)
+                self.assertTrue(str(caught.exception).startswith(message), str(caught.exception))
+                self.assertNotIn("push", commands.keys())
+
+    def test_sc6_bump_refuses_a_stable_version_and_a_bad_sha_before_any_command(self):
+        for version, sha in (("0.6.0", SHA), (VERSION, "main"), ("0.6.0-preview.1; rm -rf /", SHA)):
+            with self.subTest(version, sha=sha):
+                commands = FakeCommands()
+                with self.assertRaises(release.ReleaseError):
+                    self.bump(commands, version=version, sha=sha)
+                self.assertEqual(commands.calls, [])
 
 
 if __name__ == "__main__":
