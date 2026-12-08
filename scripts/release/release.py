@@ -2,18 +2,28 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "ci"))
 
+import changelog
 import crates
+import gh_read
 import gh_write
 import maintainers
 
 MAIN_REF = "refs/heads/main"
+CRATES = ROOT / "scripts" / "release" / "crates.py"
+API_GATE = ROOT / "scripts" / "api-gate" / "semver_checks.py"
+TOKEN_NAMES = ("GH_TOKEN", "GITHUB_TOKEN")
+SCRIPT_TIMEOUT_SECONDS = 3000
 
 
 class ReleaseError(Exception):
@@ -82,15 +92,116 @@ def baseline_state(runs: list[dict], jobs: list[dict]) -> str | None:
     return None
 
 
+@dataclass(frozen=True)
 class Failure:
-    def __init__(self, check: str, state: str) -> None:
-        self.check = check
-        self.state = state
+    """One rule the release does not meet: the check that failed and its state, each one line."""
+
+    check: str
+    state: str
 
 
 def failure_line(version: str, sha: str, failure: Failure) -> str:
-    return ""
+    return f"release {version} of {sha}: {failure.check} \u2014 {failure.state}"
 
 
-def check(repo, sha, version, *, changelog_text, run=None, gh=None) -> list[Failure]:
-    return []
+def first_line(text: str, fallback: str) -> str:
+    return (text.strip().splitlines() or [fallback])[0]
+
+
+def local_env() -> dict[str, str]:
+    """The environment of a local script: the run's tokens stay out of it (SC3, SC14)."""
+    return {name: value for name, value in os.environ.items() if name not in TOKEN_NAMES}
+
+
+def run_script(run: Callable[..., Any], script: Path, *arguments: str) -> tuple[int, str, str]:
+    argv = [sys.executable, str(script), *arguments]
+    try:
+        done = run(argv, capture_output=True, text=True, check=False, cwd=ROOT, env=local_env(), timeout=SCRIPT_TIMEOUT_SECONDS)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return -1, "", f"{script.name} did not run ({error.__class__.__name__})"
+    return done.returncode, done.stdout, done.stderr
+
+
+def tag_ref(repo: str, tag: str, gh: Callable[..., Any]) -> dict | None:
+    """The ref `refs/tags/<tag>`, or None when it is absent (404); any other error fails closed."""
+    try:
+        return gh_read.gh_get(f"repos/{repo}/git/ref/tags/{tag}", runner=gh)
+    except gh_read.GhError as error:
+        if error.status == 404:
+            return None
+        raise
+
+
+def releases_named(repo: str, tag: str, gh: Callable[..., Any]) -> list[dict]:
+    pages = gh_read.gh_get(f"repos/{repo}/releases?per_page=100", paginate=True, runner=gh)
+    return [release for page in pages for release in page if release.get("tag_name") == tag]
+
+
+def baseline_failure(repo: str, sha: str, gh: Callable[..., Any]) -> Failure | None:
+    try:
+        runs = gh_read.gh_get(f"repos/{repo}/actions/workflows/baseline.yml/runs?head_sha={sha}&per_page=100", runner=gh)
+        runs = [run for run in runs["workflow_runs"] if run.get("head_sha") == sha]
+        newest = newest_run(runs)
+        jobs = []
+        if newest is not None and newest["status"] == "completed" and newest["conclusion"] == "success":
+            jobs = gh_read.gh_get(f"repos/{repo}/actions/runs/{newest['id']}/jobs?per_page=100", runner=gh)["jobs"]
+    except (gh_read.GhError, KeyError, TypeError) as error:
+        return Failure("Baseline", first_line(str(error), "unreadable"))
+    state = baseline_state(runs, jobs)
+    return Failure("Baseline", state) if state else None
+
+
+def script_failure(run: Callable[..., Any], script: Path, *arguments: str) -> Failure | None:
+    code, _, err = run_script(run, script, *arguments)
+    if code == 0:
+        return None
+    return Failure(f"{script.name} {' '.join(arguments)}".strip(), first_line(err, f"exit {code}"))
+
+
+def api_gate_failure(run: Callable[..., Any]) -> Failure | None:
+    """`semver_checks.py` with no `--baseline-rev`: it compares nothing for a preview (ADR-0039 D2), and says so."""
+    code, out, _ = run_script(run, API_GATE)
+    if out.strip():
+        print(out.strip())
+    if code == 0:
+        return None
+    return Failure("API gate: breaking change" if code == 1 else "API gate: error", f"{API_GATE.name} exit {code}")
+
+
+def check(repo: str, sha: str, version: str, *, changelog_text: str, run: Callable[..., Any] = subprocess.run, gh: Callable[..., Any] = subprocess.run) -> list[Failure]:
+    """Every rule of the release that is not met, in a fixed order; the check writes nothing."""
+    valid_sha(sha)
+    failures: list[Failure | None] = []
+    try:
+        tag = f"v{valid_version(version)}"
+    except ReleaseError as error:
+        tag = None
+        failures.append(Failure("version", str(error)))
+    failures += [
+        baseline_failure(repo, sha, gh),
+        script_failure(run, CRATES, "check"),
+        script_failure(run, CRATES, "readme", "--check"),
+        api_gate_failure(run),
+    ]
+    if tag is not None:
+        failures += changelog_and_name_failures(repo, version, tag, changelog_text, gh)
+    return [failure for failure in failures if failure is not None]
+
+
+def changelog_and_name_failures(repo: str, version: str, tag: str, changelog_text: str, gh: Callable[..., Any]) -> list[Failure | None]:
+    failures: list[Failure | None] = []
+    try:
+        changelog.section(changelog_text, version)
+    except changelog.ChangelogError as error:
+        failures.append(Failure("CHANGELOG", str(error)))
+    try:
+        if tag_ref(repo, tag, gh) is not None:
+            failures.append(Failure("tag", f"{tag} already exists"))
+    except gh_read.GhError as error:
+        failures.append(Failure("tag", first_line(str(error), "unreadable")))
+    try:
+        for existing in releases_named(repo, tag, gh):
+            failures.append(Failure("release", f"a {'draft ' if existing.get('draft') else ''}release {tag} already exists"))
+    except (gh_read.GhError, TypeError) as error:
+        failures.append(Failure("release", first_line(str(error), "unreadable")))
+    return failures
