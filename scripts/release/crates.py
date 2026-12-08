@@ -10,6 +10,7 @@ so a new crate joins by being a member of the workspace.
     crates.py version                the version of the workspace
     crates.py check                  what a published crate has to state (metadata, versions, notices)
     crates.py set-version <version>  write the version of the workspace and of its dependency pins
+    crates.py next-preview <version> print the preview after a preview (0.6.0-preview.1 -> 0.6.0-preview.2)
     crates.py readme [--check]       regenerate the crate table of README.md (or fail if it is stale)
     crates.py published <crate> <version>
                                      exit 0 if crates.io has that version, 1 if not, 2 if unknown
@@ -360,6 +361,14 @@ def main(arguments):
         if len(rest) != 1:
             fail("usage: crates.py set-version <version>")
         set_version(rest[0])
+        return 0
+    if command == "next-preview":
+        if len(rest) != 1:
+            fail("usage: crates.py next-preview <version>")
+        try:
+            print(next_preview(rest[0]))
+        except ValueError as error:
+            fail(str(error))
         return 0
     if command == "published":
         if len(rest) != 2:
