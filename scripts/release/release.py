@@ -60,8 +60,23 @@ BASELINE_LEGS = ("Measure (ubuntu-24.04)", "Measure (macos-15)", "Measure (windo
 
 
 def newest_run(runs: list[dict]) -> dict | None:
-    return None
+    return max(runs, key=lambda candidate: candidate["id"], default=None)
 
 
 def baseline_state(runs: list[dict], jobs: list[dict]) -> str | None:
+    """Why Baseline is not green on the commit (ADR-0039 D1), or None: the newest run and each of its legs succeeded.
+
+    `jobs` are the jobs of the newest run. A skipped leg is not green, though the run may conclude `success`.
+    """
+    run = newest_run(runs)
+    if run is None:
+        return "no Baseline run on this commit"
+    if run["status"] != "completed":
+        return f"Baseline run is {run['status']}"
+    if run["conclusion"] != "success":
+        return f"Baseline run concluded {run['conclusion']}"
+    conclusions = {job["name"]: job["conclusion"] for job in jobs}
+    for leg in BASELINE_LEGS:
+        if conclusions.get(leg) != "success":
+            return f"Baseline job {leg} is {conclusions.get(leg) or 'missing'}"
     return None
