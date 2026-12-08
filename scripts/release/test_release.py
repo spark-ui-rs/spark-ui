@@ -519,7 +519,7 @@ class BumpOnGitTest(unittest.TestCase):
             self.assertEqual(repo.git("diff", "--name-only", head, f"origin/{BRANCH}").splitlines(), ["Cargo.toml"])
             self.assertEqual(repo.git("log", "-1", "--format=%an|%s", f"origin/{BRANCH}"), f"github-actions[bot]|chore(release): raise the workspace to {NEXT}")
             self.assertEqual(repo.git("rev-parse", "origin/main"), head)
-            self.assertEqual(repo.git("branch", "-r", "--list", "origin/*").split(), ["origin/main", f"origin/{BRANCH}"])
+            self.assertEqual([line.split()[1] for line in repo.git("ls-remote", "--heads", "origin").splitlines()], ["refs/heads/main", f"refs/heads/{BRANCH}"])
             self.assertEqual((repo.dir / ".git" / "config").read_text(), config)
 
     def test_gwt11_a_branch_already_there_is_a_failed_push_that_changes_nothing(self):
