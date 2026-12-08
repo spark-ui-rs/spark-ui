@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import shlex
 import tarfile
 import tempfile
 import types
@@ -96,6 +97,11 @@ class Fixture(unittest.TestCase):
             code = llvm_pin.fetch(self.dest if dest is None else dest, pin or self.pin_file(), env)
         return code, out.getvalue()
 
+    def env_lines(self, root: Path | None = None) -> str:
+        """What a fetch into `root` hands to the next steps: libclang's directory, then its resource headers first."""
+        root = self.dest if root is None else root
+        return f"LIBCLANG_PATH={root / 'bin'}\nBINDGEN_EXTRA_CLANG_ARGS=-isystem {root.as_posix()}/lib/clang/22/include\n"
+
     def extracted(self) -> list[str]:
         return sorted(path.relative_to(self.dest).as_posix() for path in self.dest.rglob("*") if path.is_file())
 
@@ -151,6 +157,10 @@ class VersionTests(unittest.TestCase):
             bin_dir.mkdir()
             dll = bin_dir / "libclang.dll"
             dll.write_bytes(DLL)
+            include = Path(root) / "lib/clang/22/include"
+            include.mkdir(parents=True)
+            (include / "stddef.h").write_bytes(b"stddef")
+            args = f"-isystem {include.as_posix()}"
             loaded: list[Path] = []
 
             def load(path: Path) -> str:
@@ -159,15 +169,50 @@ class VersionTests(unittest.TestCase):
 
             for unusable in (None, "", "bin", str(Path(root) / "missing")):
                 with self.subTest(libclang_dir=unusable), contextlib.redirect_stderr(io.StringIO()):
-                    self.assertEqual(llvm_pin.version(pin, unusable, load), 1)
+                    self.assertEqual(llvm_pin.version(pin, unusable, args, load), 1)
             self.assertEqual(loaded, [])
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                self.assertEqual(llvm_pin.version(pin, str(bin_dir), load), 0)
+                self.assertEqual(llvm_pin.version(pin, str(bin_dir), args, load), 0)
             self.assertEqual(loaded, [dll])
-            self.assertEqual(out.getvalue(), f"libclang {dll}: clang version {VERSION} (fixture)\n")
+            self.assertEqual(out.getvalue(), f"libclang {dll}: clang version {VERSION} (fixture)\nresource headers {include}\n")
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(llvm_pin.version(pin, str(bin_dir), lambda path: "clang version 22.1.7"), 1)
+                self.assertEqual(llvm_pin.version(pin, str(bin_dir), args, lambda path: "clang version 22.1.7"), 1)
+
+    def test_version_proves_the_resource_headers_come_first_from_the_pinned_tree(self):
+        """bindgen puts the include dirs of the clang on PATH after the extra args; LLVM 20 headers must lose (F-1)."""
+        with tempfile.TemporaryDirectory() as root:
+            pin = Path(root) / "pin.toml"
+            pin.write_text(toml_text(), encoding="utf-8")
+            (Path(root) / "bin").mkdir()
+            (Path(root) / "bin/libclang.dll").write_bytes(DLL)
+            include = Path(root) / "lib/clang/22/include"
+            include.mkdir(parents=True)
+            image = "C:/Program Files/LLVM/lib/clang/20/include"
+            pinned = f"-isystem {include.as_posix()}"
+
+            def check(args, stddef=True):
+                (include / "stddef.h").unlink(missing_ok=True)
+                if stddef:
+                    (include / "stddef.h").write_bytes(b"stddef")
+                err = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                    code = llvm_pin.version(pin, str(Path(root) / "bin"), args, lambda path: f"clang version {VERSION}")
+                return code, err.getvalue()
+
+            self.assertEqual(check(pinned)[0], 0)
+            self.assertEqual(check(shlex.join(["-isystem", include.as_posix(), "-DX=1"]))[0], 0)
+            for label, args, stddef in (("unset", None, True), ("empty", "", True),
+                                        ("the image's LLVM 20", f"-isystem {image}", True),
+                                        ("pinned dir after the image's", f"-isystem {image} {pinned}", True),
+                                        ("-I instead of -isystem", f"-I {include.as_posix()}", True),
+                                        ("a sibling of the pinned dir", f"-isystem {include.as_posix()}2", True),
+                                        ("unbalanced quote", f"-isystem '{include.as_posix()}", True),
+                                        ("pinned dir without stddef.h", pinned, False)):
+                with self.subTest(label):
+                    code, err = check(args, stddef)
+                    self.assertEqual(code, 1)
+                    self.assertIn("BINDGEN_EXTRA_CLANG_ARGS" if stddef else "stddef.h", err)
 
 
 class FetchTests(Fixture):
@@ -182,7 +227,7 @@ class FetchTests(Fixture):
     def test_match_exports_libclang_path_and_uses_hardened_curl(self):
         code, _ = self.fetch()
         self.assertEqual(code, 0)
-        self.assertEqual(self.env_file.read_text(), f"LIBCLANG_PATH={self.dest / 'bin'}\n")
+        self.assertEqual(self.env_file.read_text(), self.env_lines())
         argv = self.curl.argv()
         for expected in ("--proto", "=https", "--tlsv1.2", "-fsSL", "--retry", "3", "--max-filesize", str(self.archive.stat().st_size), RELEASE_URL):
             self.assertIn(expected, argv)
@@ -257,7 +302,8 @@ class FetchTests(Fixture):
         code, output = self.fetch()
         self.assertEqual(code, 0)
         self.assertTrue(output.startswith("LIBCLANG_PATH was: C:\\image\\llvm\\bin\n"), output)
-        self.assertEqual(self.env_file.read_text(), f"LIBCLANG_PATH={self.dest / 'bin'}\n")
+        self.assertIn("BINDGEN_EXTRA_CLANG_ARGS was: unset\n", output)
+        self.assertEqual(self.env_file.read_text(), self.env_lines())
         del os.environ["LIBCLANG_PATH"]
         other = self.dir / "other"
         other.mkdir()
@@ -265,6 +311,26 @@ class FetchTests(Fixture):
         self.assertEqual(code, 0)
         self.assertTrue(output.startswith("LIBCLANG_PATH was: unset\n"), output)
         self.assertIn(f"export LIBCLANG_PATH={other / 'bin'}", output)
+        self.assertIn(f"export BINDGEN_EXTRA_CLANG_ARGS=-isystem {other.as_posix()}/lib/clang/22/include", output)
+
+    def test_overwrites_and_reports_a_previous_bindgen_extra_clang_args(self):
+        os.environ["BINDGEN_EXTRA_CLANG_ARGS"] = "-I C:/image/include"
+        code, output = self.fetch()
+        self.assertEqual(code, 0)
+        self.assertIn("BINDGEN_EXTRA_CLANG_ARGS was: -I C:/image/include\n", output)
+        self.assertEqual(self.env_file.read_text(), self.env_lines())
+
+    def test_a_dest_with_a_space_or_a_quote_still_reaches_bindgen_as_one_argument(self):
+        for name in ("with space", "it's"):
+            with self.subTest(name):
+                root = self.dir / name
+                root.mkdir()
+                self.assertEqual(self.fetch(dest=root)[0], 0)
+                line = self.env_file.read_text().splitlines()[1]
+                key, value = line.split("=", 1)
+                self.assertEqual(key, "BINDGEN_EXTRA_CLANG_ARGS")
+                self.assertEqual(shlex.split(value), ["-isystem", f"{root.as_posix()}/lib/clang/22/include"])
+                self.env_file.unlink()
 
     def test_refuses_without_the_tarfile_data_filter(self):
         with mock.patch.object(llvm_pin, "tarfile", types.SimpleNamespace()):
@@ -292,8 +358,9 @@ class MainTests(Fixture):
         os.environ["GITHUB_ENV"] = str(self.env_file)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(llvm_pin.main(["fetch", "--dest", str(self.dest), "--pin", str(pin)]), 0)
-        self.assertEqual(self.env_file.read_text(), f"LIBCLANG_PATH={self.dest / 'bin'}\n")
+        self.assertEqual(self.env_file.read_text(), self.env_lines())
         os.environ["LIBCLANG_PATH"] = str(self.dest / "bin")
+        os.environ["BINDGEN_EXTRA_CLANG_ARGS"] = self.env_file.read_text().splitlines()[1].split("=", 1)[1]
         out = io.StringIO()
         with mock.patch.object(llvm_pin, "libclang_version", return_value=f"clang version {VERSION}"), \
                 contextlib.redirect_stdout(out):
