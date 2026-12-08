@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
@@ -27,6 +28,7 @@ SET_VERSION = ROOT / "scripts" / "release" / "set-version.sh"
 BUMPED_FILES = frozenset({"Cargo.toml", "Cargo.lock"})
 BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
 SCRIPT_TIMEOUT_SECONDS = 3000
+COMMANDS = ("guard", "check", "publish", "bump")
 
 
 class ReleaseError(Exception):
@@ -303,7 +305,59 @@ def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..
 
 
 CHANGELOG = ROOT / "CHANGELOG.md"
+REPO_RE = re.compile(r"(?!\.+/)[A-Za-z0-9._-]+/(?!\.+$)[A-Za-z0-9._-]+")
+USAGE = "usage: release.py guard | check | publish | bump"
+
+
+def repository(environ: Mapping[str, str]) -> str:
+    repo = environ.get("GITHUB_REPOSITORY")
+    if not (isinstance(repo, str) and REPO_RE.fullmatch(repo)):
+        raise ReleaseError("GITHUB_REPOSITORY is not owner/name")
+    return repo
+
+
+def workspace_version(run: Callable[..., Any]) -> str:
+    code, out, err = run_script(run, CRATES, "version")
+    if code != 0 or not out.strip():
+        raise ReleaseError(f"check: version: {first_line(err, f'exit {code}')}")
+    return out.strip()
+
+
+def run_check(environ: Mapping[str, str], run: Callable[..., Any], gh: Callable[..., Any]) -> int:
+    repo, sha = repository(environ), valid_sha(environ.get("GITHUB_SHA"))
+    version = workspace_version(run)
+    failures = check(repo, sha, version, changelog_text=CHANGELOG.read_text(encoding="utf-8"), run=run, gh=gh)
+    for failure in failures:
+        print(failure_line(version, sha, failure))
+    if failures:
+        return 1
+    with open(environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        output.write(f"version={version}\n")
+    return 0
 
 
 def main(argv: list[str], environ: Mapping[str, str] | None = None, *, run: Callable[..., Any] = subprocess.run, gh: Callable[..., Any] = subprocess.run, load_owner: Callable[[str], str] | None = None) -> int:
-    return 2
+    environ = os.environ if environ is None else environ
+    if len(argv) != 1 or argv[0] not in COMMANDS:
+        print(USAGE, file=sys.stderr)
+        return 2
+    command = argv[0]
+    try:
+        if command == "guard":
+            run_guard(environ, load_owner or (lambda sha: maintainers.load_rev(sha, ROOT).owner))
+        elif command == "check":
+            return run_check(environ, run, gh)
+        elif command == "publish":
+            version = valid_version(environ.get("RELEASE_VERSION"))
+            publish(repository(environ), valid_sha(environ.get("GITHUB_SHA")), version, changelog_text=CHANGELOG.read_text(encoding="utf-8"), gh=gh)
+        else:
+            summary = environ.get("GITHUB_STEP_SUMMARY")
+            bump(valid_sha(environ.get("GITHUB_SHA")), valid_version(environ.get("RELEASE_VERSION")), environ=environ, run=run, summary=Path(summary) if summary else None)
+    except ReleaseError as error:
+        print(f"error: {first_line(str(error), 'failed')}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
