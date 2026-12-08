@@ -165,6 +165,9 @@ jobs:
       - name: CI script tests
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+      - name: Release script tests
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: python3 -m unittest discover -s scripts/release -p 'test_*.py'
 
   # The Skia crates, built against the pinned prebuilt archive (scripts/ci/skia-binaries.toml): the archive
   # is fetched and its SHA-256 checked before the first cargo call, and the step after the build and tests
