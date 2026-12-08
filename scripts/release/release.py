@@ -54,3 +54,14 @@ def run_guard(environ: Mapping[str, str], load_owner: Callable[[str], str]) -> N
     except maintainers.MaintainersError as error:
         raise ReleaseError(f"cannot read the owner: {str(error).splitlines()[0]}") from error
     guard(environ.get("GITHUB_REF"), environ.get("GITHUB_TRIGGERING_ACTOR"), owner)
+
+
+BASELINE_LEGS = ("Measure (ubuntu-24.04)", "Measure (macos-15)", "Measure (windows-2025)", "Skia (windows-2025)")
+
+
+def newest_run(runs: list[dict]) -> dict | None:
+    return None
+
+
+def baseline_state(runs: list[dict], jobs: list[dict]) -> str | None:
+    return None

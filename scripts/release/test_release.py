@@ -91,5 +91,45 @@ class ValidatorTest(unittest.TestCase):
         self.assertIn("stable releases are out of scope (T-000028)", str(caught.exception))
 
 
+LEGS = ("Measure (ubuntu-24.04)", "Measure (macos-15)", "Measure (windows-2025)", "Skia (windows-2025)")
+
+
+def run(run_id, status="completed", conclusion="success"):
+    return {"id": run_id, "status": status, "conclusion": conclusion, "head_sha": SHA}
+
+
+def legs(**conclusions):
+    return [{"name": name, "conclusion": conclusions.get(name, "success")} for name in LEGS]
+
+
+class BaselineStateTest(unittest.TestCase):
+    def test_gwt2_baseline_not_green_fails_naming_the_state(self):
+        self.assertIsNone(release.baseline_state([run(5)], legs()))
+        self.assertIsNone(release.baseline_state([run(5), run(3, conclusion="failure")], legs()))
+        table = (
+            ([], [], "no Baseline run on this commit"),
+            ([run(5, "queued", None)], [], "Baseline run is queued"),
+            ([run(5, "in_progress", None)], legs(), "Baseline run is in_progress"),
+            ([run(5, conclusion="failure")], legs(), "Baseline run concluded failure"),
+            ([run(5, conclusion="cancelled")], legs(), "Baseline run concluded cancelled"),
+            ([run(5, conclusion="skipped")], legs(), "Baseline run concluded skipped"),
+            ([run(5)], legs(**{"Measure (macos-15)": "skipped"}), "Baseline job Measure (macos-15) is skipped"),
+            ([run(5)], legs(**{"Skia (windows-2025)": "failure"}), "Baseline job Skia (windows-2025) is failure"),
+            ([run(5)], legs()[:2], "Baseline job Measure (windows-2025) is missing"),
+            ([run(5)], [], "Baseline job Measure (ubuntu-24.04) is missing"),
+            ([run(3), run(7, conclusion="failure")], legs(), "Baseline run concluded failure"),
+            ([run(7, "in_progress", None), run(3)], legs(), "Baseline run is in_progress"),
+        )
+        for runs, jobs, state in table:
+            with self.subTest(state):
+                self.assertEqual(release.baseline_state(runs, jobs), state)
+
+    def test_gwt2_the_newest_run_is_the_one_with_the_highest_id_whatever_the_order(self):
+        runs = [run(3), run(9, conclusion="failure"), run(5)]
+        self.assertEqual(release.newest_run(runs)["id"], 9)
+        self.assertEqual(release.newest_run(list(reversed(runs)))["id"], 9)
+        self.assertIsNone(release.newest_run([]))
+
+
 if __name__ == "__main__":
     unittest.main()
