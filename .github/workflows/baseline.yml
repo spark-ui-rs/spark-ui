@@ -84,7 +84,7 @@ jobs:
           path: baseline-${{ matrix.os }}.json
           if-no-files-found: error
 
-  # The Windows Skia build, from the pinned archive of that target.
+  # The Windows Skia build, from the pinned archive of that target and the pinned libclang (ADR-0036).
   skia-windows:
     name: Skia (windows-2025)
     needs: visibility
@@ -107,14 +107,20 @@ jobs:
           save-if: false
       - name: Fetch the pinned Skia archive
         run: python3 scripts/ci/skia_pin.py fetch --target x86_64-pc-windows-msvc --dest "$RUNNER_TEMP/skia"
+      - name: Fetch the pinned LLVM (libclang)
+        run: python3 scripts/ci/llvm_pin.py fetch --dest "$RUNNER_TEMP/llvm"
+      - name: libclang is the pinned LLVM
+        run: python3 scripts/ci/llvm_pin.py version
       - name: Build the Skia crates
         run: cargo build -p spark-ui-skia -p spark-ui-desktop --no-default-features --features spark-ui-desktop/skia,spark-ui-skia/prebuilt-only --locked
       - name: Test the Skia crates
         run: cargo test --locked --features skia-tests,spark-ui-skia/prebuilt-only -p spark-ui-desktop -p spark-ui-headless -p spark-ui-designer-support
       - name: Skia came from the pinned archive
         run: |
-          find target -path '*/build/skia-bindings-*/output' -type f -print0 | xargs -r -0 cat > "$RUNNER_TEMP/skia-output.txt"
-          grep -F "FROM: file://$RUNNER_TEMP/skia/" "$RUNNER_TEMP/skia-output.txt"
+          find target -path '*/build/skia-bindings-*/output' -type f -print0 | xargs -r -0 cat | tr '\\' / > "$RUNNER_TEMP/skia-output.txt"
+          pinned="file://$(printf %s "$RUNNER_TEMP" | tr '\\' /)/skia/"
+          echo "expecting FROM: $pinned in $(wc -l < "$RUNNER_TEMP/skia-output.txt") lines of build script output"
+          grep -F "FROM: $pinned" "$RUNNER_TEMP/skia-output.txt"
           grep -F "DOWNLOAD AND INSTALL SUCCEEDED" "$RUNNER_TEMP/skia-output.txt"
 
   # The one job above read access: it opens or updates one issue when the scheduled run failed. It checks

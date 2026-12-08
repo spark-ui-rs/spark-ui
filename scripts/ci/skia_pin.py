@@ -173,8 +173,9 @@ def entry_for(target: str, pin_path: Path) -> tuple[str, dict]:
     return tag, row
 
 
-def download(address: str, out: Path) -> None:
-    result = subprocess.run(["curl", "--proto", "=https", "--tlsv1.2", "-fsSL", "--retry", "3", "-o", str(out), address],
+def download(address: str, out: Path, max_bytes: int | None = None) -> None:
+    cap = [] if max_bytes is None else ["--max-filesize", str(max_bytes)]
+    result = subprocess.run(["curl", "--proto", "=https", "--tlsv1.2", "-fsSL", "--retry", "3", *cap, "-o", str(out), address],
                             capture_output=True, text=True, check=False)
     if result.returncode != 0:
         out.unlink(missing_ok=True)

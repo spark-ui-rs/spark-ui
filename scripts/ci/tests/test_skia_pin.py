@@ -9,7 +9,6 @@ import contextlib
 import hashlib
 import io
 import os
-import stat
 import subprocess
 import sys
 import tempfile
@@ -18,6 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 import skia_pin
+import testsupport
 
 OWNER = "octo-owner"
 OTHER = "octo-other"
@@ -85,22 +85,14 @@ class Fixture(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.dir = Path(self.tmp.name)
-        self.bin = self.dir / "bin"
-        self.bin.mkdir()
-        self.calls = self.dir / "curl.log"
-        curl = self.bin / "curl"
-        curl.write_text('#!/bin/sh\necho "$@" >> "$FAKE_CURL_LOG"\n'
-                        'while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done\n'
-                        '[ -n "$FAKE_CURL_FAIL" ] && exit 22\nprintf %s "$FAKE_CURL_BODY" > "$out"\n')
-        curl.chmod(curl.stat().st_mode | stat.S_IEXEC)
-        env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "FAKE_CURL_LOG": str(self.calls),
-               "FAKE_CURL_BODY": BODY, "HOME": self.tmp.name}
-        patcher = mock.patch.dict(os.environ, env, clear=True)
+        self.curl = testsupport.FakeCurl(self.dir, BODY)
+        self.calls = self.curl.log
+        patcher = mock.patch.dict(os.environ, {**self.curl.environ(), "HOME": self.tmp.name}, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
 
     def downloads(self) -> int:
-        return len(self.calls.read_text().splitlines()) if self.calls.exists() else 0
+        return self.curl.downloads()
 
 
 class KeyTests(unittest.TestCase):
@@ -168,6 +160,7 @@ class FetchTests(Fixture):
         argv = self.calls.read_text().split()
         for expected in ("--proto", "=https", "--tlsv1.2", "-fsSL", "--retry", "3"):
             self.assertIn(expected, argv)
+        self.assertNotIn("--max-filesize", argv)
 
     def test_fetch_refuses_a_missing_entry_or_a_malformed_digest_before_downloading(self):
         dest = self.empty_dest()
