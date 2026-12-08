@@ -23,6 +23,9 @@ MAIN_REF = "refs/heads/main"
 CRATES = ROOT / "scripts" / "release" / "crates.py"
 API_GATE = ROOT / "scripts" / "api-gate" / "semver_checks.py"
 TOKEN_NAMES = ("GH_TOKEN", "GITHUB_TOKEN")
+SET_VERSION = ROOT / "scripts" / "release" / "set-version.sh"
+BUMPED_FILES = frozenset({"Cargo.toml", "Cargo.lock"})
+BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
 SCRIPT_TIMEOUT_SECONDS = 3000
 
 
@@ -262,4 +265,38 @@ def undo(repo: str, sha: str, tag: str, release_id: int | None, gh: Callable[...
 
 
 def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..., Any] = subprocess.run, summary: Path | None = None) -> None:
-    return None
+    """Commit the next preview on `sha` and push it to `release/bump-<next>`; no pull request, never main (SC11).
+
+    Only the push gets the token, through the `gh` credential helper of one command: nothing reaches `.git/config`.
+    """
+    valid_sha(sha)
+    following = crates.next_preview(valid_version(version))
+    branch = f"release/bump-{following}"
+    plain = {name: value for name, value in environ.items() if name not in TOKEN_NAMES}
+
+    def step(name: str, argv: list[str], env: Mapping[str, str] = plain) -> str:
+        try:
+            done = run(argv, capture_output=True, text=True, check=False, cwd=ROOT, env=dict(env), timeout=SCRIPT_TIMEOUT_SECONDS)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise ReleaseError(f"bump: {name}: did not run ({error.__class__.__name__})") from error
+        if done.returncode != 0:
+            raise ReleaseError(f"bump: {name}: {first_line(done.stderr, f'exit {done.returncode}')}")
+        return done.stdout
+
+    if step("head", ["git", "rev-parse", "HEAD"]).strip() != sha:
+        raise ReleaseError(f"bump: head: the checkout is not {sha}")
+    step("set-version", [str(SET_VERSION), following])
+    changed = [line for line in step("changed files", ["git", "status", "--porcelain"]).splitlines() if line]
+    if not changed or any(line[:2].strip() != "M" or line[3:] not in BUMPED_FILES for line in changed):
+        raise ReleaseError(f"bump: changed files: expected only {' and '.join(sorted(BUMPED_FILES))}, found {len(changed)} change(s)")
+    step("add", ["git", "add", "-u"])
+    message = f"chore(release): raise the workspace to {following}"
+    step("commit", ["git", *BOT, "commit", "-m", message])
+    bumped = step("commit id", ["git", "rev-parse", "HEAD"]).strip()
+    if "GH_TOKEN" not in environ:
+        raise ReleaseError("bump: push: no GH_TOKEN")
+    push = ["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "push", "origin", f"HEAD:refs/heads/{branch}"]
+    step("push", push, {**plain, "GH_TOKEN": environ["GH_TOKEN"], "GIT_TERMINAL_PROMPT": "0"})
+    if summary is not None:
+        with summary.open("a", encoding="utf-8") as file:
+            file.write(f"Pushed `{branch}` at `{bumped}`. Open its pull request:\n\n    gh pr create --head {branch} --base main --title \"{message}\"\n")
