@@ -84,7 +84,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
         for name, block in jobs().items():
             with self.subTest(name):
                 self.assertIn("    runs-on: ubuntu-24.04\n", block)
-                self.assertRegex(block, r"^    timeout-minutes: \d+$")
+                self.assertRegex(block, r"(?m)^    timeout-minutes: \d+$")
                 self.assertNotIn("cache", block)
                 for step in steps(block):
                     if "actions/checkout@" in step:
