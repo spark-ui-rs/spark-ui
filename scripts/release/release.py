@@ -266,7 +266,7 @@ def undo(repo: str, sha: str, tag: str, release_id: int | None, gh: Callable[...
     return left
 
 
-def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..., Any] = subprocess.run, summary: Path | None = None) -> None:
+def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..., Any] = subprocess.run, summary: Path | None = None, cwd: Path = ROOT) -> None:
     """Commit the next preview on `sha` and push it to `release/bump-<next>`; no pull request, never main (SC11).
 
     Only the push gets the token, through the `gh` credential helper of one command: nothing reaches `.git/config`.
@@ -278,7 +278,7 @@ def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..
 
     def step(name: str, argv: list[str], env: Mapping[str, str] = plain) -> str:
         try:
-            done = run(argv, capture_output=True, text=True, check=False, cwd=ROOT, env=dict(env), timeout=SCRIPT_TIMEOUT_SECONDS)
+            done = run(argv, capture_output=True, text=True, check=False, cwd=cwd, env=dict(env), timeout=SCRIPT_TIMEOUT_SECONDS)
         except (OSError, subprocess.TimeoutExpired) as error:
             raise ReleaseError(f"bump: {name}: did not run ({error.__class__.__name__})") from error
         if done.returncode != 0:
