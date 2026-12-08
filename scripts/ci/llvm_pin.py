@@ -5,8 +5,14 @@
 libclang from `LIBCLANG_PATH` alone, so CI fetches the pinned LLVM archive, checks its SHA-256, extracts only
 `libclang.dll` and the builtin headers, and exports that directory.
 
-    llvm_pin.py fetch --dest D [--pin P]    download, verify, extract, export LIBCLANG_PATH (D: absolute, empty)
-    llvm_pin.py version [--pin P]           the version the libclang.dll of LIBCLANG_PATH reports; fails unless pinned
+bindgen also asks the `clang` found on PATH (the image's LLVM) for its include dirs and appends them as `-isystem`
+after the arguments of `BINDGEN_EXTRA_CLANG_ARGS`; the image's older builtin headers would then shadow the pinned ones.
+The pinned headers are therefore named first in `BINDGEN_EXTRA_CLANG_ARGS`.
+
+    llvm_pin.py fetch --dest D [--pin P]    download, verify, extract, export LIBCLANG_PATH and BINDGEN_EXTRA_CLANG_ARGS
+                                            (D: absolute, empty)
+    llvm_pin.py version [--pin P]           fails unless the libclang.dll of LIBCLANG_PATH reports the pinned version
+                                            and BINDGEN_EXTRA_CLANG_ARGS leads with the pinned resource headers
 
 The Owner's confirmation of the digest is a message in person, recorded on the board; nothing here is that
 confirmation. Standard library only; the network is `curl` with an argument list, through `skia_pin.download`.
@@ -19,6 +25,7 @@ import ctypes
 import importlib.util
 import os
 import re
+import shlex
 import shutil
 import sys
 import tarfile
@@ -34,6 +41,7 @@ VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 DIGEST_RE = re.compile(r"[0-9a-f]{64}")
 URL_TEMPLATE = "https://github.com/llvm/llvm-project/releases/download/llvmorg-{v}/clang%2Bllvm-{v}-{t}.tar.xz"
 ARCHIVE_NAME = "llvm.tar.xz"
+BINDGEN_ARGS = "BINDGEN_EXTRA_CLANG_ARGS"
 NAME_MARKS = ("\\", ":", "\0")
 DEST_MARKS = ("\n", "\r", "<<")
 
@@ -69,6 +77,10 @@ class Pin:
     @property
     def major(self) -> str:
         return self.version.split(".")[0]
+
+    def include(self, root: Path) -> str:
+        """The builtin-header directory of the pinned tree at root, in the form bindgen's argument list takes."""
+        return (root / "lib" / "clang" / self.major / "include").as_posix()
 
 
 def read_pin(path: Path) -> Pin:
@@ -118,7 +130,21 @@ def libclang_version(dll: Path) -> str:
         library.clang_disposeString(handle)
 
 
-def version(pin_path: Path, libclang_dir: str | None, load=libclang_version) -> int:
+def resource_headers(pin: Pin, root: Path, bindgen_args: str | None) -> str:
+    """The pinned include dir if bindgen's extra arguments lead with it and it holds the headers; else a PinError."""
+    include = pin.include(root)
+    try:
+        tokens = shlex.split(bindgen_args or "")
+    except ValueError as error:
+        raise PinError(f"{BINDGEN_ARGS} is not a shell word list ({error})") from error
+    if tokens[:2] != ["-isystem", include]:
+        raise PinError(f"{BINDGEN_ARGS} is {bindgen_args!r}, it must start with -isystem {include}")
+    if not Path(include, "stddef.h").is_file():
+        raise PinError(f"{include}/stddef.h is not a file")
+    return include
+
+
+def version(pin_path: Path, libclang_dir: str | None, bindgen_args: str | None, load=libclang_version) -> int:
     try:
         pin = read_pin(pin_path)
         if not libclang_dir or not Path(libclang_dir).is_absolute():
@@ -129,10 +155,12 @@ def version(pin_path: Path, libclang_dir: str | None, load=libclang_version) -> 
         reported = load(dll)
         if not check_version(reported, pin.version):
             raise PinError(f"{dll} reports {reported!r}, the pin says {pin.version}")
+        include = resource_headers(pin, Path(libclang_dir).parent, bindgen_args)
     except (PinError, OSError) as error:
         print(f"llvm_pin: {error}", file=sys.stderr)
         return 1
     print(f"libclang {dll}: {reported}")
+    print(f"resource headers {include}")
     return 0
 
 
@@ -181,13 +209,19 @@ def clear(directory: Path) -> None:
             entry.unlink()
 
 
-def export(libclang_dir: Path, env_file: str | None) -> None:
-    print(f"LIBCLANG_PATH was: {os.environ.get('LIBCLANG_PATH') or 'unset'}")
+def export(root: Path, pin: Pin, env_file: str | None) -> None:
+    values = {
+        "LIBCLANG_PATH": str(root / "bin"),
+        BINDGEN_ARGS: shlex.join(["-isystem", pin.include(root)]),
+    }
+    for name in values:
+        print(f"{name} was: {os.environ.get(name) or 'unset'}")
     if env_file:
         with open(env_file, "a", encoding="utf-8") as handle:
-            handle.write(f"LIBCLANG_PATH={libclang_dir}\n")
+            handle.writelines(f"{name}={value}\n" for name, value in values.items())
     else:
-        print(f"export LIBCLANG_PATH={libclang_dir}")
+        for name, value in values.items():
+            print(f"export {name}={value}")
 
 
 def fetch(dest, pin_path: Path, env_file: str | None) -> int:
@@ -218,7 +252,7 @@ def fetch(dest, pin_path: Path, env_file: str | None) -> int:
     except FAILURES as error:
         print(f"llvm_pin: {error}", file=sys.stderr)
         return 1
-    export(dest / "bin", env_file)
+    export(dest, pin, env_file)
     return 0
 
 
@@ -231,7 +265,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if args.command == "fetch":
         return fetch(args.dest, args.pin, os.environ.get("GITHUB_ENV"))
-    return version(args.pin, os.environ.get("LIBCLANG_PATH"), libclang_version)
+    return version(args.pin, os.environ.get("LIBCLANG_PATH"), os.environ.get(BINDGEN_ARGS), libclang_version)
 
 
 if __name__ == "__main__":
