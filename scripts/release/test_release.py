@@ -497,5 +497,61 @@ class BumpTest(unittest.TestCase):
                 self.assertEqual(commands.calls, [])
 
 
+class MainTest(unittest.TestCase):
+    def main(self, argv, env, **injected):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = release.main(argv, env, **injected)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_sc4_guard_exit_codes_and_one_error_line(self):
+        self.assertEqual(self.main(["guard"], environ(), load_owner=owner_of())[0], 0)
+        code, _, err = self.main(["guard"], environ(GITHUB_REF="refs/heads/x"), load_owner=never_called)
+        self.assertEqual(code, 1)
+        self.assertTrue(err.startswith("error: "), err)
+        self.assertEqual(len(err.splitlines()), 1)
+
+    def test_gwt1_check_prints_every_failure_and_writes_the_version_only_when_all_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            changelog = Path(directory) / "CHANGELOG.md"
+            changelog.write_text(CHANGELOG)
+            output = Path(directory) / "output"
+            env = environ(GITHUB_REPOSITORY=REPO, GITHUB_OUTPUT=str(output))
+            local = FakeRun(**{"crates.py version": (0, VERSION + "\n", ""), "semver_checks.py": (0, GATE_LINE, "")})
+            with mock.patch.object(release, "CHANGELOG", changelog):
+                code, out, _ = self.main(["check"], env, run=local, gh=api())
+                self.assertEqual((code, output.read_text()), (0, f"version={VERSION}\n"))
+                output.unlink()
+                failing = api(**{RUNS: {"workflow_runs": []}, TAG_REF: {"object": {"sha": SHA}}})
+                code, out, _ = self.main(["check"], env, run=local, gh=failing)
+            self.assertEqual(code, 1)
+            self.assertEqual(out.count(f"release {VERSION} of {SHA}: "), 2)
+            self.assertFalse(output.exists())
+
+    def test_gwt1_check_fails_when_the_version_cannot_be_read(self):
+        env = environ(GITHUB_REPOSITORY=REPO)
+        code, _, err = self.main(["check"], env, run=FakeRun(**{"crates.py version": (1, "", "error: no cargo\n")}), gh=api())
+        self.assertEqual(code, 1)
+        self.assertEqual(err, "error: check: version: error: no cargo\n")
+
+    def test_sc6_publish_and_bump_validate_the_version_from_the_environment_before_any_call(self):
+        for command in ("publish", "bump"):
+            for version in (None, "0.6.0", "0.6.0-preview.1 ", "x"):
+                with self.subTest(command, version=version):
+                    gh = publishing()
+                    commands = FakeCommands()
+                    env = environ(GITHUB_REPOSITORY=REPO, **({} if version is None else {"RELEASE_VERSION": version}))
+                    code, _, err = self.main([command], env, gh=gh, run=commands)
+                    self.assertEqual(code, 1)
+                    self.assertTrue(err.startswith("error: "), err)
+                    self.assertEqual((gh.calls, commands.calls), ([], []))
+
+    def test_sc6_repository_and_the_command_are_validated(self):
+        self.assertEqual(self.main(["check"], environ(GITHUB_REPOSITORY="a/b/../c"), run=FakeRun(), gh=api())[0], 1)
+        self.assertEqual(self.main(["check"], environ(), run=FakeRun(), gh=api())[0], 1)
+        self.assertEqual(self.main([], environ())[0], 2)
+        self.assertEqual(self.main(["release"], environ())[0], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

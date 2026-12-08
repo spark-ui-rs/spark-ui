@@ -300,3 +300,10 @@ def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..
     if summary is not None:
         with summary.open("a", encoding="utf-8") as file:
             file.write(f"Pushed `{branch}` at `{bumped}`. Open its pull request:\n\n    gh pr create --head {branch} --base main --title \"{message}\"\n")
+
+
+CHANGELOG = ROOT / "CHANGELOG.md"
+
+
+def main(argv: list[str], environ: Mapping[str, str] | None = None, *, run: Callable[..., Any] = subprocess.run, gh: Callable[..., Any] = subprocess.run, load_owner: Callable[[str], str] | None = None) -> int:
+    return 2
