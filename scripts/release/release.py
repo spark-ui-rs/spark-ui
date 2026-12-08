@@ -205,3 +205,7 @@ def changelog_and_name_failures(repo: str, version: str, tag: str, changelog_tex
     except (gh_read.GhError, TypeError) as error:
         failures.append(Failure("release", first_line(str(error), "unreadable")))
     return failures
+
+
+def publish(repo: str, sha: str, version: str, *, changelog_text: str, gh: Callable[..., Any] = subprocess.run) -> None:
+    return None

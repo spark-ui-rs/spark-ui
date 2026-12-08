@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import subprocess
 import unittest
@@ -272,6 +273,110 @@ class CheckTest(unittest.TestCase):
             self.assertNotIn("GITHUB_TOKEN", kwargs["env"])
             self.assertEqual(kwargs["env"].get("KEEP"), "1")
         self.assertNotIn("ghs_secretvalue", " ".join(release.failure_line(VERSION, SHA, failure) for failure in failures))
+
+
+RELEASE_ID = 77
+POST_RELEASE = f"repos/{REPO}/releases"
+THE_RELEASE = f"repos/{REPO}/releases/{RELEASE_ID}"
+THE_TAG = f"repos/{REPO}/git/refs/tags/{TAG}"
+ON_H = {"ref": f"refs/tags/{TAG}", "object": {"sha": SHA, "type": "commit"}}
+ELSEWHERE = {"ref": f"refs/tags/{TAG}", "object": {"sha": "c" * 40, "type": "commit"}}
+ABSENT = testsupport.Failure(404)
+
+
+def in_turn(*answers):
+    """An answer that changes call by call; the last one repeats."""
+    remaining = list(answers)
+    return lambda _stdin: remaining.pop(0) if len(remaining) > 1 else remaining[0]
+
+
+def publishing(*, tag_after=ON_H, tag_before=ABSENT, **write_answers):
+    answers = {
+        ("GET", TAG_REF): in_turn(tag_before, tag_after),
+        ("GET", RELEASES): [[]],
+        ("POST", POST_RELEASE): {"id": RELEASE_ID},
+        ("PATCH", THE_RELEASE): {},
+        ("DELETE", THE_RELEASE): None,
+        ("DELETE", THE_TAG): None,
+    }
+    answers.update({(method, path): answer for (method, path), answer in write_answers.items()})
+    return testsupport.FakeGhApi(answers)
+
+
+def wrote(gh):
+    return [(call.method, call.path) for call in gh.writes()]
+
+
+class PublishTest(unittest.TestCase):
+    def publish(self, gh):
+        return release.publish(REPO, SHA, VERSION, changelog_text=CHANGELOG, gh=gh)
+
+    def test_gwt7_draft_then_publish_prerelease_on_h_with_section_body(self):
+        gh = publishing()
+        self.publish(gh)
+        self.assertEqual(wrote(gh), [("POST", POST_RELEASE), ("PATCH", THE_RELEASE)])
+        draft = json.loads(gh.writes()[0].stdin)
+        self.assertEqual(draft, {"tag_name": TAG, "target_commitish": SHA, "name": TAG, "body": "- the workspace",
+                                 "prerelease": True, "draft": True, "make_latest": "false"})
+        self.assertEqual(json.loads(gh.writes()[1].stdin), {"draft": False})
+        self.assertEqual([call.method for call in gh.calls], ["GET", "GET", "POST", "PATCH", "GET"])
+
+    def test_gwt10_publish_failure_removes_only_what_this_run_made(self):
+        cases = (
+            ("the draft is refused", dict(**{("POST", POST_RELEASE): ABSENT}), [("POST", POST_RELEASE)], "publish: draft"),
+            ("the publish is refused", dict(**{("PATCH", THE_RELEASE): testsupport.Failure(422)}, tag_after=ABSENT),
+             [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE)], "publish: publish"),
+            ("the publish made the tag, then failed", dict(**{("PATCH", THE_RELEASE): testsupport.Failure(500)}),
+             [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE), ("DELETE", THE_TAG)], "publish: publish"),
+            ("the tag is not on H", dict(tag_after=ELSEWHERE),
+             [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE)], "publish: verify"),
+            ("the tag is missing", dict(tag_after=ABSENT),
+             [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE)], "publish: verify"),
+            ("the tag is a tag object", dict(tag_after={"object": {"sha": SHA, "type": "tag"}}),
+             [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE), ("DELETE", THE_TAG)], "publish: verify"),
+        )
+        for name, override, expected, message in cases:
+            with self.subTest(name):
+                gh = publishing(**override)
+                with self.assertRaises(release.ReleaseError) as caught:
+                    self.publish(gh)
+                self.assertEqual(wrote(gh), expected)
+                self.assertTrue(str(caught.exception).startswith(message), str(caught.exception))
+                self.assertEqual(len(str(caught.exception).splitlines()), 1)
+
+    def test_sc10_undo_never_by_name_alone(self):
+        for name, gh in (
+            ("the tag is already there", publishing(tag_before=ON_H)),
+            ("the tag is somebody else's", publishing(tag_before=ELSEWHERE)),
+            ("a draft of the tag is already there", publishing(**{("GET", RELEASES): [[{"id": 5, "tag_name": TAG, "draft": True}]]})),
+            ("a release of the tag is already there", publishing(**{("GET", RELEASES): [[{"id": 5, "tag_name": TAG, "draft": False}]]})),
+        ):
+            with self.subTest(name):
+                with self.assertRaises(release.ReleaseError) as caught:
+                    self.publish(gh)
+                self.assertEqual(gh.writes(), [])
+                self.assertIn("already exists", str(caught.exception))
+        gh = publishing(tag_after=ELSEWHERE, **{("PATCH", THE_RELEASE): testsupport.Failure(500)})
+        with self.assertRaises(release.ReleaseError):
+            self.publish(gh)
+        self.assertNotIn(("DELETE", THE_TAG), wrote(gh))
+        self.assertEqual([path for method, path in wrote(gh) if method == "DELETE"], [THE_RELEASE])
+
+    def test_gwt10_a_failed_undo_is_reported_and_the_other_undo_still_runs(self):
+        gh = publishing(**{("PATCH", THE_RELEASE): testsupport.Failure(500), ("DELETE", THE_RELEASE): testsupport.Failure(403)})
+        with self.assertRaises(release.ReleaseError) as caught:
+            self.publish(gh)
+        self.assertEqual(wrote(gh)[-2:], [("DELETE", THE_RELEASE), ("DELETE", THE_TAG)])
+        self.assertIn("undo the release", str(caught.exception))
+        self.assertEqual(len(str(caught.exception).splitlines()), 1)
+
+    def test_sc6_publish_refuses_a_stable_version_a_bad_sha_and_a_missing_section_before_any_call(self):
+        for version, sha, text in (("0.6.0", SHA, CHANGELOG), (VERSION, "main", CHANGELOG), (VERSION, SHA, "## [Unreleased]\n")):
+            with self.subTest(version, sha=sha):
+                gh = publishing()
+                with self.assertRaises(release.ReleaseError):
+                    release.publish(REPO, sha, version, changelog_text=text, gh=gh)
+                self.assertEqual(gh.calls, [])
 
 
 if __name__ == "__main__":
