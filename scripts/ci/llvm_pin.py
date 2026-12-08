@@ -5,14 +5,16 @@
 libclang from `LIBCLANG_PATH` alone, so CI fetches the pinned LLVM archive, checks its SHA-256, extracts only
 `libclang.dll` and the builtin headers, and exports that directory.
 
-bindgen also asks the `clang` found on PATH (the image's LLVM) for its include dirs and appends them as `-isystem`
-after the arguments of `BINDGEN_EXTRA_CLANG_ARGS`; the image's older builtin headers would then shadow the pinned ones.
-The pinned headers are therefore named first in `BINDGEN_EXTRA_CLANG_ARGS`.
+bindgen also runs the `clang` found on PATH (the image's LLVM), with the arguments of `BINDGEN_EXTRA_CLANG_ARGS`, to
+list its include dirs, and appends each as `-isystem`. That list starts with the image's own builtin headers. They are
+older than libclang and fail with it; the pinned copies placed before them would make `#include_next` land in the image's
+copy, whose include guard is already set, so the ucrt behind it is never reached. `-resource-dir` makes that clang list
+the pinned headers in the image's place, so each builtin header exists once, and libclang takes it as its own.
 
     llvm_pin.py fetch --dest D [--pin P]    download, verify, extract, export LIBCLANG_PATH and BINDGEN_EXTRA_CLANG_ARGS
                                             (D: absolute, empty)
     llvm_pin.py version [--pin P]           fails unless the libclang.dll of LIBCLANG_PATH reports the pinned version
-                                            and BINDGEN_EXTRA_CLANG_ARGS leads with the pinned resource headers
+                                            and BINDGEN_EXTRA_CLANG_ARGS leads with `-resource-dir` of the pinned tree
 
 The Owner's confirmation of the digest is a message in person, recorded on the board; nothing here is that
 confirmation. Standard library only; the network is `curl` with an argument list, through `skia_pin.download`.
@@ -78,9 +80,9 @@ class Pin:
     def major(self) -> str:
         return self.version.split(".")[0]
 
-    def include(self, root: Path) -> str:
-        """The builtin-header directory of the pinned tree at root, in the form bindgen's argument list takes."""
-        return (root / "lib" / "clang" / self.major / "include").as_posix()
+    def resource_dir(self, root: Path) -> str:
+        """The clang resource directory of the pinned tree at root, in the form bindgen's argument list takes."""
+        return (root / "lib" / "clang" / self.major).as_posix()
 
 
 def read_pin(path: Path) -> Pin:
@@ -131,14 +133,15 @@ def libclang_version(dll: Path) -> str:
 
 
 def resource_headers(pin: Pin, root: Path, bindgen_args: str | None) -> str:
-    """The pinned include dir if bindgen's extra arguments lead with it and it holds the headers; else a PinError."""
-    include = pin.include(root)
+    """The pinned include dir if bindgen's extra arguments lead with its resource dir and it holds the headers; else a PinError."""
+    resource = pin.resource_dir(root)
     try:
         tokens = shlex.split(bindgen_args or "")
     except ValueError as error:
         raise PinError(f"{BINDGEN_ARGS} is not a shell word list ({error})") from error
-    if tokens[:2] != ["-isystem", include]:
-        raise PinError(f"{BINDGEN_ARGS} is {bindgen_args!r}, it must start with -isystem {include}")
+    if tokens[:2] != ["-resource-dir", resource]:
+        raise PinError(f"{BINDGEN_ARGS} is {bindgen_args!r}, it must start with -resource-dir {resource}")
+    include = f"{resource}/include"
     if not Path(include, "stddef.h").is_file():
         raise PinError(f"{include}/stddef.h is not a file")
     return include
@@ -212,7 +215,7 @@ def clear(directory: Path) -> None:
 def export(root: Path, pin: Pin, env_file: str | None) -> None:
     values = {
         "LIBCLANG_PATH": str(root / "bin"),
-        BINDGEN_ARGS: shlex.join(["-isystem", pin.include(root)]),
+        BINDGEN_ARGS: shlex.join(["-resource-dir", pin.resource_dir(root)]),
     }
     for name in values:
         print(f"{name} was: {os.environ.get(name) or 'unset'}")
