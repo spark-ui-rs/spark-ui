@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import unittest
 
 import crates
@@ -21,3 +23,12 @@ class NextPreviewTest(unittest.TestCase):
         for version in refused:
             with self.subTest(version), self.assertRaises(ValueError):
                 crates.next_preview(version)
+
+    def test_sc6_next_preview_command_prints_the_next_preview_and_fails_on_a_stable_version(self):
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(crates.main(["next-preview", "0.6.0-preview.1"]), 0)
+        self.assertEqual(printed.getvalue(), "0.6.0-preview.2\n")
+        with contextlib.redirect_stderr(io.StringIO()) as complaint, self.assertRaises(SystemExit) as stopped:
+            crates.main(["next-preview", "0.6.0"])
+        self.assertEqual(stopped.exception.code, 1)
+        self.assertIn("is not a preview", complaint.getvalue())
