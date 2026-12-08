@@ -19,7 +19,7 @@ class NextPreviewTest(unittest.TestCase):
         for version, expected in raised.items():
             with self.subTest(version):
                 self.assertEqual(crates.next_preview(version), expected)
-        refused = ("0.6.0", "0.6.0-rc.1", "0.6.0-preview", "0.6.0-preview.01", "0.6.0-preview.1.2", "v0.6.0-preview.1", "")
+        refused = ("0.6.0", "0.6.0-rc.1", "0.6.0-preview", "0.6.0-preview.01", "0.6.0-preview.1.2", "v0.6.0-preview.1", "0.6.0-preview.1\n", " 0.6.0-preview.1", "")
         for version in refused:
             with self.subTest(version), self.assertRaises(ValueError):
                 crates.next_preview(version)
