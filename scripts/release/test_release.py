@@ -290,8 +290,8 @@ def in_turn(*answers):
     return lambda _stdin: remaining.pop(0) if len(remaining) > 1 else remaining[0]
 
 
-def publishing(*, tag_after=ON_H, tag_before=ABSENT, **write_answers):
-    answers = {
+def publishing(*, tag_after=ON_H, tag_before=ABSENT, answers=None):
+    table = {
         ("GET", TAG_REF): in_turn(tag_before, tag_after),
         ("GET", RELEASES): [[]],
         ("POST", POST_RELEASE): {"id": RELEASE_ID},
@@ -299,8 +299,8 @@ def publishing(*, tag_after=ON_H, tag_before=ABSENT, **write_answers):
         ("DELETE", THE_RELEASE): None,
         ("DELETE", THE_TAG): None,
     }
-    answers.update({(method, path): answer for (method, path), answer in write_answers.items()})
-    return testsupport.FakeGhApi(answers)
+    table.update(answers or {})
+    return testsupport.FakeGhApi(table)
 
 
 def wrote(gh):
@@ -323,10 +323,10 @@ class PublishTest(unittest.TestCase):
 
     def test_gwt10_publish_failure_removes_only_what_this_run_made(self):
         cases = (
-            ("the draft is refused", dict(**{("POST", POST_RELEASE): ABSENT}), [("POST", POST_RELEASE)], "publish: draft"),
-            ("the publish is refused", dict(**{("PATCH", THE_RELEASE): testsupport.Failure(422)}, tag_after=ABSENT),
+            ("the draft is refused", dict(answers={("POST", POST_RELEASE): ABSENT}), [("POST", POST_RELEASE)], "publish: draft"),
+            ("the publish is refused", dict(answers={("PATCH", THE_RELEASE): testsupport.Failure(422)}, tag_after=ABSENT),
              [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE)], "publish: publish"),
-            ("the publish made the tag, then failed", dict(**{("PATCH", THE_RELEASE): testsupport.Failure(500)}),
+            ("the publish made the tag, then failed", dict(answers={("PATCH", THE_RELEASE): testsupport.Failure(500)}),
              [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE), ("DELETE", THE_TAG)], "publish: publish"),
             ("the tag is not on H", dict(tag_after=ELSEWHERE),
              [("POST", POST_RELEASE), ("PATCH", THE_RELEASE), ("DELETE", THE_RELEASE)], "publish: verify"),
@@ -348,22 +348,22 @@ class PublishTest(unittest.TestCase):
         for name, gh in (
             ("the tag is already there", publishing(tag_before=ON_H)),
             ("the tag is somebody else's", publishing(tag_before=ELSEWHERE)),
-            ("a draft of the tag is already there", publishing(**{("GET", RELEASES): [[{"id": 5, "tag_name": TAG, "draft": True}]]})),
-            ("a release of the tag is already there", publishing(**{("GET", RELEASES): [[{"id": 5, "tag_name": TAG, "draft": False}]]})),
+            ("a draft of the tag is already there", publishing(answers={("GET", RELEASES): [[{"id": 5, "tag_name": TAG, "draft": True}]]})),
+            ("a release of the tag is already there", publishing(answers={("GET", RELEASES): [[{"id": 5, "tag_name": TAG, "draft": False}]]})),
         ):
             with self.subTest(name):
                 with self.assertRaises(release.ReleaseError) as caught:
                     self.publish(gh)
                 self.assertEqual(gh.writes(), [])
                 self.assertIn("already exists", str(caught.exception))
-        gh = publishing(tag_after=ELSEWHERE, **{("PATCH", THE_RELEASE): testsupport.Failure(500)})
+        gh = publishing(tag_after=ELSEWHERE, answers={("PATCH", THE_RELEASE): testsupport.Failure(500)})
         with self.assertRaises(release.ReleaseError):
             self.publish(gh)
         self.assertNotIn(("DELETE", THE_TAG), wrote(gh))
         self.assertEqual([path for method, path in wrote(gh) if method == "DELETE"], [THE_RELEASE])
 
     def test_gwt10_a_failed_undo_is_reported_and_the_other_undo_still_runs(self):
-        gh = publishing(**{("PATCH", THE_RELEASE): testsupport.Failure(500), ("DELETE", THE_RELEASE): testsupport.Failure(403)})
+        gh = publishing(answers={("PATCH", THE_RELEASE): testsupport.Failure(500), ("DELETE", THE_RELEASE): testsupport.Failure(403)})
         with self.assertRaises(release.ReleaseError) as caught:
             self.publish(gh)
         self.assertEqual(wrote(gh)[-2:], [("DELETE", THE_RELEASE), ("DELETE", THE_TAG)])
