@@ -10,7 +10,10 @@ import hashlib
 import io
 import json
 import os
+import re
 import shlex
+import shutil
+import subprocess
 import tarfile
 import tempfile
 import types
@@ -393,6 +396,64 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         for forbidden in ("choco", "winget", "latest", "continue-on-error"):
             self.assertNotIn(forbidden, job)
+
+    def provenance_step(self) -> str:
+        """The script of the last step of the Skia job: it reads what the build script printed."""
+        step = self.skia_windows().split("      - name: Skia came from the pinned archive\n", 1)[1]
+        body = re.search(r"        run: \|\n((?:          .*\n)+)", step)
+        return "".join(line[10:] + "\n" for line in body.group(1).splitlines())
+
+    def run_provenance_step(self, runner_temp: str, output: str | None) -> subprocess.CompletedProcess:
+        """The step in bash, over one `output` file of a build script, with RUNNER_TEMP as given (F-6)."""
+        bash = shutil.which("bash")
+        if bash is None:
+            self.skipTest("no bash")
+        with tempfile.TemporaryDirectory() as work:
+            if not Path(runner_temp).is_absolute():
+                Path(work, runner_temp).mkdir()
+            build = Path(work, "target/debug/build/skia-bindings-0123abcd")
+            build.mkdir(parents=True)
+            if output is not None:
+                (build / "output").write_text(output, encoding="utf-8", newline="")
+            env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": runner_temp}
+            return subprocess.run([bash, "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", self.provenance_step()],
+                                  cwd=work, env=env, capture_output=True, text=True, timeout=60, check=False)
+
+    def test_the_provenance_step_reads_the_url_the_build_script_printed_on_windows_and_linux(self):
+        """The runner's temp dir has a backslash on Windows and the build script prints the URL cargo was given, with
+        the backslash the pin step wrote (run 48007958350); the same text must pass there and on Linux."""
+        archive = "skia-binaries-0123abcd-x86_64-pc-windows-msvc-ganesh-gl.tar.gz"
+        installed = "DOWNLOAD AND INSTALL SUCCEEDED\n"
+
+        def printed(url: str, tail: str = installed, eol: str = "\n") -> str:
+            return f"TRYING TO DOWNLOAD AND INSTALL SKIA BINARIES: m/k{eol}  FROM: {url}{eol}{tail.replace(chr(10), eol)}"
+
+        with tempfile.TemporaryDirectory() as linux_temp:
+            real = Path(linux_temp).resolve().as_posix()
+            accepted = (
+                ("windows", "D:\\a\\_temp", printed(f"file://D:\\a\\_temp\\skia/{archive}")),
+                ("windows, CRLF", "D:\\a\\_temp", printed(f"file://D:\\a\\_temp\\skia/{archive}", eol="\r\n")),
+                ("windows, forward slashes", "D:\\a\\_temp", printed(f"file://D:/a/_temp/skia/{archive}")),
+                ("linux", real, printed(f"file://{real}/skia/{archive}")),
+            )
+            for label, temp, output in accepted:
+                with self.subTest(label):
+                    done = self.run_provenance_step(temp, output)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+            refused = (
+                ("another directory", "D:\\a\\_temp", printed(f"file://D:\\a\\other\\skia/{archive}")),
+                ("a sibling of the temp dir", "D:\\a\\_temp", printed(f"file://D:\\a\\_temp2\\skia/{archive}")),
+                ("a sibling of skia", "D:\\a\\_temp", printed(f"file://D:\\a\\_temp\\skia2/{archive}")),
+                ("downloaded", "D:\\a\\_temp", printed(f"https://github.com/rust-skia/skia-binaries/{archive}")),
+                ("install failed", "D:\\a\\_temp", printed(f"file://D:\\a\\_temp\\skia/{archive}",
+                                                          "DOWNLOAD AND INSTALL FAILED: x\n")),
+                ("no install line", "D:\\a\\_temp", printed(f"file://D:\\a\\_temp\\skia/{archive}", "")),
+                ("linux, another directory", real, printed(f"file://{real}2/skia/{archive}")),
+                ("no output file", "D:\\a\\_temp", None),
+            )
+            for label, temp, output in refused:
+                with self.subTest(label):
+                    self.assertEqual(self.run_provenance_step(temp, output).returncode, 1)
 
     def test_baseline_keeps_its_read_only_surface(self):
         self.assertNotIn("pull_request", self.text)
