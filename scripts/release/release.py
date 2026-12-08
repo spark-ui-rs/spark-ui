@@ -208,4 +208,54 @@ def changelog_and_name_failures(repo: str, version: str, tag: str, changelog_tex
 
 
 def publish(repo: str, sha: str, version: str, *, changelog_text: str, gh: Callable[..., Any] = subprocess.run) -> None:
-    return None
+    """Draft, publish and verify the release of `version` on `sha`; on a failure, undo what this run made (SC10).
+
+    The token of this job can write, so it sees the drafts the `check` job could not: absence is read again first.
+    """
+    valid_sha(sha)
+    tag = f"v{valid_version(version)}"
+    try:
+        body = changelog.section(changelog_text, version)
+    except changelog.ChangelogError as error:
+        raise ReleaseError(f"publish: {error}") from error
+    try:
+        taken = tag_ref(repo, tag, gh) is not None or bool(releases_named(repo, tag, gh))
+    except gh_read.GhError as error:
+        raise ReleaseError(f"publish: absence of {tag}: {first_line(str(error), 'unreadable')}") from error
+    if taken:
+        raise ReleaseError(f"publish: the tag or a release {tag} already exists")
+    release_id = None
+    step = "draft"
+    try:
+        release_id = gh_write.create_draft_release(repo, tag=tag, sha=sha, body=body, runner=gh)
+        step = "publish"
+        gh_write.publish_release(repo, release_id, runner=gh)
+        step = "verify"
+        ref = tag_ref(repo, tag, gh)
+        if ref is None or ref.get("object", {}).get("sha") != sha or ref["object"].get("type") != "commit":
+            raise ReleaseError(f"publish: verify: {tag} is not a lightweight tag on {sha}")
+    except (gh_read.GhError, ReleaseError) as error:
+        reason = str(error) if isinstance(error, ReleaseError) else f"publish: {step}: {first_line(str(error), 'failed')}"
+        raise ReleaseError("; ".join([reason, *undo(repo, sha, tag, release_id, gh)])) from error
+
+
+def undo(repo: str, sha: str, tag: str, release_id: int | None, gh: Callable[..., Any]) -> list[str]:
+    """Delete the release this run drafted (by id), and the tag only if it is on `sha` now; what could not be undone.
+
+    The tag was absent at the re-read, so one on `sha` now was made by this run's publish. Without a draft
+    nothing of this run exists, and nothing is read or deleted.
+    """
+    if release_id is None:
+        return []
+    left = []
+    try:
+        gh_write.delete_release(repo, release_id, runner=gh)
+    except gh_read.GhError as error:
+        left.append(f"undo the release {release_id}: {first_line(str(error), 'failed')}")
+    try:
+        ref = tag_ref(repo, tag, gh)
+        if ref is not None and ref.get("object", {}).get("sha") == sha:
+            gh_write.delete_tag_ref(repo, tag, runner=gh)
+    except gh_read.GhError as error:
+        left.append(f"undo the tag {tag}: {first_line(str(error), 'failed')}")
+    return left
