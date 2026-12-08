@@ -58,6 +58,9 @@ VERSION = re.compile(
     r"(-(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?$"
 )
 
+# A preview of a minor version: `0.6.0-preview.1`.
+PREVIEW = re.compile(r"^(?P<core>(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-preview\.(?P<counter>0|[1-9]\d*)$")
+
 
 def fail(message):
     print(f"error: {message}", file=sys.stderr)
@@ -214,6 +217,10 @@ def check(packages):
                     f"\"={version}\" (`workspace = true`) or named by its path alone"
                 )
     return problems
+
+
+def next_preview(version):
+    return version
 
 
 def set_version(version):
