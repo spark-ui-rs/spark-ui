@@ -507,7 +507,7 @@ class BumpOnGitTest(unittest.TestCase):
             (repo.dir / "Cargo.toml").write_text("two\n")
             return subprocess.CompletedProcess(argv, 0, "", "")
 
-        release.bump(sha, VERSION, environ=dict(os.environ), run=runner, cwd=repo.dir)
+        release.bump(sha, VERSION, environ={**os.environ, "GH_TOKEN": "ghs_secretvalue"}, run=runner, cwd=repo.dir)
 
     def test_gwt8_the_pushed_branch_is_one_commit_on_h_touching_only_the_manifest(self):
         with testsupport.temp_git_repo({"Cargo.toml": "one\n", "Cargo.lock": "lock\n", "README.md": "readme\n"}) as repo:
@@ -532,6 +532,7 @@ class BumpOnGitTest(unittest.TestCase):
             with self.assertRaises(release.ReleaseError) as caught:
                 self.run_bump(repo, head)
             self.assertTrue(str(caught.exception).startswith("bump: push: "), str(caught.exception))
+            self.assertNotIn("GH_TOKEN", str(caught.exception))
             repo.git("fetch", "-q", "origin")
             self.assertEqual(repo.git("rev-parse", f"origin/{BRANCH}"), taken)
             self.assertEqual(repo.git("rev-parse", "origin/main"), head)
