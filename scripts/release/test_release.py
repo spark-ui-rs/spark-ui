@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import os
+import subprocess
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import release  # first: it puts scripts/ci on sys.path for the two imports below
 import maintainers
@@ -129,6 +135,143 @@ class BaselineStateTest(unittest.TestCase):
         self.assertEqual(release.newest_run(runs)["id"], 9)
         self.assertEqual(release.newest_run(list(reversed(runs)))["id"], 9)
         self.assertIsNone(release.newest_run([]))
+
+
+REPO = "spark-ui-rs/spark-ui"
+VERSION = "0.6.0-preview.1"
+TAG = f"v{VERSION}"
+RUNS = f"repos/{REPO}/actions/workflows/baseline.yml/runs?head_sha={SHA}&per_page=100"
+JOBS = f"repos/{REPO}/actions/runs/5/jobs?per_page=100"
+TAG_REF = f"repos/{REPO}/git/ref/tags/{TAG}"
+RELEASES = f"repos/{REPO}/releases?per_page=100"
+CHANGELOG = f"# Changelog\n\n## [Unreleased]\n\n## [{VERSION}]\n\n- the workspace\n"
+GATE_LINE = "no published baseline release: the gate compares nothing until the first public release is the baseline."
+
+
+def api(**override):
+    """A FakeGhApi where Baseline is green on SHA and the tag, release and draft are absent."""
+    answers = {("GET", RUNS): {"workflow_runs": [run(5)]}, ("GET", JOBS): {"jobs": legs()}, ("GET", RELEASES): [[]]}
+    answers.update({("GET", path): answer for path, answer in override.items()})
+    return testsupport.FakeGhApi(answers)
+
+
+class FakeRun:
+    """Stands in for `subprocess.run` for the local scripts: answers by (script file, arguments) with (exit, stdout, stderr)."""
+
+    def __init__(self, **answers):
+        self.answers = {tuple(key.split()): answer for key, answer in answers.items()}
+        self.calls = []
+
+    def __call__(self, argv, **kwargs):
+        self.calls.append((argv, kwargs))
+        exit_code, out, err = self.answers.get((Path(argv[1]).name, *argv[2:]), (0, "", ""))
+        return subprocess.CompletedProcess(argv, exit_code, out, err)
+
+
+def checked(*, gh=None, local=None, version=VERSION, changelog=CHANGELOG):
+    gh = gh or api()
+    local = local or FakeRun(**{"semver_checks.py": (0, GATE_LINE + "\n", "")})
+    with contextlib.redirect_stdout(io.StringIO()) as printed:
+        failures = release.check(REPO, SHA, version, changelog_text=changelog, run=local, gh=gh)
+    return failures, printed.getvalue(), gh, local
+
+
+def named(failures):
+    return [(failure.check, failure.state) for failure in failures]
+
+
+class CheckTest(unittest.TestCase):
+    def test_gwt3_crates_check_and_readme_failures_are_named(self):
+        self.assertEqual(named(checked()[0]), [])
+        local = FakeRun(**{
+            "crates.py check": (1, "", "error: 2 problems:\n  a\n  b\n"),
+            "crates.py readme --check": (1, "", "error: README.md is stale\n"),
+            "semver_checks.py": (0, GATE_LINE, ""),
+        })
+        self.assertEqual(
+            named(checked(local=local)[0]),
+            [("crates.py check", "error: 2 problems:"), ("crates.py readme --check", "error: README.md is stale")],
+        )
+
+    def test_gwt4_api_gate_compares_nothing_for_every_preview_and_exit_1_fails(self):
+        for version in ("0.6.0-preview.1", "0.6.0-preview.2", "0.7.0-preview.12"):
+            with self.subTest(version):
+                local = FakeRun(**{"semver_checks.py": (0, GATE_LINE + "\n", "")})
+                failures, printed, _, _ = checked(local=local, version=version, changelog=CHANGELOG.replace(VERSION, version))
+                self.assertEqual([f for f in failures if f.check.startswith("API gate")], [])
+                self.assertIn("compares nothing", printed)
+                gate = [argv for argv, _ in local.calls if Path(argv[1]).name == "semver_checks.py"]
+                self.assertEqual(len(gate), 1)
+                self.assertNotIn("--baseline-rev", gate[0])
+                self.assertEqual(len(gate[0]), 2)
+        for exit_code, expected in ((1, "API gate: breaking change"), (2, "API gate: error"), (139, "API gate: error")):
+            with self.subTest(exit_code):
+                local = FakeRun(**{"semver_checks.py": (exit_code, "", f"error: boom {exit_code}\n")})
+                self.assertEqual(named(checked(local=local)[0]), [(expected, f"semver_checks.py exit {exit_code}")])
+
+    def test_gwt2_baseline_failures_are_named_and_a_read_error_fails_closed(self):
+        failures = checked(gh=api(**{RUNS: {"workflow_runs": []}}))[0]
+        self.assertEqual(named(failures), [("Baseline", "no Baseline run on this commit")])
+        other = {"workflow_runs": [{**run(9, conclusion="failure"), "head_sha": "b" * 40}, run(5)]}
+        self.assertEqual(named(checked(gh=api(**{RUNS: other}))[0]), [])
+        failures = checked(gh=api(**{RUNS: testsupport.Failure(403)}))[0]
+        self.assertEqual([failure.check for failure in failures], ["Baseline"])
+        self.assertIn("HTTP 403", failures[0].state)
+        failures = checked(gh=api(**{JOBS: {"jobs": legs(**{"Measure (macos-15)": "skipped"})}}))[0]
+        self.assertEqual(named(failures), [("Baseline", "Baseline job Measure (macos-15) is skipped")])
+
+    def test_gwt5_a_missing_changelog_section_is_a_failure_naming_the_version(self):
+        failures = checked(changelog="## [Unreleased]\n\n- x\n")[0]
+        self.assertEqual([failure.check for failure in failures], ["CHANGELOG"])
+        self.assertIn(VERSION, failures[0].state)
+
+    def test_gwt6_existing_tag_release_or_draft_fails_and_writes_nothing(self):
+        tag_there = {"ref": f"refs/tags/{TAG}", "object": {"sha": SHA, "type": "commit"}}
+        listed = lambda **release: [[{"id": 3, "tag_name": TAG, "draft": False, **release}]]
+        cases = (
+            ({TAG_REF: tag_there}, [("tag", f"{TAG} already exists")]),
+            ({RELEASES: listed()}, [("release", f"a release {TAG} already exists")]),
+            ({RELEASES: listed(draft=True)}, [("release", f"a draft release {TAG} already exists")]),
+            ({RELEASES: [[{"id": 4, "tag_name": "v0.5.0", "draft": False}], listed()[0]]}, [("release", f"a release {TAG} already exists")]),
+            ({TAG_REF: tag_there, RELEASES: listed(draft=True)}, [("tag", f"{TAG} already exists"), ("release", f"a draft release {TAG} already exists")]),
+        )
+        for override, expected in cases:
+            with self.subTest(expected):
+                failures, _, gh, _ = checked(gh=api(**override))
+                self.assertEqual(named(failures), expected)
+                self.assertEqual(gh.writes(), [])
+        for path in (TAG_REF, RELEASES):
+            failures = checked(gh=api(**{path: testsupport.Failure(500)}))[0]
+            self.assertEqual(len(failures), 1)
+            self.assertIn("HTTP 500", failures[0].state)
+
+    def test_gwt10_check_collects_every_failure_in_order_and_writes_nothing(self):
+        local = FakeRun(**{"crates.py check": (1, "", "error: a\n"), "crates.py readme --check": (1, "", "error: b\n"), "semver_checks.py": (1, "", "")})
+        gh = api(**{RUNS: {"workflow_runs": []}, TAG_REF: {"object": {"sha": SHA}}})
+        failures, _, gh, _ = checked(gh=gh, local=local, changelog="")
+        self.assertEqual([failure.check for failure in failures],
+                         ["Baseline", "crates.py check", "crates.py readme --check", "API gate: breaking change", "CHANGELOG", "tag"])
+        self.assertEqual(gh.writes(), [])
+        lines = [release.failure_line(VERSION, SHA, failure) for failure in failures]
+        self.assertEqual(lines[0], f"release {VERSION} of {SHA}: Baseline — no Baseline run on this commit")
+
+    def test_sc6_a_stable_version_fails_the_check_and_forms_no_name_from_it(self):
+        failures, _, gh, _ = checked(version="0.6.0")
+        self.assertEqual(named(failures), [("version", "stable releases are out of scope (T-000028)")])
+        self.assertEqual([call.path for call in gh.calls], [RUNS, JOBS])
+        with self.assertRaises(release.ReleaseError):
+            release.check(REPO, "main", VERSION, changelog_text=CHANGELOG, run=FakeRun(), gh=api())
+
+    def test_sc14_errors_reduced_to_first_line_no_token(self):
+        local = FakeRun(**{"crates.py check": (1, "", "error: bad\nGH_TOKEN=ghs_secretvalue\n"), "semver_checks.py": (0, GATE_LINE, "")})
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "ghs_secretvalue", "GITHUB_TOKEN": "ghs_secretvalue", "KEEP": "1"}):
+            failures, _, _, local = checked(local=local)
+        self.assertEqual(named(failures), [("crates.py check", "error: bad")])
+        for _, kwargs in local.calls:
+            self.assertNotIn("GH_TOKEN", kwargs["env"])
+            self.assertNotIn("GITHUB_TOKEN", kwargs["env"])
+            self.assertEqual(kwargs["env"].get("KEEP"), "1")
+        self.assertNotIn("ghs_secretvalue", " ".join(release.failure_line(VERSION, SHA, failure) for failure in failures))
 
 
 if __name__ == "__main__":

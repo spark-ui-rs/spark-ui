@@ -80,3 +80,17 @@ def baseline_state(runs: list[dict], jobs: list[dict]) -> str | None:
         if conclusions.get(leg) != "success":
             return f"Baseline job {leg} is {conclusions.get(leg) or 'missing'}"
     return None
+
+
+class Failure:
+    def __init__(self, check: str, state: str) -> None:
+        self.check = check
+        self.state = state
+
+
+def failure_line(version: str, sha: str, failure: Failure) -> str:
+    return ""
+
+
+def check(repo, sha, version, *, changelog_text, run=None, gh=None) -> list[Failure]:
+    return []
