@@ -15,6 +15,8 @@ from unittest import mock
 import release  # first: it puts scripts/ci on sys.path for the two imports below
 import maintainers
 import testsupport
+import crates
+import tiny_workspace
 
 OWNER = "octo-owner"
 RECORD = f'owner = "{OWNER}"\nmaintainers = ["{OWNER}", "octo-helper"]\n'
@@ -444,6 +446,16 @@ class BumpTest(unittest.TestCase):
                 self.assertTrue(str(caught.exception).startswith("bump: changed files"), str(caught.exception))
                 self.assertEqual(commands.keys(), ["rev-parse", "set-version.sh", "status"])
 
+    def test_qa2_bump_needs_both_the_manifest_and_the_lock_changed_and_names_the_one_that_did_not(self):
+        for status, missing in ((" M Cargo.toml\n", "Cargo.lock"), (" M Cargo.lock\n", "Cargo.toml")):
+            with self.subTest(missing):
+                commands = FakeCommands(status=(0, status, ""))
+                with self.assertRaises(release.ReleaseError) as caught:
+                    self.bump(commands)
+                self.assertTrue(str(caught.exception).startswith("bump: changed files"), str(caught.exception))
+                self.assertIn(missing, str(caught.exception))
+                self.assertEqual(commands.keys(), ["rev-parse", "set-version.sh", "status"])
+
     def test_gwt8_bump_stops_on_the_first_step_that_fails_and_names_it(self):
         cases = (
             ("rev-parse", {"rev-parse": (0, "e" * 40 + "\n", "")}, "bump: head"),
@@ -470,20 +482,22 @@ class BumpTest(unittest.TestCase):
 class BumpOnGitTest(unittest.TestCase):
     """The bump against a real repository and a bare remote: the one commit, the one branch, `.git/config` as it was."""
 
-    def run_bump(self, repo, sha, summary=None):
+    def run_bump(self, repo, sha, summary=None, real_script=False):
         git = []
 
         def runner(argv, **kwargs):
             if argv[0] == "git":
                 git.append(list(argv))
+            if argv[0] == "git" or real_script:
                 return subprocess.run(argv, **kwargs)
             (repo.dir / "Cargo.toml").write_text("two\n")
+            (repo.dir / "Cargo.lock").write_text("lock two\n")
             return subprocess.CompletedProcess(argv, 0, "", "")
 
         release.bump(sha, VERSION, environ={**os.environ, "GH_TOKEN": "ghs_secretvalue"}, run=runner, summary=summary, cwd=repo.dir)
         return git
 
-    def test_gwt8_the_pushed_branch_is_one_commit_on_h_touching_only_the_manifest(self):
+    def test_gwt8_the_pushed_branch_is_one_commit_on_h_touching_only_the_manifest_and_the_lock(self):
         with testsupport.temp_git_repo({"Cargo.toml": "one\n", "Cargo.lock": "lock\n", "README.md": "readme\n"}) as repo:
             head = repo.git("rev-parse", "HEAD")
             config = (repo.dir / ".git" / "config").read_text()
@@ -496,11 +510,35 @@ class BumpOnGitTest(unittest.TestCase):
             self.assertEqual(summary.read_text().count(pushed), 1)
             self.assertIn(f'gh pr create --head {BRANCH} --base main --title "chore(release): raise the workspace to {NEXT}"', summary.read_text())
             self.assertEqual(repo.git("rev-parse", f"origin/{BRANCH}^"), head)
-            self.assertEqual(repo.git("diff", "--name-only", head, f"origin/{BRANCH}").splitlines(), ["Cargo.toml"])
+            self.assertEqual(repo.git("diff", "--name-only", head, f"origin/{BRANCH}").splitlines(), ["Cargo.lock", "Cargo.toml"])
             self.assertEqual(repo.git("log", "-1", "--format=%an|%s", f"origin/{BRANCH}"), f"github-actions[bot]|chore(release): raise the workspace to {NEXT}")
             self.assertEqual(repo.git("rev-parse", "origin/main"), head)
             self.assertEqual([line.split()[1] for line in repo.git("ls-remote", "--heads", "origin").splitlines()], ["refs/heads/main", f"refs/heads/{BRANCH}"])
             self.assertEqual((repo.dir / ".git" / "config").read_text(), config)
+
+    @tiny_workspace.needs_cargo
+    def test_qa2_the_bump_of_a_real_workspace_pushes_a_lock_that_cargo_accepts_locked(self):
+        crates_script = Path(crates.__file__).read_bytes()
+        shell_script = (Path(crates.__file__).parent / "set-version.sh").read_bytes()
+        with testsupport.temp_git_repo(tiny_workspace.files_with_lock()) as repo:
+            tools = repo.dir / "scripts" / "release"
+            tools.mkdir(parents=True)
+            (tools / "crates.py").write_bytes(crates_script)
+            (tools / "set-version.sh").write_bytes(shell_script)
+            (tools / "set-version.sh").chmod(0o755)
+            repo.git("add", "-A")
+            repo.git("commit", "-q", "-m", "scripts")
+            head = repo.git("rev-parse", "HEAD")
+            with mock.patch.object(release, "SET_VERSION", tools / "set-version.sh"):
+                self.run_bump(repo, head, real_script=True)
+            repo.git("fetch", "-q", "origin")
+            self.assertEqual(repo.git("diff", "--name-only", head, f"origin/{BRANCH}").splitlines(), ["Cargo.lock", "Cargo.toml"])
+            repo.git("checkout", "-q", f"origin/{BRANCH}")
+            locked = tiny_workspace.locked_metadata(repo.dir)
+            self.assertEqual(locked.returncode, 0, locked.stderr)
+            lock = (repo.dir / "Cargo.lock").read_text()
+            for name in ("a", "b"):
+                self.assertIn(f'version = "{NEXT}"', tiny_workspace.lock_entry(lock, name), name)
 
     def test_gwt11_a_branch_already_there_is_a_failed_push_that_changes_nothing(self):
         with testsupport.temp_git_repo({"Cargo.toml": "one\n", "Cargo.lock": "lock\n"}) as repo:

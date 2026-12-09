@@ -1,12 +1,16 @@
-"""Tests of crates.py `next_preview`, the one place the next preview of the workspace version is worked out (T-000028)."""
+"""Tests of crates.py `next_preview` (the one place the next preview is worked out) and of `set_version` on a real workspace (T-000028)."""
 
 from __future__ import annotations
 
 import contextlib
 import io
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import crates
+import tiny_workspace
 
 
 class NextPreviewTest(unittest.TestCase):
@@ -32,3 +36,27 @@ class NextPreviewTest(unittest.TestCase):
             crates.main(["next-preview", "0.6.0"])
         self.assertEqual(stopped.exception.code, 1)
         self.assertIn("is not a preview", complaint.getvalue())
+
+
+@tiny_workspace.needs_cargo
+class SetVersionOnRealWorkspaceTest(unittest.TestCase):
+    """`set_version` over a real tiny workspace with the real cargo: the lock follows the manifests (QA-2)."""
+
+    NEXT = "0.6.0-preview.2"
+
+    def set_version(self, directory):
+        with mock.patch.object(crates, "ROOT", str(directory)), mock.patch.object(crates, "MANIFEST", str(directory / "Cargo.toml")), contextlib.redirect_stdout(io.StringIO()):
+            crates.set_version(self.NEXT)
+
+    def test_qa2_the_lock_has_every_member_at_the_new_version_and_nothing_else_moved(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root)
+            tiny_workspace.write(directory)
+            before = (directory / "Cargo.lock").read_text()
+            self.set_version(directory)
+            lock = (directory / "Cargo.lock").read_text()
+            for name in ("a", "b"):
+                self.assertIn(f'version = "{self.NEXT}"', tiny_workspace.lock_entry(lock, name), name)
+            self.assertEqual(tiny_workspace.lock_entry(lock, "ext"), tiny_workspace.lock_entry(before, "ext"))
+            locked = tiny_workspace.locked_metadata(directory)
+            self.assertEqual(locked.returncode, 0, locked.stderr)
