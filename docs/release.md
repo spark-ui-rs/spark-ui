@@ -20,7 +20,7 @@ The exact pins stay when `0.1.0` is tagged. They can be relaxed to caret require
 scripts/release/set-version.sh 0.1.0-preview.2
 ```
 
-It rewrites the root manifest, runs `cargo metadata` (which also brings `Cargo.lock` up to date), and fails if a crate does not have the new version or a dependency between crates of the workspace is not pinned to it. The check of the continuous integration fails for the same reasons, so a crate that states its own version or its own requirement is found when it is added.
+It rewrites the root manifest, runs `cargo update --workspace` (which brings the crates of the workspace in `Cargo.lock` to the new version and moves no other package), and fails if a crate does not have the new version or a dependency between crates of the workspace is not pinned to it. The check of the continuous integration fails for the same reasons, so a crate that states its own version or its own requirement is found when it is added.
 
 ### 3.1 API stability
 

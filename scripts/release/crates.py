@@ -78,6 +78,13 @@ def metadata():
     return json.loads(output)
 
 
+def refresh_lock():
+    """Bring Cargo.lock to the versions of the workspace; `--workspace` moves no other package."""
+    done = subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=False, capture_output=True, text=True)
+    if done.returncode != 0:
+        fail(f"`cargo update --workspace` failed: {(done.stderr.strip().splitlines() or [f'exit {done.returncode}'])[-1]}")
+
+
 def is_published(package):
     # `publish = false` is an empty list of registries; no key is `None`.
     return package["publish"] is None
@@ -260,7 +267,8 @@ def set_version(version):
     with open(MANIFEST, "w", encoding="utf-8") as file:
         file.write("\n".join(lines))
 
-    # `cargo metadata` resolves the workspace again, which also writes the new versions to Cargo.lock.
+    # `cargo metadata --no-deps` does not resolve, so the lock is brought up to date here.
+    refresh_lock()
     packages = metadata()["packages"]
     wrong = sorted(package["name"] for package in packages if package["version"] != version)
     if wrong:

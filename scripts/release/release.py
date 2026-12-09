@@ -291,6 +291,9 @@ def bump(sha: str, version: str, *, environ: Mapping[str, str], run: Callable[..
     changed = [line for line in step("changed files", ["git", "status", "--porcelain"]).splitlines() if line]
     if not changed or any(line[:2].strip() != "M" or line[3:] not in BUMPED_FILES for line in changed):
         raise ReleaseError(f"bump: changed files: expected only {' and '.join(sorted(BUMPED_FILES))}, found {len(changed)} change(s)")
+    unchanged = sorted(BUMPED_FILES - {line[3:] for line in changed})
+    if unchanged:
+        raise ReleaseError(f"bump: changed files: {' and '.join(unchanged)} did not change; the bump commits {' and '.join(sorted(BUMPED_FILES))} together")
     step("add", ["git", "add", "-u"])
     message = f"chore(release): raise the workspace to {following}"
     step("commit", ["git", *BOT, "commit", "-m", message])
