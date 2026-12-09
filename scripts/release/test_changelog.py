@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 import changelog
 
@@ -71,3 +72,7 @@ class SectionTest(unittest.TestCase):
         with self.assertRaises(changelog.ChangelogError) as caught:
             changelog.section(with_body("x" * (changelog.MAX_BODY + 1)), VERSION)
         self.assertIn(str(changelog.MAX_BODY), str(caught.exception))
+
+    def test_gwt5_the_changelog_of_the_repository_has_the_section_of_the_first_preview(self):
+        text = (Path(__file__).resolve().parents[2] / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("### Added", changelog.section(text, VERSION))
