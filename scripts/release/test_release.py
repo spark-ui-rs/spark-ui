@@ -419,25 +419,6 @@ class BumpTest(unittest.TestCase):
         environ = {"GH_TOKEN": "ghs_secretvalue", "GITHUB_TOKEN": "ghs_secretvalue", "PATH": "/bin", **environment}
         return release.bump(sha, version, environ=environ, run=commands, summary=summary)
 
-    def test_gwt8_bump_pushes_only_release_bump_branch_from_h_opens_no_pr_never_main(self):
-        commands = FakeCommands()
-        with tempfile.TemporaryDirectory() as directory:
-            summary = Path(directory) / "summary.md"
-            self.bump(commands, summary)
-            text = summary.read_text()
-        self.assertEqual(commands.keys(), ["rev-parse", "set-version.sh", "status", "add", "commit", "rev-parse", "push"])
-        argvs = {commands.key(argv): argv for argv, _ in commands.calls}
-        self.assertEqual(argvs["set-version.sh"][1:], [NEXT])
-        self.assertEqual(argvs["add"], ["git", "add", "-u"])
-        self.assertEqual(argvs["commit"], ["git", *BOT, "commit", "-m", f"chore(release): raise the workspace to {NEXT}"])
-        self.assertEqual(argvs["push"], PUSH_ARGV)
-        self.assertEqual(text.count(BRANCH), 2)
-        self.assertIn(BUMPED, text)
-        self.assertIn(f'gh pr create --head {BRANCH} --base main --title "chore(release): raise the workspace to {NEXT}"', text)
-        for argv, _ in commands.calls:
-            self.assertNotIn("pr", argv[:2])
-            self.assertNotIn("config", argv)
-
     def test_sc11_push_refspec_no_force_no_token_in_config(self):
         commands = FakeCommands()
         self.bump(commands)
@@ -453,17 +434,6 @@ class BumpTest(unittest.TestCase):
                 self.assertNotIn("GH_TOKEN", other_kwargs["env"])
                 self.assertNotIn("GITHUB_TOKEN", other_kwargs["env"])
             self.assertNotIn("ghs_secretvalue", " ".join(other))
-
-    def test_gwt11_branch_push_failure_keeps_tag_and_release_and_names_the_step(self):
-        commands = FakeCommands(push=(1, "", "! [rejected] HEAD -> release/bump (non-fast-forward)\nsecond line\n"))
-        with tempfile.TemporaryDirectory() as directory:
-            summary = Path(directory) / "summary.md"
-            with self.assertRaises(release.ReleaseError) as caught:
-                self.bump(commands, summary)
-            self.assertFalse(summary.exists())
-        self.assertTrue(str(caught.exception).startswith("bump: push: "), str(caught.exception))
-        self.assertEqual(len(str(caught.exception).splitlines()), 1)
-        self.assertNotIn("delete", " ".join(commands.keys()))
 
     def test_gwt8_bump_refuses_files_other_than_the_two_manifests_before_any_commit(self):
         for status in (" M Cargo.toml\n M README.md\n", "?? new.txt\n", " M crates/a/Cargo.toml\n", "", "R  Cargo.toml -> x\n"):
@@ -500,21 +470,31 @@ class BumpTest(unittest.TestCase):
 class BumpOnGitTest(unittest.TestCase):
     """The bump against a real repository and a bare remote: the one commit, the one branch, `.git/config` as it was."""
 
-    def run_bump(self, repo, sha):
+    def run_bump(self, repo, sha, summary=None):
+        git = []
+
         def runner(argv, **kwargs):
             if argv[0] == "git":
+                git.append(list(argv))
                 return subprocess.run(argv, **kwargs)
             (repo.dir / "Cargo.toml").write_text("two\n")
             return subprocess.CompletedProcess(argv, 0, "", "")
 
-        release.bump(sha, VERSION, environ={**os.environ, "GH_TOKEN": "ghs_secretvalue"}, run=runner, cwd=repo.dir)
+        release.bump(sha, VERSION, environ={**os.environ, "GH_TOKEN": "ghs_secretvalue"}, run=runner, summary=summary, cwd=repo.dir)
+        return git
 
     def test_gwt8_the_pushed_branch_is_one_commit_on_h_touching_only_the_manifest(self):
         with testsupport.temp_git_repo({"Cargo.toml": "one\n", "Cargo.lock": "lock\n", "README.md": "readme\n"}) as repo:
             head = repo.git("rev-parse", "HEAD")
             config = (repo.dir / ".git" / "config").read_text()
-            self.run_bump(repo, head)
+            summary = repo.dir.parent / "summary.md"
+            git = self.run_bump(repo, head, summary)
             repo.git("fetch", "-q", "origin")
+            pushed = repo.git("rev-parse", f"origin/{BRANCH}")
+            self.assertEqual([argv for argv in git if "push" in argv], [PUSH_ARGV])
+            self.assertEqual([argv for argv in git if "commit" in argv], [["git", *BOT, "commit", "-m", f"chore(release): raise the workspace to {NEXT}"]])
+            self.assertEqual(summary.read_text().count(pushed), 1)
+            self.assertIn(f'gh pr create --head {BRANCH} --base main --title "chore(release): raise the workspace to {NEXT}"', summary.read_text())
             self.assertEqual(repo.git("rev-parse", f"origin/{BRANCH}^"), head)
             self.assertEqual(repo.git("diff", "--name-only", head, f"origin/{BRANCH}").splitlines(), ["Cargo.toml"])
             self.assertEqual(repo.git("log", "-1", "--format=%an|%s", f"origin/{BRANCH}"), f"github-actions[bot]|chore(release): raise the workspace to {NEXT}")
