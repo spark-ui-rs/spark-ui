@@ -575,6 +575,17 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(err, "error: check: version: error: no cargo\n")
 
+    def test_gwt1_check_without_a_github_output_is_one_error_line_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            changelog = Path(directory) / "CHANGELOG.md"
+            changelog.write_text(CHANGELOG)
+            local = FakeRun(**{"crates.py version": (0, VERSION + "\n", ""), "semver_checks.py": (0, GATE_LINE, "")})
+            with mock.patch.object(release, "CHANGELOG", changelog):
+                code, _, err = self.main(["check"], environ(GITHUB_REPOSITORY=REPO), run=local, gh=api())
+        self.assertEqual(code, 1)
+        self.assertTrue(err.startswith("error: check: GITHUB_OUTPUT"), err)
+        self.assertEqual(len(err.splitlines()), 1)
+
     def test_sc6_publish_and_bump_validate_the_version_from_the_environment_before_any_call(self):
         for command in ("publish", "bump"):
             for version in (None, "0.6.0", "0.6.0-preview.1 ", "x"):
