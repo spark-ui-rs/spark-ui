@@ -331,8 +331,11 @@ def run_check(environ: Mapping[str, str], run: Callable[..., Any], gh: Callable[
         print(failure_line(version, sha, failure))
     if failures:
         return 1
-    with open(environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-        output.write(f"version={version}\n")
+    output = environ.get("GITHUB_OUTPUT")
+    if not output:
+        raise ReleaseError("check: GITHUB_OUTPUT is not set")
+    with open(output, "a", encoding="utf-8") as handle:
+        handle.write(f"version={version}\n")
     return 0
 
 
