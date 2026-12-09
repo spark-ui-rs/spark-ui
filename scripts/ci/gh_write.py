@@ -14,9 +14,8 @@ import subprocess
 from collections.abc import Callable
 from typing import Any
 
-from gh_read import STATUS_RE, GhError
+from gh_read import GhError, run_gh
 
-TIMEOUT_SECONDS = 60
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 TAG_RE = re.compile(r"v[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*")
 _SEGMENT = r"(?!\.+(?:/|$))[A-Za-z0-9._-]+"
@@ -38,15 +37,7 @@ def checked(method: str, path: str) -> str:
 def _send(method: str, path: str, payload: dict[str, Any] | None, runner: Callable[..., Any]) -> str:
     argv = ["gh", "api", "-X", method, *(["--input", "-"] if payload is not None else []), checked(method, path)]
     stdin = {"stdin": subprocess.DEVNULL} if payload is None else {"input": json.dumps(payload)}
-    try:
-        done = runner(argv, **stdin, capture_output=True, text=True, check=False, timeout=TIMEOUT_SECONDS)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise GhError(0, f"gh did not run ({error.__class__.__name__})") from error
-    if done.returncode != 0:
-        first = (done.stderr.strip().splitlines() or ["gh failed"])[0]
-        status = STATUS_RE.search(first)
-        raise GhError(int(status.group(1)) if status else 0, first)
-    return done.stdout
+    return run_gh(argv, runner, **stdin)
 
 
 def _release_path(repo: str, release_id: int) -> str:

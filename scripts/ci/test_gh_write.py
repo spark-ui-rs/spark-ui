@@ -152,7 +152,7 @@ class FailureTest(unittest.TestCase):
 
         create(runner)
         gh_write.delete_tag_ref(REPO, TAG, runner=runner)
-        self.assertTrue(all(kwargs["timeout"] == gh_write.TIMEOUT_SECONDS and kwargs["check"] is False for kwargs in seen))
+        self.assertTrue(all(kwargs["timeout"] == gh_read.TIMEOUT_SECONDS and kwargs["check"] is False for kwargs in seen))
 
 
 if __name__ == "__main__":
