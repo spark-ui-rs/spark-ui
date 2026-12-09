@@ -84,9 +84,11 @@ The workflow `Release` (`.github/workflows/release.yml`) is started by hand (Act
 
 **`bump` raises the workspace** to the next preview (`crates.py next-preview`, `scripts/release/set-version.sh`) in one commit by `github-actions[bot]`, pushed to the branch `release/bump-<next version>`. The workflow cannot open the pull request (the token has no `pull-requests` grant): the summary of the run prints the `gh pr create` line, and the owner opens it with their own login so that the CI of the pull request runs. A branch that already exists makes the push fail and changes nothing.
 
+**Before the pull request of the bump is opened**, whoever opens it checks the branch against the run (`git fetch origin release/bump-<next version>`, then `git rev-parse FETCH_HEAD`, `git rev-parse FETCH_HEAD^` and `git diff --name-only FETCH_HEAD^ FETCH_HEAD`): the head is the commit the summary of the run names, its parent is the commit that was released, and the diff touches `Cargo.toml` and `Cargo.lock` and no other file. A branch that fails one of the three was not made by the run, and no pull request is opened from it.
+
 **What a failure leaves.** A failed `check` leaves nothing. A failed `release` leaves nothing it made. A failed `bump` leaves the tag and the release: the version is published, and the bump is made by a pull request by hand. Rerun nothing after a published release; the tag exists and the check stops a second one.
 
-**Before the press.** The entries of `CHANGELOG.md` for the version are moved under its heading by the owner, in a pull request that is merged before the button is pressed; the workflow does not write the changelog.
+**Before the press.** The section `## [X]` of `CHANGELOG.md` is drafted in a pull request that is merged before the button is pressed: the entries of `[Unreleased]` move under it, and the first one, `## [0.6.0-preview.1]`, comes with the pull request that adds the button. The workflow does not write the changelog, and an entry added to `[Unreleased]` after that pull request is not in the release unless it is moved under the section before the press.
 
 ### 8.4 The platform benchmark gates
 
