@@ -60,3 +60,13 @@ class SetVersionOnRealWorkspaceTest(unittest.TestCase):
             self.assertEqual(tiny_workspace.lock_entry(lock, "ext"), tiny_workspace.lock_entry(before, "ext"))
             locked = tiny_workspace.locked_metadata(directory)
             self.assertEqual(locked.returncode, 0, locked.stderr)
+
+    def test_qa2_a_failed_lock_refresh_stops_the_bump_with_the_cargo_line(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root)
+            tiny_workspace.write(directory)
+            member = directory / "crates" / "b" / "Cargo.toml"
+            member.write_text(member.read_text() + '\n[dependencies]\nmissing = { path = "../../nowhere" }\n')
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as failed:
+                self.set_version(directory)
+            self.assertIn("cargo update --workspace", failed.getvalue())
