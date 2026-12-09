@@ -164,7 +164,7 @@ def script_failure(run: Callable[..., Any], script: Path, *arguments: str) -> Fa
 
 
 def api_gate_failure(run: Callable[..., Any]) -> Failure | None:
-    """`semver_checks.py` with no `--baseline-rev`: it compares nothing for a preview (ADR-0039 D2), and says so."""
+    """`semver_checks.py` with no `--baseline-rev`: it compares nothing for a preview (ADR-0039 D4), and says so."""
     code, out, _ = run_script(run, API_GATE)
     if out.strip():
         print(out.strip())
