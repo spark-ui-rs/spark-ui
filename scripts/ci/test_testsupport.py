@@ -50,6 +50,35 @@ class FakeGhTest(unittest.TestCase):
                     fake(argv, capture_output=True, text=True, check=False)
 
 
+class FakeGhApiTest(unittest.TestCase):
+    def test_t28_answers_by_method_and_path_and_records_the_stdin_of_a_write(self):
+        fake = testsupport.FakeGhApi({("GET", "repos/a/b/x"): {"n": 1}, ("POST", "repos/a/b/releases"): {"id": 7}, ("DELETE", "repos/a/b/releases/7"): None})
+        read = fake([*BASE, "repos/a/b/x"], capture_output=True, text=True, check=False)
+        write = fake(["gh", "api", "-X", "POST", "--input", "-", "repos/a/b/releases"], input='{"k": 1}', capture_output=True, text=True, check=False)
+        delete = fake(["gh", "api", "-X", "DELETE", "repos/a/b/releases/7"], capture_output=True, text=True, check=False)
+        self.assertEqual((read.returncode, json.loads(read.stdout)), (0, {"n": 1}))
+        self.assertEqual((write.returncode, json.loads(write.stdout)), (0, {"id": 7}))
+        self.assertEqual((delete.returncode, delete.stdout), (0, ""))
+        self.assertEqual([(c.method, c.path, c.stdin) for c in fake.calls], [("GET", "repos/a/b/x", None), ("POST", "repos/a/b/releases", '{"k": 1}'), ("DELETE", "repos/a/b/releases/7", None)])
+        self.assertEqual([c.path for c in fake.writes()], ["repos/a/b/releases", "repos/a/b/releases/7"])
+
+    def test_t28_an_unknown_call_is_a_404_and_a_failure_value_its_status(self):
+        fake = testsupport.FakeGhApi({("PATCH", "repos/a/b/releases/7"): testsupport.Failure(422)})
+        unknown = fake(["gh", "api", "-X", "GET", "repos/a/b/none"], capture_output=True, text=True, check=False)
+        refused = fake(["gh", "api", "-X", "PATCH", "repos/a/b/releases/7"], capture_output=True, text=True, check=False)
+        self.assertEqual((unknown.returncode, "HTTP 404" in unknown.stderr), (1, True))
+        self.assertEqual((refused.returncode, "HTTP 422" in refused.stderr), (1, True))
+
+    def test_t28_a_callable_answer_sees_the_stdin(self):
+        fake = testsupport.FakeGhApi({("POST", "repos/a/b/releases"): lambda stdin: {"echo": json.loads(stdin)}})
+        done = fake(["gh", "api", "-X", "POST", "--input", "-", "repos/a/b/releases"], input='{"k": 2}', capture_output=True, text=True, check=False)
+        self.assertEqual(json.loads(done.stdout), {"echo": {"k": 2}})
+
+    def test_t28_refuses_a_call_that_is_not_gh_api(self):
+        with self.assertRaises(AssertionError):
+            testsupport.FakeGhApi({})(["git", "push"], capture_output=True, text=True, check=False)
+
+
 class FakeCurlTest(unittest.TestCase):
     def run_curl(self, fake, *argv):
         with mock.patch.dict(os.environ, fake.environ()):

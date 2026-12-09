@@ -35,18 +35,23 @@ def _checked(path: str) -> str:
     return path
 
 
-def gh_get(path: str, *, paginate: bool = False, runner: Callable[..., Any] = subprocess.run) -> Any:
-    argv = [*HEAD, *(["--paginate", "--slurp"] if paginate else []), _checked(path)]
+def run_gh(argv: list[str], runner: Callable[..., Any], **options: Any) -> str:
+    """Run `argv` with `runner`; stdout on exit 0, else a `GhError` carrying the first line of stderr and its HTTP status."""
     try:
-        done = runner(argv, capture_output=True, text=True, check=False, timeout=TIMEOUT_SECONDS)
+        done = runner(argv, **options, capture_output=True, text=True, check=False, timeout=TIMEOUT_SECONDS)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise GhError(0, f"gh did not run ({error.__class__.__name__})") from error
     if done.returncode != 0:
         first = (done.stderr.strip().splitlines() or ["gh failed"])[0]
         status = STATUS_RE.search(first)
         raise GhError(int(status.group(1)) if status else 0, first)
+    return done.stdout
+
+
+def gh_get(path: str, *, paginate: bool = False, runner: Callable[..., Any] = subprocess.run) -> Any:
+    argv = [*HEAD, *(["--paginate", "--slurp"] if paginate else []), _checked(path)]
     try:
-        return json.loads(done.stdout)
+        return json.loads(run_gh(argv, runner))
     except json.JSONDecodeError as error:
         raise GhError(0, "gh answered with something that is not JSON") from error
 

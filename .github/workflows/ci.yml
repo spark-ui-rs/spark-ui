@@ -161,10 +161,14 @@ jobs:
           python3 scripts/ci/clippy_gate.py run --baseline scripts/ci/clippy-baseline.tsv "${base[@]}" \
             --summary "$GITHUB_STEP_SUMMARY" -- \
             cargo clippy $ARGS --all-targets --locked --keep-going --message-format=json
-      # The gate scripts' own tests, on Linux only (they run no cargo); a red test here fails the job after Clippy ran.
+      # The gate scripts' own tests, on Linux only; a red test here fails the job after Clippy ran. The release tests run the cargo
+      # installed above on a tiny temporary workspace of path dependencies (never on this one).
       - name: CI script tests
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+      - name: Release script tests
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: python3 -m unittest discover -s scripts/release -p 'test_*.py'
 
   # The Skia crates, built against the pinned prebuilt archive (scripts/ci/skia-binaries.toml): the archive
   # is fetched and its SHA-256 checked before the first cargo call, and the step after the build and tests

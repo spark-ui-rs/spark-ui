@@ -1,0 +1,104 @@
+name: Release
+
+# One click on main: the rules are checked, then the tag and the GitHub release are made (T-000028, ADR-0038 r3, ADR-0039 r3).
+# Nothing is published to crates.io. The grants are below: read for the whole file, write only in the two jobs that need it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Only the owner, only from main. The ref is tested before the checkout so that no other ref is ever fetched.
+  guard:
+    name: Guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Main only
+        env:
+          REF: ${{ github.ref }}
+        run: test "$REF" = refs/heads/main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Owner only
+        run: python3 scripts/release/release.py guard
+
+  # Every rule of the release, with no write: baseline green, the crates, the README, the API gate, the changelog, the tag.
+  check:
+    name: Check
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: 1.94.0
+      - name: The release rules
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release/release.py check
+
+  # The draft, the publication and the check of the tag; a failure undoes only what this run made.
+  release:
+    name: Release
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Owner only
+        run: python3 scripts/release/release.py guard
+      - name: The tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.check.outputs.version }}
+        run: python3 scripts/release/release.py publish
+
+  # The next preview, pushed to a branch; its pull request is opened by the owner.
+  bump:
+    name: Bump
+    needs: [check, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Owner only
+        run: python3 scripts/release/release.py guard
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          toolchain: 1.94.0
+      - name: The next preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.check.outputs.version }}
+        run: python3 scripts/release/release.py bump

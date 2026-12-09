@@ -10,6 +10,7 @@ so a new crate joins by being a member of the workspace.
     crates.py version                the version of the workspace
     crates.py check                  what a published crate has to state (metadata, versions, notices)
     crates.py set-version <version>  write the version of the workspace and of its dependency pins
+    crates.py next-preview <version> print the preview after a preview (0.6.0-preview.1 -> 0.6.0-preview.2)
     crates.py readme [--check]       regenerate the crate table of README.md (or fail if it is stale)
     crates.py published <crate> <version>
                                      exit 0 if crates.io has that version, 1 if not, 2 if unknown
@@ -58,6 +59,9 @@ VERSION = re.compile(
     r"(-(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?$"
 )
 
+# A preview of a minor version: `0.6.0-preview.1`.
+PREVIEW = re.compile(r"^(?P<core>(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))-preview\.(?P<counter>0|[1-9]\d*)$")
+
 
 def fail(message):
     print(f"error: {message}", file=sys.stderr)
@@ -72,6 +76,13 @@ def metadata():
         stdout=subprocess.PIPE,
     ).stdout
     return json.loads(output)
+
+
+def refresh_lock():
+    """Bring Cargo.lock to the versions of the workspace; `--workspace` moves no other package."""
+    done = subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=False, capture_output=True, text=True)
+    if done.returncode != 0:
+        fail(f"`cargo update --workspace` failed: {(done.stderr.strip().splitlines() or [f'exit {done.returncode}'])[-1]}")
 
 
 def is_published(package):
@@ -216,6 +227,14 @@ def check(packages):
     return problems
 
 
+def next_preview(version):
+    """The preview after `version`: `0.6.0-preview.1` -> `0.6.0-preview.2`. Only a preview has a next one."""
+    match = PREVIEW.fullmatch(version)
+    if not match:
+        raise ValueError(f"{version!r} is not a preview (for example 0.6.0-preview.1): only a preview has a next preview")
+    return f"{match.group('core')}-preview.{int(match.group('counter')) + 1}"
+
+
 def set_version(version):
     if not VERSION.match(version):
         fail(f"{version!r} is not a semantic version (for example 0.1.0-preview.2 or 0.1.0)")
@@ -248,7 +267,8 @@ def set_version(version):
     with open(MANIFEST, "w", encoding="utf-8") as file:
         file.write("\n".join(lines))
 
-    # `cargo metadata` resolves the workspace again, which also writes the new versions to Cargo.lock.
+    # `cargo metadata --no-deps` does not resolve, so the lock is brought up to date here.
+    refresh_lock()
     packages = metadata()["packages"]
     wrong = sorted(package["name"] for package in packages if package["version"] != version)
     if wrong:
@@ -349,6 +369,14 @@ def main(arguments):
         if len(rest) != 1:
             fail("usage: crates.py set-version <version>")
         set_version(rest[0])
+        return 0
+    if command == "next-preview":
+        if len(rest) != 1:
+            fail("usage: crates.py next-preview <version>")
+        try:
+            print(next_preview(rest[0]))
+        except ValueError as error:
+            fail(str(error))
         return 0
     if command == "published":
         if len(rest) != 2:
