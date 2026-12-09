@@ -228,7 +228,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.6.0-preview.1"
+version = "0.6.0-preview.2"
 edition = "2021"
 rust-version = "1.89"
 license = "MIT"
@@ -244,91 +244,91 @@ categories = ["gui"]
 # that the crates of a release are only ever resolved together (docs/release.md, "Version scheme").
 # `scripts/release/set-version.sh <version>` writes the version above and these keys.
 [workspace.dependencies]
-spark-ui-media-video = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Video" }
-spark-ui-media-camera = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Camera" }
-spark-ui-media-video-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Video.Controls" }
-spark-ui-media-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Controls" }
-spark-ui-media = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media" }
-spark-ui-media-camera-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Media.Camera.Controls" }
+spark-ui-media-video = { version = "=0.6.0-preview.2", path = "src/SparkUI.Media.Video" }
+spark-ui-media-camera = { version = "=0.6.0-preview.2", path = "src/SparkUI.Media.Camera" }
+spark-ui-media-video-controls = { version = "=0.6.0-preview.2", path = "src/SparkUI.Media.Video.Controls" }
+spark-ui-media-controls = { version = "=0.6.0-preview.2", path = "src/SparkUI.Media.Controls" }
+spark-ui-media = { version = "=0.6.0-preview.2", path = "src/SparkUI.Media" }
+spark-ui-media-camera-controls = { version = "=0.6.0-preview.2", path = "src/SparkUI.Media.Camera.Controls" }
 # The Dock port (docs/porting/dock): its crates and the dependencies only it has.
-sparkdock-controls-recycling-model = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Controls.Recycling.Model" }
-sparkdock-controls-recycling-model-ui = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Controls.Recycling.Model.UI" }
-sparkdock-model = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Model" }
-sparkdock-model-ui = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Model.UI" }
-sparkdock-runtime = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Runtime" }
-sparkdock-settings = { version = "=0.6.0-preview.1", path = "src/Dock/SparkDock.Settings" }
+sparkdock-controls-recycling-model = { version = "=0.6.0-preview.2", path = "src/Dock/SparkDock.Controls.Recycling.Model" }
+sparkdock-controls-recycling-model-ui = { version = "=0.6.0-preview.2", path = "src/Dock/SparkDock.Controls.Recycling.Model.UI" }
+sparkdock-model = { version = "=0.6.0-preview.2", path = "src/Dock/SparkDock.Model" }
+sparkdock-model-ui = { version = "=0.6.0-preview.2", path = "src/Dock/SparkDock.Model.UI" }
+sparkdock-runtime = { version = "=0.6.0-preview.2", path = "src/Dock/SparkDock.Runtime" }
+sparkdock-settings = { version = "=0.6.0-preview.2", path = "src/Dock/SparkDock.Settings" }
 ryu = "1.0"
 serde = "1.0"
 serde_json = { version = "1.0", features = ["raw_value"] }
 
-spark-ui-designer-core = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Core" }
-spark-ui-designer-project = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Project" }
-spark-ui-designer-tools = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Tools" }
-spark-ui-designer-language = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Language" }
-spark-ui-designer-animation = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Animation" }
-spark-ui-designer-collaboration = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Collaboration" }
-spark-ui-designer-collaboration-host = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer.Collaboration.Host" }
-spark-ui-designer = { version = "=0.6.0-preview.1", path = "src/SparkUI.Designer", default-features = false }
-spark-ui-hot-reload = { version = "=0.6.0-preview.1", path = "src/SparkUI.HotReload" }
-spark-ui-inspect = { version = "=0.6.0-preview.1", path = "src/SparkUI.Inspect" }
-spark-ui-devtools = { version = "=0.6.0-preview.1", path = "src/SparkUI.DevTools", default-features = false }
-spark-ui-mcp = { version = "=0.6.0-preview.1", path = "src/SparkUI.Mcp" }
-spark-ui-system = { version = "=0.6.0-preview.1", path = "src/SparkUI.System" }
-spark-ui-reactive = { version = "=0.6.0-preview.1", path = "src/SparkUI.Reactive" }
-spark-ui-splat = { version = "=0.6.0-preview.1", path = "src/SparkUI.Splat" }
-spark-ui-reactiveui = { version = "=0.6.0-preview.1", path = "src/SparkUI.ReactiveUI" }
-spark-ui-reactiveui-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.ReactiveUI.Controls" }
-spark-ui-ident-macros = { version = "=0.6.0-preview.1", path = "src/SparkUI.Ident.Macros" }
-spark-ui-base = { version = "=0.6.0-preview.1", path = "src/SparkUI.Base" }
-spark-ui-controls = { version = "=0.6.0-preview.1", path = "src/SparkUI.Controls" }
-spark-ui-view = { version = "=0.6.0-preview.1", path = "src/SparkUI.View" }
-spark-ui-view-macros = { version = "=0.6.0-preview.1", path = "src/SparkUI.View.Macros" }
-spark-ui-controls-color-picker = { version = "=0.6.0-preview.1", path = "src/SparkUI.Controls.ColorPicker" }
-spark-ui-controls-repeater = { version = "=0.6.0-preview.1", path = "src/SparkUI.Controls.Repeater" }
-spark-ui-treedatagrid-core = { version = "=0.6.0-preview.1", path = "src/TreeDataGrid/SparkUI.TreeDataGrid.Core" }
-spark-ui-controls-treedatagrid = { version = "=0.6.0-preview.1", path = "src/TreeDataGrid/SparkUI.Controls.TreeDataGrid" }
-spark-ui-markup = { version = "=0.6.0-preview.1", path = "src/Markup/SparkUI.Markup" }
-spark-ui-markup-xaml = { version = "=0.6.0-preview.1", path = "src/Markup/SparkUI.Markup.Xaml" }
+spark-ui-designer-core = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer.Core" }
+spark-ui-designer-project = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer.Project" }
+spark-ui-designer-tools = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer.Tools" }
+spark-ui-designer-language = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer.Language" }
+spark-ui-designer-animation = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer.Animation" }
+spark-ui-designer-collaboration = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer.Collaboration" }
+spark-ui-designer-collaboration-host = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer.Collaboration.Host" }
+spark-ui-designer = { version = "=0.6.0-preview.2", path = "src/SparkUI.Designer", default-features = false }
+spark-ui-hot-reload = { version = "=0.6.0-preview.2", path = "src/SparkUI.HotReload" }
+spark-ui-inspect = { version = "=0.6.0-preview.2", path = "src/SparkUI.Inspect" }
+spark-ui-devtools = { version = "=0.6.0-preview.2", path = "src/SparkUI.DevTools", default-features = false }
+spark-ui-mcp = { version = "=0.6.0-preview.2", path = "src/SparkUI.Mcp" }
+spark-ui-system = { version = "=0.6.0-preview.2", path = "src/SparkUI.System" }
+spark-ui-reactive = { version = "=0.6.0-preview.2", path = "src/SparkUI.Reactive" }
+spark-ui-splat = { version = "=0.6.0-preview.2", path = "src/SparkUI.Splat" }
+spark-ui-reactiveui = { version = "=0.6.0-preview.2", path = "src/SparkUI.ReactiveUI" }
+spark-ui-reactiveui-controls = { version = "=0.6.0-preview.2", path = "src/SparkUI.ReactiveUI.Controls" }
+spark-ui-ident-macros = { version = "=0.6.0-preview.2", path = "src/SparkUI.Ident.Macros" }
+spark-ui-base = { version = "=0.6.0-preview.2", path = "src/SparkUI.Base" }
+spark-ui-controls = { version = "=0.6.0-preview.2", path = "src/SparkUI.Controls" }
+spark-ui-view = { version = "=0.6.0-preview.2", path = "src/SparkUI.View" }
+spark-ui-view-macros = { version = "=0.6.0-preview.2", path = "src/SparkUI.View.Macros" }
+spark-ui-controls-color-picker = { version = "=0.6.0-preview.2", path = "src/SparkUI.Controls.ColorPicker" }
+spark-ui-controls-repeater = { version = "=0.6.0-preview.2", path = "src/SparkUI.Controls.Repeater" }
+spark-ui-treedatagrid-core = { version = "=0.6.0-preview.2", path = "src/TreeDataGrid/SparkUI.TreeDataGrid.Core" }
+spark-ui-controls-treedatagrid = { version = "=0.6.0-preview.2", path = "src/TreeDataGrid/SparkUI.Controls.TreeDataGrid" }
+spark-ui-markup = { version = "=0.6.0-preview.2", path = "src/Markup/SparkUI.Markup" }
+spark-ui-markup-xaml = { version = "=0.6.0-preview.2", path = "src/Markup/SparkUI.Markup.Xaml" }
 # Without the default features: the default is the run-time back end, which links the XAML runtime library
 # and the controls, and the build tool (`spark-ui-build`) takes the compiler alone. Every crate that loads
 # markup at run time states the `runtime` feature.
-spark-ui-markup-xaml-loader = { version = "=0.6.0-preview.1", path = "src/Markup/SparkUI.Markup.Xaml.Loader", default-features = false }
-spark-ui-build-scan = { version = "=0.6.0-preview.1", path = "src/SparkUI.Build.Scan" }
-spark-ui-build = { version = "=0.6.0-preview.1", path = "src/SparkUI.Build.Tasks" }
-xamlx = { version = "=0.6.0-preview.1", path = "external/XamlX/src/XamlX" }
-spark-ui-microcom = { version = "=0.6.0-preview.1", path = "src/SparkUI.MicroCom" }
-microcom-codegen = { version = "=0.6.0-preview.1", path = "src/tools/MicroCom.CodeGenerator" }
-spark-ui-native = { version = "=0.6.0-preview.1", path = "src/SparkUI.Native" }
+spark-ui-markup-xaml-loader = { version = "=0.6.0-preview.2", path = "src/Markup/SparkUI.Markup.Xaml.Loader", default-features = false }
+spark-ui-build-scan = { version = "=0.6.0-preview.2", path = "src/SparkUI.Build.Scan" }
+spark-ui-build = { version = "=0.6.0-preview.2", path = "src/SparkUI.Build.Tasks" }
+xamlx = { version = "=0.6.0-preview.2", path = "external/XamlX/src/XamlX" }
+spark-ui-microcom = { version = "=0.6.0-preview.2", path = "src/SparkUI.MicroCom" }
+microcom-codegen = { version = "=0.6.0-preview.2", path = "src/tools/MicroCom.CodeGenerator" }
+spark-ui-native = { version = "=0.6.0-preview.2", path = "src/SparkUI.Native" }
 # Without its default feature `angle`: a crate that wants ANGLE asks for it (spark-ui-desktop, the
 # desktop catalog, the integration tests), and spark-ui-winui, which does not need it to compile, is
 # checked for a Windows target on any host.
-spark-ui-win32 = { version = "=0.6.0-preview.1", path = "src/Windows/SparkUI.Win32", default-features = false }
-spark-ui-desktop = { version = "=0.6.0-preview.1", path = "src/SparkUI.Desktop" }
-spark-ui-x11 = { version = "=0.6.0-preview.1", path = "src/SparkUI.X11" }
-spark-ui-wayland = { version = "=0.6.0-preview.1", path = "src/SparkUI.Wayland" }
-spark-ui-freedesktop = { version = "=0.6.0-preview.1", path = "src/SparkUI.FreeDesktop" }
-spark-ui-headless = { version = "=0.6.0-preview.1", path = "src/Headless/SparkUI.Headless" }
+spark-ui-win32 = { version = "=0.6.0-preview.2", path = "src/Windows/SparkUI.Win32", default-features = false }
+spark-ui-desktop = { version = "=0.6.0-preview.2", path = "src/SparkUI.Desktop" }
+spark-ui-x11 = { version = "=0.6.0-preview.2", path = "src/SparkUI.X11" }
+spark-ui-wayland = { version = "=0.6.0-preview.2", path = "src/SparkUI.Wayland" }
+spark-ui-freedesktop = { version = "=0.6.0-preview.2", path = "src/SparkUI.FreeDesktop" }
+spark-ui-headless = { version = "=0.6.0-preview.2", path = "src/Headless/SparkUI.Headless" }
 # The facade crate: re-exports only.
-spark-ui = { version = "=0.6.0-preview.1", path = "src/SparkUI" }
-spark-ui-vulkan = { version = "=0.6.0-preview.1", path = "src/SparkUI.Vulkan" }
-spark-ui-fonts-inter = { version = "=0.6.0-preview.1", path = "src/SparkUI.Fonts.Inter" }
-spark-ui-dialogs = { version = "=0.6.0-preview.1", path = "src/SparkUI.Dialogs" }
-spark-ui-diagnostics = { version = "=0.6.0-preview.1", path = "src/SparkUI.Diagnostics" }
-spark-ui-xaml-interactivity = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Interactivity" }
-spark-ui-xaml-behaviors-animations = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Behaviors.Animations" }
-spark-ui-xaml-interactions = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Interactions" }
-spark-ui-xaml-interactions-custom = { version = "=0.6.0-preview.1", path = "src/Behaviors/SparkUI.Xaml.Interactions.Custom" }
-spark-ui-themes-simple = { version = "=0.6.0-preview.1", path = "src/SparkUI.Themes.Simple" }
-spark-ui-themes-fluent = { version = "=0.6.0-preview.1", path = "src/SparkUI.Themes.Fluent" }
-spark-ui-themes-winui = { version = "=0.6.0-preview.1", path = "src/SparkUI.Themes.WinUI" }
-spark-ui-opengl = { version = "=0.6.0-preview.1", path = "src/SparkUI.OpenGL" }
-spark-ui-metal = { version = "=0.6.0-preview.1", path = "src/SparkUI.Metal" }
-spark-ui-remote-protocol = { version = "=0.6.0-preview.1", path = "src/SparkUI.Remote.Protocol" }
-spark-ui-designer-support = { version = "=0.6.0-preview.1", path = "src/SparkUI.DesignerSupport" }
-spark-ui-quartz = { version = "=0.6.0-preview.1", path = "src/Quartz/SparkUI.Quartz" }
-spark-ui-skia = { version = "=0.6.0-preview.1", path = "src/Skia/SparkUI.Skia" }
-spark-ui-vello = { version = "=0.6.0-preview.1", path = "src/Vello/SparkUI.Vello" }
-spark-ui-harfbuzz = { version = "=0.6.0-preview.1", path = "src/HarfBuzz/SparkUI.HarfBuzz" }
+spark-ui = { version = "=0.6.0-preview.2", path = "src/SparkUI" }
+spark-ui-vulkan = { version = "=0.6.0-preview.2", path = "src/SparkUI.Vulkan" }
+spark-ui-fonts-inter = { version = "=0.6.0-preview.2", path = "src/SparkUI.Fonts.Inter" }
+spark-ui-dialogs = { version = "=0.6.0-preview.2", path = "src/SparkUI.Dialogs" }
+spark-ui-diagnostics = { version = "=0.6.0-preview.2", path = "src/SparkUI.Diagnostics" }
+spark-ui-xaml-interactivity = { version = "=0.6.0-preview.2", path = "src/Behaviors/SparkUI.Xaml.Interactivity" }
+spark-ui-xaml-behaviors-animations = { version = "=0.6.0-preview.2", path = "src/Behaviors/SparkUI.Xaml.Behaviors.Animations" }
+spark-ui-xaml-interactions = { version = "=0.6.0-preview.2", path = "src/Behaviors/SparkUI.Xaml.Interactions" }
+spark-ui-xaml-interactions-custom = { version = "=0.6.0-preview.2", path = "src/Behaviors/SparkUI.Xaml.Interactions.Custom" }
+spark-ui-themes-simple = { version = "=0.6.0-preview.2", path = "src/SparkUI.Themes.Simple" }
+spark-ui-themes-fluent = { version = "=0.6.0-preview.2", path = "src/SparkUI.Themes.Fluent" }
+spark-ui-themes-winui = { version = "=0.6.0-preview.2", path = "src/SparkUI.Themes.WinUI" }
+spark-ui-opengl = { version = "=0.6.0-preview.2", path = "src/SparkUI.OpenGL" }
+spark-ui-metal = { version = "=0.6.0-preview.2", path = "src/SparkUI.Metal" }
+spark-ui-remote-protocol = { version = "=0.6.0-preview.2", path = "src/SparkUI.Remote.Protocol" }
+spark-ui-designer-support = { version = "=0.6.0-preview.2", path = "src/SparkUI.DesignerSupport" }
+spark-ui-quartz = { version = "=0.6.0-preview.2", path = "src/Quartz/SparkUI.Quartz" }
+spark-ui-skia = { version = "=0.6.0-preview.2", path = "src/Skia/SparkUI.Skia" }
+spark-ui-vello = { version = "=0.6.0-preview.2", path = "src/Vello/SparkUI.Vello" }
+spark-ui-harfbuzz = { version = "=0.6.0-preview.2", path = "src/HarfBuzz/SparkUI.HarfBuzz" }
 bitflags = "2"
 # The legacy code pages of RTF (the optional feature `rtf-codepages` of spark-ui-controls,
 # docs/porting/winui-rich-text.md, decision D2): strict byte decoding, no platform code page.
